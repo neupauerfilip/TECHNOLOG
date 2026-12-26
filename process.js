@@ -117,6 +117,7 @@ function checkProject(o) {
     );
   requireValue(t.tolerance == null || nonnegative(t.tolerance));
   requireValue(t.re == null || positive(t.re));
+  for(const key of ["stripAtFive","stripFactor","ejectFactor","workTravel","limit","shear","density"])requireValue(t[key]==null||positive(t[key]));
 }
 function practice() {
   return opts.formula === "check" || opts.formula === "manual";
@@ -130,6 +131,7 @@ function answerStatus(i, row) {
   const a = opts.answers?.[i];
   if (!a) return "Nevyplněno";
   if (opts.formula === "manual") return "Zapsáno";
+  if(row[2]==null)return "Nelze ověřit bez vstupů";
   if (a.unit !== row[3]) return "Zkontrolujte jednotku";
   return Math.abs(a.value - row[2]) <=
     (Math.abs(row[2]) * (opts.tolerance ?? 1)) / 100 + 1e-9

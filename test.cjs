@@ -252,6 +252,33 @@ const server = require("http")
   await p.locator('#forceStroke').selectOption('1')
   assert.match(await p.locator('#resultant').innerText(),/732,05/)
   await p.locator('#content').screenshot({path:'/tmp/forces032.png'})
+  await p.evaluate(()=>{
+    const check=(v,m)=>{if(!v)throw Error(m)}
+    const F=calcRows()[2][2]
+    check(calcRows()[6][2]===null,'work needs h')
+    opts.workTravel=2
+    check(Math.abs(calcRows()[6][2]-1.2*F)<1e-8,'work units')
+    c.t=5;check(calcRows()[3][2]===null,'5mm')
+    opts.stripAtFive=.12
+    check(calcRows()[3][2]===calcRows()[2][2]*.12,'strip coefficient')
+    c.t=3;delete opts.workTravel
+    const copy=readDXF(geometryDXF())
+    check(copy.holes.length===3&&span(copy.holes[2])===22,'DXF export')
+    const xml=new DOMParser().parseFromString(geometrySVG(),'image/svg+xml')
+    check(xml.documentElement.getAttribute('width')==='92mm'&&xml.querySelectorAll('rect').length===1,'SVG scale')
+    check(csvData().includes('732,05'),'CSV')
+    opts.formula='check'
+    check(!csvData()&&!report(2).includes('Výslednice'),'student exports')
+    opts.formula='auto'
+    go(5)
+    toggleStep(1,false)
+    check(!report(1).includes('<h4>1.')&&!report(1).includes('Výslednice')&&report(2).includes('Výslednice')&&!report(2).includes('<h4>'),'split PDF')
+    toggleStep(1,true)
+    $('report').innerHTML=report(1)
+  })
+  await p.pdf({path:'/tmp/01_Technologicky_navrh.pdf',preferCSSPageSize:true})
+  await p.evaluate(()=>{$('report').innerHTML=report(2)})
+  await p.pdf({path:'/tmp/02_Vypoctovy_protokol.pdf',preferCSSPageSize:true})
   await p.evaluate(()=>go(0))
   ;[4237.5,3747.323,291.213,144.531,435.744,522.893,732.050].forEach((value,i)=>assert(Math.abs(reference[i]-value)<.00051))
   const dxf =

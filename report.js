@@ -33,7 +33,7 @@ function reportBody(n) {
     case reportNames[4]:
       return Array.from(
         { length: actions.length + 1 },
-        (_, i) =>
+        (_, i) =>opts.skipSteps?.includes(i)?"":
           `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${picture(i)}<p>${esc(sim(i).error || "Modelový stav")}</p></div>`,
       ).join("");
     case reportNames[5]:
@@ -63,14 +63,14 @@ function reportBody(n) {
       );
   }
 }
-function report() {
+function report(section=0) {
   return (
-    "<h2>Technologický návrh střihadla</h2>" +
+    (section===2?"<h2>Výpočtový protokol</h2>":"<h2>Technologický návrh střihadla</h2>") +
     warnings() +
     opts.reportItems
       .filter(
         (n) =>
-          reportNames.includes(n) &&
+          reportNames.includes(n) && (!section||(section===1?![6,10].includes(reportNames.indexOf(n)):[0,6,8,9,10].includes(reportNames.indexOf(n)))) &&
           (G.holes.length || ![7, 10].includes(reportNames.indexOf(n))) &&
           ((!planIssues().length && !toolingIssue()) ||
             ![7, 10].includes(reportNames.indexOf(n))) &&

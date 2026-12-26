@@ -43,7 +43,7 @@ function render() {
   if (tab === 4)
     $("content").innerHTML =
       "<h2>Výpočty</h2>" +
-      calcTable() +
+      (practice()?"":factorInputs())+calcTable() +
       "<p>Odhady součinitelů nejsou ověřené normové hodnoty.</p>";
   if (tab === 0) {
     $("content").innerHTML = `
@@ -73,7 +73,7 @@ ${identification()}<div class="editor"><div><div class="bar"><b>${esc(G.name || 
   }
   if (tab === 5) {
     $("content").innerHTML =
-      `<h2>Závěrečná dokumentace</h2><div class="row"><button onclick="opts.reportItems=[...reportNames];render()">Vše</button><button onclick="opts.reportItems=[];render()">Nic</button></div>${reportNames
+      `<h2>Závěrečná dokumentace</h2>${exportControls()}<div class="row"><button onclick="opts.reportItems=[...reportNames];render()">Vše</button><button onclick="opts.reportItems=[];render()">Nic</button></div>${reportNames
         .filter((n, i) => !practice() || ![3, 7, 10].includes(i))
         .map(
           (n) =>
@@ -81,7 +81,7 @@ ${identification()}<div class="editor"><div><div class="bar"><b>${esc(G.name || 
         )
         .join(
           "",
-        )}<label>Výpočty <select onchange="detail=this.value;render()"><option value="full" ${detail === "full" ? "selected" : ""}>Vzorce a výsledky</option><option value="summary" ${detail === "summary" ? "selected" : ""}>Souhrn</option></select></label><div class="row"><button onclick="document.getElementById('report').innerHTML=report()">Náhled</button><button onclick="document.getElementById('report').innerHTML=report();window.print()">Tisk / PDF</button></div><div id="report"></div>`;
+        )}<label>Výpočty <select onchange="detail=this.value;render()"><option value="full" ${detail === "full" ? "selected" : ""}>Vzorce a výsledky</option><option value="summary" ${detail === "summary" ? "selected" : ""}>Souhrn</option></select></label><div class="row"><button onclick="document.getElementById('report').innerHTML=report()">Náhled</button><button onclick="printReport()">Tisk / PDF</button></div><div id="report"></div>`;
   }
   if (tab === 0) $("content").insertAdjacentHTML("afterbegin", warnings());
   if (tab === 2) $("content").insertAdjacentHTML("afterbegin", cycleControls());

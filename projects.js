@@ -219,8 +219,7 @@ document.addEventListener("keydown", (e) => {
     },
     p: () => {
       go(5);
-      $("report").innerHTML = report();
-      window.print();
+      printReport();
     },
   }[e.key.toLowerCase()];
   if (fn) {
