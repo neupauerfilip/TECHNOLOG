@@ -1,0 +1,197 @@
+#mode {
+  margin-left: auto;
+}
+.guided nav,
+.guided header span {
+  display: none;
+}
+.guided {
+  background: #eff4fa;
+  color: #183954;
+  font-size: 16px;
+}
+.guided main {
+  max-width: 1220px;
+  margin: auto;
+}
+.guided #content {
+  border: 1px solid #d5e1ed;
+  border-radius: 18px;
+  background: white;
+  padding: clamp(14px, 2vw, 30px);
+  box-shadow: 0 12px 30px #22466b09;
+  overflow: auto;
+}
+.guided :is(button, .file, input, select) {
+  border-radius: 10px;
+  font: inherit;
+  min-height: 44px;
+  max-width: 100%;
+}
+.guided button,
+.guided .file {
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.guided .primary {
+  background: #1262cc;
+  color: white;
+  border: 1px solid #1262cc;
+}
+.guided button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.guided h2 {
+  font-size: clamp(23px, 3vw, 34px);
+  letter-spacing: -0.03em;
+  margin: 16px 0;
+}
+.guided h3 {
+  margin: 12px 0;
+}
+.guided aside {
+  background: #f3f7fc;
+  padding: 16px;
+  border-radius: 14px;
+}
+.guided .editor,
+.welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 30%);
+  gap: 22px;
+}
+.welcome {
+  align-items: center;
+  min-height: 48vh;
+  grid-template-columns: 1.2fr 1fr;
+  padding: 3%;
+}
+.welcome p {
+  margin-bottom: 28px;
+  color: #51667b;
+}
+.drawing {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#c7daee 1px, transparent 1px) #f2f8ff;
+  background-size: 16px 16px;
+  border-radius: 16px;
+  min-height: 220px;
+  padding: 12%;
+  color: #6388af;
+  font-size: 40px;
+}
+.drawing svg {
+  max-height: 300px;
+}
+.track,
+.choices,
+#next {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0;
+  align-items: center;
+}
+.track span {
+  background: #d6e1ef;
+  flex: 1;
+  height: 6px;
+  border-radius: 6px;
+}
+.track .active {
+  background: #1468cf;
+}
+.choices button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  align-self: stretch;
+}
+.choices svg.mini {
+  width: 32%;
+  height: 68px;
+}
+.choices svg text {
+  display: none;
+}
+.choices b {
+  color: #067567;
+}
+#next {
+  justify-content: space-between;
+  color: #993b24;
+}
+#next:empty,
+#steps:empty {
+  display: none;
+}
+.guided .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.guided .fields input,
+.guided .fields select,
+.pick {
+  width: 100%;
+}
+.guided .pick {
+  margin: 5px 0;
+  text-align: left;
+}
+.guided .bad {
+  color: #a12718;
+  background: #ffe8df;
+  padding: 10px;
+}
+.guided summary {
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: bold;
+}
+.guided #nestCanvas {
+  max-height: 310px !important;
+}
+@media (max-width: 780px) {
+  .guided .editor,
+  .welcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guided main {
+    padding: 10px;
+  }
+  .guided header {
+    padding: 10px;
+    gap: 4px;
+  }
+  .guided h1 {
+    font-size: 16px;
+  }
+  .choices {
+    flex-direction: column;
+  }
+  .choices svg.mini {
+    height: 42px;
+  }
+  .guided .editor > * {
+    min-width: 0;
+  }
+  #next button {
+    white-space: nowrap;
+  }
+}
+@media print {
+  #steps,
+  #next {
+    display: none !important;
+  }
+  .guided #content {
+    overflow: visible;
+    padding: 0;
+    box-shadow: none;
+  }
+}

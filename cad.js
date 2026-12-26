@@ -307,7 +307,7 @@ async function importPart(file) {
     if (!shape) return;
     const b = bounds(shape.outer);
     if (
-      !confirm(
+      !(guided && !partReady) && !confirm(
         file.name +
           " · " +
           f(b.w) +
@@ -325,6 +325,7 @@ async function importPart(file) {
       return;
     await addDocs([file], true);
     G = { ...shape, name: file.name };
+    if(guided) startPart();
     queueDraft();
     opts.answers = {};
     c.holeStations = [];

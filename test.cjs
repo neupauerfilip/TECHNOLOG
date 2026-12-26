@@ -22,6 +22,54 @@ const server = require("http")
     d.accept();
   });
   await p.goto("http://127.0.0.1:8412/index.html");
+  p.setDefaultTimeout(3500);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.screenshot({ path: "/tmp/intro033.png" });
+  if (await p.evaluate(() => document.documentElement.scrollWidth > 390))
+    throw Error("phone welcome");
+  await p.setViewportSize({ width: 1280, height: 840 });
+  await p.click("#start");
+  if (await p.isEnabled("#forward")) throw Error("DXF gate");
+  await p.setInputFiles("#dxf", "fixtures/nastrojar_test_01.dxf");
+  await p.click("#forward");
+  await p.selectOption("#metal", "example");
+  await p.click("#forward");
+  await p.getByText("Najít nejlepší řadu").click();
+  await p.waitForFunction(() => !document.querySelector("progress"));
+  await p.evaluate(() => {
+    if (stock(manual).width !== manual.B || !manual.autoB) throw Error("width");
+  });
+  await p.screenshot({ path: "/tmp/guide.png", fullPage: true });
+  await p.click("#forward");
+  await p.click("#forward");
+  await p.locator(".pick").first().click();
+  const origin = await p.locator(".pick").first().boundingBox();
+  await p.mouse.move(origin.x + 20, origin.y + 16);
+  await p.mouse.down();
+  const dest = await p.evaluate(() => {
+    const l = layout(),
+      s = Math.min(450 / ((contourStation() + 2) * l.P), 150 / l.B);
+    const { x, y } = new DOMPoint(
+      160 + s * l.P,
+      200 - s * (l.B - 8),
+    ).matrixTransform($("cycle").getScreenCTM());
+    return { x, y, count: stops.length };
+  });
+  await p.mouse.move(dest.x, dest.y, { steps: 10 });
+  await p.mouse.up();
+  if ((await p.evaluate(() => stops.length)) !== dest.count + 1)
+    throw Error("drag stop");
+  await p.getByText("Smazat doraz").click();
+  await p.click("#forward");
+  await p.click("#forward");
+  await p.evaluate(() => {
+    window.print = () => {};
+    printReport(1);
+    if (!$("report").querySelector("svg")) throw Error("report");
+  });
+  await p.reload();
+  p.setDefaultTimeout(30000);
+  await p.click("#mode");
   await p.evaluate(() => {
     go(2);
     seekCycle(3);

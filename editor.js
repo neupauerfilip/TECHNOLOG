@@ -154,6 +154,7 @@ function nestRender() {
  <button class="primary" onclick="edit(duplicate)">+ Kopie</button><button ${locked || z.parts.length === 1 ? "disabled" : ""} onclick="edit(removePart)">Odebrat</button></div>
  ${linkPanel(z, p)}<h3>Pás a skupina</h3><div class="fields">${num("P", "Perioda [mm]", z.P)}${num("B", "Šířka [mm]", z.B)}${num("m", "Můstek [mm]", c.m)}${num("b", "Okraj [mm]", c.b)}${num("move", "Posuv [mm]", moveStep)}${num("angle", "Krok úhlu [°]", angleStep)}</div>
  <button onclick="edit(fitGroup)">Přizpůsobit pás skupině</button></aside></div>`;
+  if(guided) $("content").innerHTML=guidePlan(z,p,num);
   const svg = $("nestCanvas");
   let drag;
   function point(e) {

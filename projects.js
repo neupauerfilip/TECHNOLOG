@@ -203,6 +203,7 @@ function newProject() {
   ({ c, G } = structuredClone(initialModel));
   opts = structuredClone(defaultOptions);
   c.material = "";
+  partReady=materialReady=false;welcome=guided;
   chosenPart = 0;
   angleStep = 5;
   moveStep = 1;
@@ -309,6 +310,7 @@ async function load(file) {
     )
       variants = o.variants;
     cursor = Math.min(actions.length, o.cursor || 0);
+    partReady=true; materialReady=true; welcome=false;
     chosenPart = 0;
     render();
   } catch (e) {

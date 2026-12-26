@@ -26,7 +26,7 @@ function reportBody(n) {
           .filter(([k]) => opts[k])
           .map(([k, label]) => `<p>${label} · ${esc(opts[k])}</p>`)
           .join("") +
-        `<p>${esc(opts.student)} · ${esc(c.material)} · Re ${opts.re || "neuvedeno"} · zdroj ${esc(opts.source || "neuveden")} · t=${c.t} mm · Rm=${c.rm} MPa · ${stockMode === "sheet" ? "Tabule " + f(c.L) + " × " + f(c.W) + " mm, pás po " + (opts.turn ? "šířce" : "délce") : stockMode === "strip" ? "Pás " + f(c.L) + " × " + f(opts.stripWidth) + " mm" : "Svitek " + opts.stripWidth + " mm"}</p>`
+        `<p>${esc(opts.student)} · ${esc(c.material)} · Re ${opts.re || "neuvedeno"} · zdroj ${esc(opts.source || "neuveden")} · t=${c.t} mm · Rm=${c.rm} MPa · ${stockMode === "sheet" ? "Tabule " + f(c.L) + " × " + f(c.W) + " mm, pás po " + (opts.turn ? "šířce" : "délce") : stockMode === "strip" ? "Pás " + f(c.L) + " × " + f(stock(current()).width) + " mm" : "Svitek " + f(stock(current()).width) + " mm"}</p>`
       );
     case reportNames[1]:
       return partView() + dimTable(false);

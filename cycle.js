@@ -194,6 +194,7 @@ function picture(n, interactive = false) {
     h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>
 ${v.error.includes("D"+d.id+" ")?`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${Math.max(9,d.r*s+4)}" fill="none" stroke="#be3d25" stroke-width="3"/>`:""}`;
   }
+  if(interactive&&placing&&placing!=="side")for(const hole of existingHoles(v))h+=holeSVG(hole,X,Y,s,'fill="#86efac88" stroke="green" stroke-width="2"');
   if (placing && interactive)
     h += `<path d="M${X(P + v.shift)} ${Y(B)}V200" stroke="green" stroke-width="3"/>`;
   h += `<text x="15" y="245" font-size="12">Posuv → ${f(v.shift)} mm · krok ${f(P)} mm</text>`;
@@ -317,7 +318,7 @@ function verifyPlacement(d){
   const result=sim(actions.length)
   if(result.error&&(!previous.error||result.at<previous.at||result.error!==previous.error))return 'Krok '+result.at+' · '+result.error
   if(collision(d))return 'D'+d.id+' koliduje s pracovním prostorem střižníku.'
-  if(previous.error)return 'Nejprve opravte cyklus od kroku '+previous.at+' · '+previous.error
+  if(previous.error&&previous.at<=cursor)return "Oprav nejprve krok "+previous.at
   return ''
  }finally{stops.pop()}
 }

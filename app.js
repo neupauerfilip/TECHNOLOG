@@ -13,7 +13,7 @@ function set(k, v) {
   suggestPlans();
   render();
 }
-function render() {
+function renderFull() {
   $("nav").innerHTML = [
     ["Projekt", 0],
     ["Materiál", 7],
@@ -57,7 +57,7 @@ ${identification()}<div class="editor"><div><div class="bar"><b>${esc(G.name || 
   if (tab === 7)
     $("content").innerHTML =
       warnings() +
-      `<div class="editor"><div><h3>Materiál a polotovar</h3><div class="fields"><label>Materiál<input value="${esc(c.material)}" required onchange="c.material=this.value.trim();render()"></label>${field("t", "Tloušťka [mm]")}${field("rm", "Rm [MPa]")}${field("L", "Délka [mm]")}${field("W", "Tabule [mm]")}<label>Student <input value="${esc(opts.student)}" onchange="opts.student=this.value"></label><label>Vůle lišt [mm] <input type="number" value="${opts.guide}" min="0" onchange="if(this.value && +this.value>=0)opts.guide=+this.value;render()"></label><label>kv <input type="number" step=".01" value="${opts.kv}" min="0" onchange="if(+this.value>0)opts.kv=+this.value;render()"></label><label>Režim polotovaru <select onchange="stockMode=this.value;suggestPlans();render()"><option value="sheet" ${stockMode === "sheet" ? "selected" : ""}>Tabule</option><option value="strip" ${stockMode === "strip" ? "selected" : ""}>Pás</option><option value="coil" ${stockMode === "coil" ? "selected" : ""}>Svitek</option></select></label><label>Šířka pásu / svitku [mm] <input type="number" value="${opts.stripWidth}" onchange="if(+this.value>0)opts.stripWidth=+this.value;suggestPlans();render()"></label>${stockFields()}</div>${stockExtras()}${wasteView()}</div><aside>${materialForm()}</aside></div>`;
+      `<div class="editor"><div><h3>Materiál a polotovar</h3><div class="fields"><label>Materiál<input value="${esc(c.material)}" required onchange="c.material=this.value.trim();render()"></label>${field("t", "Tloušťka [mm]")}${field("rm", "Rm [MPa]")}${field("L", "Délka [mm]")}${field("W", "Tabule [mm]")}<label>Student <input value="${esc(opts.student)}" onchange="opts.student=this.value"></label><label>Vůle lišt [mm] <input type="number" value="${opts.guide}" min="0" onchange="if(this.value && +this.value>=0)opts.guide=+this.value;render()"></label><label>kv <input type="number" step=".01" value="${opts.kv}" min="0" onchange="if(+this.value>0)opts.kv=+this.value;render()"></label><label>Režim polotovaru <select onchange="stockMode=this.value;suggestPlans();render()"><option value="sheet" ${stockMode === "sheet" ? "selected" : ""}>Tabule</option><option value="strip" ${stockMode === "strip" ? "selected" : ""}>Pás</option><option value="coil" ${stockMode === "coil" ? "selected" : ""}>Svitek</option></select></label><label>Šířka pásu / svitku [mm] <input type="number" value="${opts.fitStock ? current().B : opts.stripWidth}" onchange="if(+this.value>0)opts.fitStock=false,opts.stripWidth=+this.value;suggestPlans();render()"></label>${stockFields()}</div>${stockExtras()}${wasteView()}</div><aside>${materialForm()}</aside></div>`;
   if (tab === 8)
     $("content").innerHTML =
       "<h2>Konstrukční parametry</h2>" +

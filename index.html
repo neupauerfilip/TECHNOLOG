@@ -197,14 +197,14 @@
     }
   </style>
   <header>
-    <h1>TECHNOLOG</h1>
+    <h1>TECHNOLOG</h1><button id="mode" onclick="switchMode()"></button>
     <span>STROJÍRENSKÁ TECHNOLOGIE / STŘÍHÁNÍ</span>
   </header>
   <main>
-    <nav id="nav"></nav>
-    <section id="content"></section>
+    <div id="steps"></div><nav id="nav"></nav>
+    <section id="content"></section><div id="next"></div>
     <small
-      >TECHNOLOG / 0.32 · vývojový prototyp · neověřený výrobní návrh</small
+      >TECHNOLOG / 0.33 · vývojový prototyp · neověřený výrobní návrh</small
     >
   </main>
   <link rel="stylesheet" href="style.css" />
@@ -229,6 +229,7 @@
   <script src="process.js"></script>
   <script src="exports.js"></script>
   <script src="report.js"></script>
+  <link rel="stylesheet" href="guide.css" /><script src="guide.js"></script>
   <script src="app.js"></script>
   <style>
     @media print {

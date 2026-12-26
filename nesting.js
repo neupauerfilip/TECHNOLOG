@@ -107,7 +107,7 @@ function stock(z, turn = opts.turn) {
   const sheet = stockMode === "sheet",
     continuous = stockMode === "coil";
   const length = sheet && turn ? c.W : c.L;
-  const width = sheet ? (turn ? c.L : c.W) : opts.stripWidth;
+  const width = sheet ? (turn ? c.L : c.W) : opts.fitStock ? z.B : opts.stripWidth;
   const trim = sheet ? opts.sheetTrim || 0 : 0,
     kerf = sheet ? opts.kerf || 0 : 0;
   const available =
@@ -173,7 +173,7 @@ function interlock(a, flip, offset) {
   z.B = high + q.height + c.b + (c.cutter ? c.trim : 0);
   return z;
 }
-async function refineRows() {
+async function refineRows(done) {
   const panel = $("searchStatus");
   if (!panel || panel.dataset.running) return;
   panel.dataset.running = "1";
@@ -210,6 +210,7 @@ async function refineRows() {
         }
       }
   variants[1] = best;
+  if(typeof done==="function") return done();
   render();
   queueDraft();
 }
