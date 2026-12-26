@@ -106,6 +106,7 @@ function planIssues() {
   if (!available.groups) errors.push("Po odečtení odpadu se skupina nevejde");
   if (!c.material?.trim()) errors.push("Doplňte materiál");
   if (z.mode === "reverse") {
+    if(c.cutter)errors.push("Druhý průchod s ostřihem není podporován")
     const [a, b] = z.parts,
       q = partAt(a.a, 0, 0);
     if (

@@ -34,19 +34,19 @@ function cycleControls() {
     warnings()+pinControls(d) +
     `<div class="row"><b>${contourStation() + 1} stanic · posuv ${f(layout().P)} mm</b>
  <button onclick="go(6)">Upravit operace</button>
- ${d&&d.type!=="side" ? `<label>Ø čepu [mm]<input type="number" min=".01" step="any" value="${2 * d.r}" onchange="resizeStop(+this.value)"></label>` : ""}</div><p><small>Změna stanic obnoví cyklus. Kontrola 2D nenahrazuje ověření bezpečnosti nástroje.</small></p>`
+ ${d&&["spring","pilot"].includes(d.type) ? `<label>Ø čepu [mm]<input type="number" min=".01" step="any" value="${2 * d.r}" onchange="resizeStop(+this.value)"></label>` : ""}</div><p><small>Změna stanic obnoví cyklus. Kontrola 2D nenahrazuje ověření bezpečnosti nástroje.</small></p>`
   );
 }
 function paperControls() {
   const format = opts.paper === "A3" ? "A3" : "A4";
   return `<style>@page{size:${format};margin:12mm}</style><label>Formát tisku<select onchange="opts.paper=this.value;render()"><option>A4</option><option ${format === "A3" ? "selected" : ""}>A3</option></select></label>`;
 }
-function forcePlot() {
+function activeLoads() {
   const step = layout().P,
     offset = contourStation() * step;
   const loads = [];
   const add = (name, length, x, y) =>
-    loads.push({ name, x, y, F: (c.k * c.t * shearStress() * length) / 1000 });
+    loads.push({ name,length, x, y, F: (c.k * c.t * shearStress() * length) / 1000 });
   geom().forEach((g, i) => {
     g.h.forEach((h, j) =>
       add("D" + (i + 1) + " · otvor " + (j + 1), 2 * Math.PI * h.r, h.x+stationOf(j)*step, h.y),
@@ -60,6 +60,11 @@ function forcePlot() {
       ),
     );
   });
+  for(const t of trimEdges())add(t.name,t.length,t.x,t.y)
+  return loads
+}
+function forcePlot(){
+  const loads=activeLoads(),step=layout().P,offset=contourStation()*step
   const rows = calcRows(),
     x = rows[9][2],
     y = rows[10][2],
@@ -67,7 +72,7 @@ function forcePlot() {
     h = layout().B,
     r = Math.max(w, h) / 80;
   return `<h3>Těžiště střižných sil · ustálený zdvih</h3><svg style="max-height:230px" viewBox="${-3 * r} ${-3 * r} ${w + 6 * r} ${h + 6 * r}"><rect width="${w}" height="${h}" fill="#eff6f8"/>${loads.map((t) => `<circle cx="${t.x}" cy="${h - t.y}" r="${r * 0.6}" fill="#007970"/>`).join("")}<circle cx="${x}" cy="${h - y}" r="${r * 1.6}" fill="#bf4930"/></svg><p>Výslednice (červeně) · X = ${f(x)} mm · Y = ${f(y)} mm. Počátek vlevo dole v první stanici.</p>
- <details ${tab === 5 && detail === "full" ? "open" : ""}><summary>Souřadnice aktivních hran a síly</summary><table><tr><th>Úsek</th><th>X [mm]</th><th>Y [mm]</th><th>F [kN]</th></tr>${loads.map((t) => `<tr><td>${t.name}</td><td>${f(t.x)}</td><td>${f(t.y)}</td><td>${f(t.F)}</td></tr>`).join("")}</table></details><p><small>Společný materiál a tloušťka. Síla je úměrná délce hrany. Odhady koeficientů nejsou ověřené normy. Bez ostřihovače.</small></p>`;
+ <details ${tab === 5 && detail === "full" ? "open" : ""}><summary>Souřadnice aktivních hran a síly</summary><table><tr><th>Úsek</th><th>X [mm]</th><th>Y [mm]</th><th>F [kN]</th></tr>${loads.map((t) => `<tr><td>${t.name}</td><td>${f(t.x)}</td><td>${f(t.y)}</td><td>${f(t.F)}</td></tr>`).join("")}</table></details><p><small>Společný materiál a tloušťka. Síla je úměrná délce hrany. Odhady koeficientů nejsou ověřené normy.</small></p>`;
 }
 function checkProject(o) {
   const positive = (n) => Number.isFinite(n) && n > 0;
@@ -111,7 +116,7 @@ function checkProject(o) {
       Array.isArray(t.reportItems) &&
       o.stops.every(
         (d) =>
-          ["side", "spring","pilot"].includes(d.type) &&
+          ["side", "spring","pilot","fixed"].includes(d.type) &&
           positive(d.r) &&
           [d.id, d.x, d.y].every(Number.isFinite),
       ),

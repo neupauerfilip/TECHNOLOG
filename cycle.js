@@ -5,6 +5,10 @@
       const count=Math.max(2,contourStation()+2)
       stops=Array.from({length:count},(_,i)=>({id:i+1,type:"side",x:P*(i+1),y:layout().B-Math.min(2,c.b/2||1),r:Math.min(2,P/4)}))
       actions=stops.flatMap(({id})=>id===1?[["out",1],["cut"]]:[["in",id-1],["out",id],["feed"],["cut"]])
+if(c.cutter){
+ stops=[{id:1,type:"fixed",x:P,y:layout().B-c.trim/2,r:Math.min(P/6,c.trim/3)}]
+ actions=Array.from({length:count},(_,i)=>i?[["feed"],["cut"]]:[["cut"]]).flat()
+}
       cursor = 0;
     }
     function labelA(a) {
@@ -54,7 +58,7 @@
           q = Math.min(1, n - i),
           d = stops.find((s) => s.id === id);
         if (a === "out" || a === "in") {
-          if (!d) v.error = "Akce odkazuje na chybějící doraz";
+          if(d?.type==="fixed")v.error="Pevný doraz se nepohybuje";else if (!d) v.error = "Akce odkazuje na chybějící doraz";
           else v.up[id] = a === "out" ? q : 1 - q;
           if(a==="out"&&d&&d.type!=="side"&&!contactValid(d,v))v.error="Čep nemá odpovídající otvor nebo kontakt na čele pásu"
           if (a === "out" && d?.type === "side" && d.x < P + v.shift - 0.001)
@@ -62,6 +66,7 @@
         }
         if (a === "feed") {
           let end = v.shift + P * q;
+          if(stops.some(d=>d.type==="fixed")&&!v.cuts.includes(Math.round(v.shift/P))){end=v.shift;v.error="Pevný doraz blokuje posuv bez zářezu"}
           for (let d of stops)
             if (
               v.up[d.id] > 0.01 &&
@@ -79,7 +84,7 @@
           if (
             !stops.some(
               (d) =>
-                v.up[d.id]>0.99&&(d.type==="side"?Math.abs(d.x-P-v.shift)<0.01:d.type==="spring"&&contactValid(d,v)),
+                d.type==="fixed"?fixedContact(v):v.up[d.id]>0.99&&(d.type==="side"?Math.abs(d.x-P-v.shift)<0.01:d.type==="spring"&&contactValid(d,v)),
             )
           )
             v.error = v.error || "Pás není ustaven dorazem";
@@ -133,11 +138,12 @@
       }
       for (let j = 0; j <= contourStation(); j++)
         h += `<path d="M${X(j * P)} 25V220" stroke="#8194a4" stroke-dasharray="8 4"/><text x="${X((j + 0.5) * P)}" y="18" text-anchor="middle" font-size="12">S${j + 1} ${j === contourStation() ? "Obrys" : G.holes.some((_,i)=>stationOf(i)===j)?"Děrování":"Volná"}</text>`;
+      h+=trimDrawing(v,X,Y,s);
       for(const g of parts)for(const [i,hole] of g.h.entries())h+=`<circle cx="${X(hole.x+stationOf(i)*P)}" cy="${Y(hole.y)}" r="${hole.r*s}" fill="none" stroke="#007970" stroke-dasharray="3 2"/>`
       for (let d of stops) {
-        let up = v.up[d.id] || 0;
+        let up = d.type==="fixed"?1:v.up[d.id] || 0;
         h +=
-          d.type === "side"
+          ["side","fixed"].includes(d.type)
             ? `<rect x="${X(d.x)}" y="${Y(B) - 30}" width="${2 * d.r * s}" height="${30 + up * (B - d.y) * s}" fill="#d9aa62" stroke="#8a602b"/>`
             : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="${up?d.type==="pilot"?"#729df5":"#e6ad58":"none"}" stroke="#8a602b" stroke-dasharray="3 2"/>`;
         h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>`;
@@ -193,7 +199,7 @@
     function addA() {
       let a = $("actionType").value;
       const needsStop = ["out", "in"].includes(a);
-      if (needsStop && !stops.some((d) => d.id === sel))
+      if (needsStop && !stops.some((d) => d.id === sel&&d.type!=="fixed"))
         return alert("Nejdřív vyberte doraz.");
       actions.splice(Math.ceil(cursor), 0, needsStop ? [a, sel] : [a]);
       cursor = Math.ceil(cursor) + 1;

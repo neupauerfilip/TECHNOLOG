@@ -40,7 +40,7 @@ function wasteView(){
  const stripArea=stripWidth*s.strips*trimmedLength
  const consumed=s.groups*z.P*stripWidth*s.strips
  const edge=c.b*2*s.groups*z.P*s.strips
- const values={'Výstřižky':useful,'Otvory':holes,'Můstky a volná plocha v periodě':consumed-edge-useful-holes,'Okraje podle zadání':edge,'Konce a neúplná perioda':stripArea-consumed,'Zbytek tabule včetně ořezu a prořezu':total-stripArea}
+ const trimWaste=c.cutter*c.trim*z.P*s.groups*s.strips;const values={'Ostřih':trimWaste,'Výstřižky':useful,'Otvory':holes,'Můstky a volná plocha v periodě':consumed-edge-useful-holes-trimWaste,'Okraje podle zadání':edge,'Konce a neúplná perioda':stripArea-consumed,'Zbytek tabule včetně ořezu a prořezu':total-stripArea}
  return '<details><summary>Bilance materiálu [mm²]</summary>'+Object.entries(values).map(([name,value])=>`<p>${name} · ${f(value)}</p>`).join('')+'</details>'
 }
 function shearStress(){return opts.shear||.8*c.rm}

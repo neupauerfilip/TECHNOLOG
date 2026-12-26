@@ -1,46 +1,22 @@
     function calcRows() {
-      let l = layout(),
-        outer = len(G.outer) * l.rows,
-        inner = G.holes.reduce((s, h) => s + 2 * Math.PI * h.r, 0) * l.rows,
-        F = (c.k * c.t * shearStress() * (outer + inner)) / 1000;
+const l=layout(),loads=activeLoads()
+ const F=loads.reduce((sum,t)=>sum+t.F,0),length=loads.reduce((sum,t)=>sum+t.length,0)
+ const centre=key=>loads.reduce((sum,t)=>sum+t.F*t[key],0)/F
       const r=[
         ["Plocha výstřižku", "S = Sₒ − Sᵢ", net(), "mm²"],
-        ["Střižná délka", "l = lₒ + lᵢ", outer + inner, "mm"],
+        ["Střižná délka", "l = lₒ + lᵢ + l ostřihu", length, "mm"],
         ["Střižná síla", "F = k·l·t·τ", F, "kN"],
         ["Stírací síla (odhad 10 %)", "0,1F", F * 0.1, "kN"],
         ["Vyhazovací síla (odhad 3 %)", "0,03F", F * 0.03, "kN"],
-        ["Střižná vůle celková (kv 0,05)", "v = 0,05t", 0.05 * c.t, "mm"],
+        ["Celková střižná vůle", "v = kv·t", opts.kv*c.t, "mm"],
       ];
-    const v=opts.kv*c.t;
-      r[5] = ["Celková střižná vůle", "v = kv·t", v, "mm"];
       r.push(
         ["Střižná práce (odhad)", "W = 0,6·F·t", 0.6 * F * c.t, "J"],
         ["Mezera vodicích lišt", "B + vůle", l.B + opts.guide, "mm"],
         ["Využití materiálu", "η = S výrobků / S polotovaru", l.eta, "%"],
       );
-      let sx = 0,
-        sy = 0,
-        L = 0;
-      for (let g of geom()) {
-        for (let [a, b] of edges(g.p)) {
-          let w = Math.hypot(a[0] - b[0], a[1] - b[1]);
-          L += w;
-          sx += w * ((a[0] + b[0]) / 2 + contourStation() * l.P);
-          sy += (w * (a[1] + b[1])) / 2;
-        }
-        for (const [i,h] of g.h.entries()) {
-          let w = 2 * Math.PI * h.r;
-          L += w;
-          sx += w * (h.x+stationOf(i)*l.P);
-          sy += w * h.y;
-        }
-      }
-      if (L) {
-        r.push(
-          ["Těžiště sil X (bez ostřihu)", "Σ(li·xi)/Σli", sx / L, "mm"],
-          ["Těžiště sil Y (bez ostřihu)", "Σ(li·yi)/Σli", sy / L, "mm"],
-        );
-      }
+r.push(["Těžiště sil X","Σ(Fi·xi)/ΣFi",centre("x"),"mm"],["Těžiště sil Y","Σ(Fi·yi)/ΣFi",centre("y"),"mm"])
+ if(c.cutter)r.push(["Síla ostřihu zahrnutá v součtu","k·τ·t·Σl ostřihu",trimEdges().reduce((s,e)=>s+e.length*c.k*c.t*shearStress()/1000,0),"kN"])
       return r;
     };
     function calcTable() {

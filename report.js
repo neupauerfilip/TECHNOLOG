@@ -33,7 +33,7 @@
           return stops
             .map(
               (d) =>
-                `<p>D${d.id} · ${d.type === "side" ? "boční" : d.type==="pilot"?"hledáček":"pružinový"} · X=${f(d.x)} Y=${f(d.y)} mm · ${d.type === "side" ? "šířka" : "Ø"}=${f(2 * d.r)} mm</p>`,
+                `<p>D${d.id} · ${d.type === "side" ? "boční" : d.type==="fixed"?"pevný":d.type==="pilot"?"hledáček":"pružinový"} · X=${f(d.x)} Y=${f(d.y)} mm · ${d.type === "side" ? "šířka" : "Ø"}=${f(2 * d.r)} mm</p>`,
             )
             .join("");
         case reportNames[6]:

@@ -28,7 +28,7 @@ function changeStations(count,index,station){
 }
 function operationsView(){
  const last=contourStation(),step=layout().P
- return `<h2>Pracovní operace</h2>${warnings()}<p>Posuv doprava o ${f(step)} mm · perioda ${f(current().P)} mm · ${geom().length} ks na ustálený zdvih</p>
+ return `<h2>Pracovní operace</h2>${trimControls()}${warnings()}<p>Posuv doprava o ${f(step)} mm · perioda ${f(current().P)} mm · ${geom().length} ks na ustálený zdvih</p>
  ${last?`<div class="row"><button onclick="changeStations(${last+1})" ${last>=12?'disabled':''}>+ Stanice před obrysem</button><button onclick="changeStations(${last-1})" ${last<=1?'disabled':''}>Odebrat poslední volnou</button></div><p>Změna operací obnoví dorazy a časování. Přiřazení platí pro všechny současné díly.</p>`:''}
  ${picture(0)}
  <table><tr><th>Střižník</th><th>Stanice</th><th>Souřadnice X / Y [mm]</th></tr>
