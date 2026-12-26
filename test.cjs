@@ -336,6 +336,27 @@ const server = require("http")
     return Array.from(archive());
   });
   require("fs").writeFileSync("/tmp/Referencni-032.tech", Buffer.from(bytes));
+  await p.evaluate(async (bytes) => {
+    await load(new File([new Uint8Array(bytes)], "kontrola.tech"));
+    if (
+      opts.library.length !== 1 ||
+      opts.library[0].meta.document !== "TEST-59" ||
+      span(G.holes[2]) !== 22
+    )
+      throw Error("project 32");
+    const table = document.createElement("div");
+    table.innerHTML = strength28();
+    const cells = table.querySelectorAll("td");
+    if (
+      cells.length !== 8 ||
+      cells[1].textContent !== f(560) ||
+      cells[5].textContent !== f(672) ||
+      cells[6].textContent !==
+        f((Math.PI ** 3 * 210000 * 10000) / 64 / 400 / 2 / 1000) ||
+      Math.abs(calcRows()[12][2] - 0.075) > 1e-8
+    )
+      throw Error("strength and clearance");
+  }, bytes);
   await p.evaluate(() => {
     const check = (v, m) => {
       if (!v) throw Error(m);
