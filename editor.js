@@ -35,8 +35,11 @@ function restore(from, to) {
   render();
 }
 function edit(change, reset = true) {
-  remember(snapshot());
-  change(manual, manual.parts[chosenPart]);
+  const previous=snapshot()
+  try{change(manual,manual.parts[chosenPart]);solveLinks(manual)}catch(e){
+    manual=previous.manual;chosenPart=previous.chosenPart;alert(e.message);render();return
+  }
+  remember(previous)
   if (reset) {
     if (manual.mode === "reverse" && manual.parts.length !== 2)
       manual.mode = "single";
@@ -45,7 +48,7 @@ function edit(change, reset = true) {
   render();
 }
 function selectPlan(i) {
-  if (manual.parts.some((p) => p.locked)) return;
+  if (protectedGroup(manual)) return;
   edit(() => {
     manual = structuredClone(variants[i]);
     chosenPart = 0;
@@ -55,7 +58,7 @@ function duplicate(z, p) {
   if (z.mode === "reverse") z.mode = "double";
   const q = partAt(p.a, 0, 0);
   const x = Math.max(...z.parts.map((t) => t.x + partAt(t.a, 0, 0).w)) + c.m;
-  z.parts.push({ ...p, x, locked: false });
+  z.parts.push({ x,y:p.y,a:p.a,locked:false });
   z.P = Math.max(z.P, x + q.w + c.m / 2);
   chosenPart = z.parts.length - 1;
 }
@@ -125,23 +128,24 @@ function nestRender() {
   const z = current(),
     p = z.parts[chosenPart],
     locked = p.locked ? "disabled" : "",
-    fixed = z.parts.some((t) => t.locked);
+    fixed = protectedGroup(z);
   const num = (k, label, value, disabled = "") =>
     `<label>${label}<input id="num-${k}" type="number" step="${k === "a" ? angleStep : ["x", "y"].includes(k) ? moveStep : "any"}" value="${+value.toFixed(5)}" ${disabled} onchange="changeNumber('${k}',this.value)"></label>`;
   $("content").innerHTML = `
  <div class="bar"><h2>Nástřihový plán</h2><div class="row"><button ${past.length ? "" : "disabled"} onclick="restore(past,future)">↶ Zpět</button><button ${future.length ? "" : "disabled"} onclick="restore(future,past)">↷ Znovu</button><button class="primary" onclick="save()">Uložit projekt</button></div></div>
  <div class="editor"><div><div class="bar"><b>${esc(G.name || "Ukázkový díl")} · ${z.parts.length} ks ve skupině</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Detail skupiny" : "Náhled pásu"}</button></div>
+ <div class="row"><button onclick="zoomPlan(0.8)">＋</button><button onclick="zoomPlan(1.25)">−</button><button onclick="render()">Celý pohled</button><small>Posun tažením pozadí</small></div>
  ${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>
  <small>Táhněte díl myší nebo prstem. Souřadnice určují levý dolní roh obálky v mm. Změna geometrie obnoví cyklus a dorazy.</small>
  <p class="row"><label><input type="checkbox" ${opts.snap ? "checked" : ""} onchange="opts.snap=this.checked"> Přichytit obálky do 1 mm</label>
  <button ${z.mode === "reverse" || z.parts.every((t) => t.locked) ? "disabled" : ""} onclick="compact()">Přerovnat odemčené díly</button></p><h3>Automatické varianty</h3>${planOptions()}
  <div class="row">${variants.map((v, i) => `<button ${fixed ? "disabled" : ""} onclick="selectPlan(${i})">${["Jedna řada", "Dvě řady", "Druhý průchod 180°"][i]} ${practice() ? "" : "· " + f(score(v)) + " %"}</button>`).join("")}<button ${fixed ? "disabled" : ""} onclick="edit(()=>{chosenPart=0;optimize()})">Nejlepší využití</button></div>
- <p><small>${fixed ? "Pro nahrazení skupiny odemkněte všechny díly. " : ""}Druhý průchod je orientační. Registrace po otočení není ověřená.</small></p></div>
+ <p><small>${fixed ? "Pro nahrazení skupiny odemkněte díly a zrušte vazby. " : ""}Druhý průchod je orientační. Registrace po otočení není ověřená.</small></p></div>
  <aside><div class="bar"><select aria-label="Výstřižek" onchange="chosenPart=+this.value;render()">${z.parts.map((t, i) => `<option value="${i}" ${i === chosenPart ? "selected" : ""}>Díl ${i + 1}${t.locked ? " · zámek" : ""}</option>`).join("")}</select><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${locked ? "Odemknout" : "Zamknout"}</button></div>
  <div class="fields">${num("x", "X [mm]", p.x, locked)}${num("y", "Y [mm]", p.y, locked)}${num("a", "Úhel [°]", p.a, locked)}<button ${locked} onclick="changeNumber('a',String(${p.a}+90))">↻ 90°</button>
  <button ${locked} onclick="changeNumber('a',String(Math.round(${p.a}/90)*90))">Na osy</button><button ${locked} onclick="changeNumber('y',String(c.b+(c.cutter===2?c.trim:0)))">K okraji</button>
- <button class="primary" onclick="edit(duplicate)">+ Kopie</button><button ${locked || z.parts.length === 1 ? "disabled" : ""} onclick="edit(z=>{z.parts.splice(chosenPart,1);chosenPart=0})">Odebrat</button></div>
- <h3>Pás a skupina</h3><div class="fields">${num("P", "Perioda [mm]", z.P)}${num("B", "Šířka [mm]", z.B)}${num("m", "Můstek [mm]", c.m)}${num("b", "Okraj [mm]", c.b)}${num("move", "Posuv [mm]", moveStep)}${num("angle", "Krok úhlu [°]", angleStep)}</div>
+ <button class="primary" onclick="edit(duplicate)">+ Kopie</button><button ${locked || z.parts.length === 1 ? "disabled" : ""} onclick="edit(removePart)">Odebrat</button></div>
+ ${linkPanel(z,p)}<h3>Pás a skupina</h3><div class="fields">${num("P", "Perioda [mm]", z.P)}${num("B", "Šířka [mm]", z.B)}${num("m", "Můstek [mm]", c.m)}${num("b", "Okraj [mm]", c.b)}${num("move", "Posuv [mm]", moveStep)}${num("angle", "Krok úhlu [°]", angleStep)}</div>
  <button onclick="edit(fitGroup)">Přizpůsobit pás skupině</button></aside></div>`;
   const svg = $("nestCanvas");
   let drag;
@@ -152,23 +156,42 @@ function nestRender() {
   }
   svg.onpointerdown = (e) => {
     const g = e.target.closest("[data-part]");
-    if (!g || drag) return;
+    if(drag)return
+    if(!g){
+     drag={id:e.pointerId,pan:true,x:e.clientX,y:e.clientY}
+     svg.setPointerCapture(e.pointerId);return
+    }
     const before = snapshot();
     chosenPart = +g.dataset.part;
-    drag = { id: e.pointerId, start: point(e), before };
+    drag = { id: e.pointerId, start: point(e),rotate:e.target.hasAttribute("data-rotate"),before };
     svg.setPointerCapture(e.pointerId);
   };
   svg.onpointermove = (e) => {
     if (drag?.id !== e.pointerId) return;
+    if(drag.pan){
+     const view=svg.viewBox.baseVal
+     view.x-=(e.clientX-drag.x)/svg.getScreenCTM().a
+     view.y-=(e.clientY-drag.y)/svg.getScreenCTM().d
+     drag.x=e.clientX;drag.y=e.clientY;return
+    }
     const t = z.parts[chosenPart],
       orig = drag.before.manual.parts[chosenPart];
     if (t.locked) return;
     const pt = point(e),
       snap = (d) => Math.round(d / moveStep) * moveStep;
+    if(drag.rotate){
+      const q=box(orig),cx=q.x+q.w/2,cy=z.B-q.y-q.h/2
+      const angle=p=>Math.atan2(cy-p.y,p.x-cx)
+      t.a=(orig.a+720+(angle(pt)-angle(drag.start))*180/Math.PI)%360
+      const rotated=box(t)
+      t.x=cx-rotated.w/2;t.y=z.B-cy-rotated.h/2
+    }else{
     t.x = orig.x + snap(pt.x - drag.start.x);
     t.y = orig.y + snap(drag.start.y - pt.y);
     if (opts.snap) guides(z, t);
-    drag.changed = t.x !== orig.x || t.y !== orig.y;
+    }
+    try{solveLinks(z)}catch{z.parts=structuredClone(drag.before.manual.parts);drag.changed=false;return}
+    drag.changed = t.a!==orig.a||t.x !== orig.x || t.y !== orig.y;
     const tmp = document.createElement("div");
     tmp.innerHTML = nestSVG(fullNest);
     svg.innerHTML = tmp.firstChild.innerHTML;
@@ -177,6 +200,7 @@ function nestRender() {
   };
   svg.onpointerup = svg.onpointercancel = (e) => {
     if (e.pointerId !== drag?.id) return;
+    if(drag.pan){drag=null;return}
     if (e.type === "pointercancel") manual = drag.before.manual;
     else if (drag.changed) {
       remember(drag.before);
@@ -217,6 +241,7 @@ function guides(z, t) {
 function compact() {
   const z = current();
   if (z.mode === "reverse") return;
+  if(z.parts.some(p=>p.link))return alert("Pro přerovnání nejprve zrušte vazby.")
   const wasValid = !planIssues().length;
   let best = wasValid ? z : null;
   for (const vertical of [false, true]) {
@@ -269,4 +294,10 @@ function compact() {
   edit(() => {
     manual = best;
   });
+}
+
+function zoomPlan(factor){
+ const v=$("nestCanvas").viewBox.baseVal
+ v.x+=v.width*(1-factor)/2;v.y+=v.height*(1-factor)/2
+ v.width*=factor;v.height*=factor
 }

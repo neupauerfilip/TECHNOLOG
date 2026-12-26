@@ -40,6 +40,7 @@
       return manual || plan(c.mode, c.a);
     }
     function nestSVG(full = false,z=current(),preview=false) {
+      const bad=new Set();validPlan(z,bad);
       let n = full
           ? stockMode === "coil"
             ? 12
@@ -50,11 +51,15 @@
       for (let j = 0; j < Math.max(1, n); j++)
         z.parts.forEach((p, i) => {
           let q = partAt(p.a, p.x + j * z.P, p.y);
-          h += `<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map((v) => [v[0], z.B - v[1]].join(",")).join(" ")}" fill="${i === chosenPart ? "#81e0cc" : "#dce8f0"}" stroke="#126b68" stroke-width=".6"/>${q.h.map((a) => `<circle cx="${a.x}" cy="${z.B - a.y}" r="${a.r}" fill="white" stroke="#126b68" stroke-width=".5"/>`).join("")}</g>`;
+          h += `<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map((v) => [v[0], z.B - v[1]].join(",")).join(" ")}" fill="${bad.has(i)?"#ffb9ae":i === chosenPart ? "#81e0cc" : "#dce8f0"}" stroke="#126b68" stroke-width=".6"/>${q.h.map((a) => `<circle cx="${a.x}" cy="${z.B - a.y}" r="${a.r}" fill="white" stroke="#126b68" stroke-width=".5"/>`).join("")}</g>`;
         });
+      if(!preview&&!full&&tab===1){
+        const p=z.parts[chosenPart],q=box(p),x=p.x+q.w/2,y=z.B-p.y-q.h
+        if(!p.locked)h+=`<g data-part="${chosenPart}"><path d="M${x} ${y}v-5" stroke="#225f99" stroke-width=".5"/><circle data-rotate="" cx="${x}" cy="${y-5}" r="2" fill="#225f99" stroke="white" stroke-width=".4" style="cursor:grab"><title>Otáčet</title></circle></g>`
+      }
       return `<svg ${preview?'class="mini"':'id="nestCanvas"'} viewBox="-5 -12 ${W + 10} ${z.B + 24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${h}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text></svg>`;
     }
-    function validPlan(z = current()) {
+    function validPlan(z = current(),bad=new Set()) {
       let a = z.parts.map((p) => partAt(p.a, p.x, p.y)),
         err = [];
       if (!(z.P > 0 && z.B > 0)) return ["Neplatné rozměry"];
@@ -65,7 +70,7 @@
           p.y < c.b + (c.cutter === 2 ? c.trim : 0) - 1e-7 ||
           p.y + p.height > z.B - c.b - (c.cutter ? c.trim : 0) + 1e-7
         )
-          err.push("Nedostatečný okraj");
+          {bad.add(a.indexOf(p));err.push("Nedostatečný okraj");}
       for (let i = 0; i < a.length; i++)
         for (let j = i; j < a.length; j++)
           for (let k of [-1, 0, 1])
@@ -83,7 +88,7 @@
                 ) <
                 Math.max(c.m, 1e-7) - 1e-8
               )
-                err.push("Kolize nebo nedostatečný můstek");
+                {bad.add(i);bad.add(j);err.push("Kolize nebo nedostatečný můstek");}
       return [...new Set(err)];
     };
     function stock(z,turn=opts.turn) {

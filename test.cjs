@@ -37,6 +37,28 @@ const server = require("http")
     check(!validPlan(interlock(0,180,.25)).length,'interlock')
     edit(duplicate)
     check(Math.abs(layout().P-p)<1e-6&&geom().length===1&&Math.abs(force-calcRows()[2][2])<1e-6,'translation step')
+    const linkedPlan=structuredClone(manual)
+    const [base,child]=linkedPlan.parts
+    for(const kind of ['parallel','square','angle','distance','x','y','edge']){
+      base.a+=10;base.x++
+      child.link={kind,parent:0,from:0,to:0,value:15}
+      solveLinks(linkedPlan)
+      const point=p=>partAt(p.a,p.x,p.y).p[0]
+      const x=point(base),y=point(child)
+      if(kind==='distance')check(Math.abs(gap(x,y)-15)<1e-5,'distance')
+      else if(kind==='edge')check(child.y===15,'edge')
+      else if(kind==='x'||kind==='y')check(Math.abs(x[+(kind==='y')]-y[+(kind==='y')])<1e-6,'alignment')
+      else check(Math.abs(child.a-base.a-({parallel:0,square:90,angle:15}[kind]))<1e-6,'angle')
+    }
+    child.link.kind='parallel';base.link={...child.link,parent:1}
+    let cycle=false;try{solveLinks(linkedPlan)}catch{cycle=true}
+    check(cycle,'cyclic links')
+    edit((z,t)=>t.link={kind:'y',parent:0,from:0,to:0,value:0})
+    chosenPart=0;changeNumber('y','9')
+    check(manual.parts[1].y===9,'persistent constraint')
+    restore(past,future);restore(past,future)
+    const view=$('nestCanvas').viewBox.baseVal,w=view.width;zoomPlan(.8)
+    check(view.width<w,'zoom')
     selectPlan(1)
     check(toolingIssue()&&!calcTable().includes("Výslednice"),'two punches require approval')
     opts.limit=2
