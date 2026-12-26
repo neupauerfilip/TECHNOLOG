@@ -1,30 +1,24 @@
-# TECHNOLOG 0.30
+# TECHNOLOG 0.31
 
-Rozbalte celou složku a otevřete index.html v aktuálním prohlížeči. Výukový prototyp. Pracuje lokálně. Otevírejte jen vlastní nebo důvěryhodné projekty.
+Český výukový prototyp technologické přípravy stříhání. Rozbalte celý archiv a otevřete index.html v aktuálním prohlížeči. Všechny běhové knihovny jsou přiložené. Jeden vstup využívá běžné skripty, aby šlo pracovat offline bez sestavení a webového serveru.
 
-V Projektu vyberte výstřižek, ověřte rozměry a nastavte materiál a tloušťku. V Nástřihu přesuňte díl, upravte úhel, vytvořte kopie nebo zvolte automatickou variantu. Náhled opakuje skupinu až dvanáctkrát. Tlačítko pro přizpůsobení upraví šířku a periodu podle poloh dílů. Změny geometrie obnovují cyklus a dorazy. Uložte vlastní projekt do .tech. Historie změn je dočasná.
+[Zadání](REQUIREMENTS.md) · [Evidence stavu a testů](STATUS.md) · [Projektový formát](PROJECT.md)
 
-- DXF v textovém formátu s jediným obrysem z LINE a ARC, uzavřené LWPOLYLINE včetně oblouků nebo CIRCLE. Otvory jako CIRCLE. Bez jednotek se předpokládají mm. Kružnice na obvodu se převádí na 128 úseček.
-- STEP a IGES pro jeden plochý díl. Program převezme aproximaci největší rovinné plochy a odhaduje kruhové otvory. Nerozvíjí ohyby, nerozlišuje slepé a průchozí otvory a neurčuje tloušťku. Zkontrolujte orientaci, otvory i rozměry.
-- SLDPRT se ukládá do podkladů projektu. Ze SolidWorks exportujte geometrii rozvinu zvlášť jako DXF nebo STEP.
+## Pracovní postup
 
-Kontrola rozložení je dvourozměrná. Před použitím výsledků ověřte celý návrh, včetně druhého průchodu, technologických kroků a sil. Další požadavky popisuje REQUIREMENTS.md.
+1. V Projektu otevřete důvěryhodný soubor .tech nebo vyberte výstřižek. DXF bez jednotek se chápe v mm. Oblouky jsou aproximované. STEP a IGES převádí jednu zvolenou rovinnou plochu jednoho dílu. Zkontrolujte orientaci, otvory a tloušťku. Ohyby se nerozvíjejí. SLDPRT je pouze příloha.
+2. V Materiálu ověřte označení, stav, tloušťku, součinitele, zdroj, polotovar a ztráty. Úvodní hodnoty jsou příkladem, žádná zabudovaná hodnota není vydávána za ověřenou normu.
+3. V Nástřihu začněte vlastní skupinou nebo zvolte návrh. Zpřesnění dvou řad zkouší polygonové vzdálenosti, posuny a otočení. Počet současných dílů omezuje volba maxima. Při shodných posunutých kopiích se krok může zkrátit. Otočený pás je pouze geometrický kandidát.
+4. V Operacích přiřaďte jednotlivé otvory a volitelné volné stanice před obrysem. Ostřih se modeluje jako obdélník délky jednoho kroku. Změny obnoví dorazy a akce.
+5. V Cyklu prověřte ustavení, zdvihy a posuv. Pro čep v otvoru vyberte stav po jeho vytvoření a před oddělením dílu. Zadejte průměrovou vůli a toleranci. Směr posuvu je doprava. Přímý hledáček nemá funkci dorazu.
+6. Zkontrolujte výpočty a konstrukční podklady a zvolte obsah výstupu. Studijní režim skrývá automatické řešení při tisku, neposkytuje zabezpečené oddělení účtů. Výpočty a 2D simulace neprokazují bezpečnost skutečného nástroje.
 
-## Knihovny a testy
+## Struktura
 
-Lokální CAD převod používá [occt-import-js 0.0.23](https://www.npmjs.com/package/occt-import-js/v/0.0.23) a Open CASCADE. Licence jsou ve vendor. Soubor bytes.js obsahuje nezměněný occt-import-js.wasm z balíčku v Base64 v proměnné window.cadBytes pro čtení bez serveru.
+Společné funkce obsahují state.js, geometry.js, cad.js, projects.js, materials.js a report.js. Stříhání využívá nesting.js, editor.js, constraints.js, operations.js, cycle.js, locating.js, trimming.js a calculations.js. process.js obsahuje ověřování projektu, měření, graf a výuku. app.js sestavuje obrazovky. Závislosti se načítají v pořadí v index.html. Nové moduly mají používat společnou geometrii v mm a vlastní identifikátor ve formátu projektu.
 
-Pro regresní test použijte Node.js, Chromium a npm install --no-save playwright occt-import-js@0.0.23. Příkaz node test.cjs očekává Chromium v /usr/bin/chromium nebo v cestě určené proměnnou CHROMIUM.
+## Testy a licence
 
-## Změny ve verzi 0.30
+Vývojové prostředí vyžaduje Node.js, Chromium a balíčky z příkazu `npm install --no-save playwright occt-import-js@0.0.23`. Spusťte `node test.cjs`. Cestu k Chromiu nastavuje proměnná CHROMIUM, výchozí je /usr/bin/chromium. Test používá lokální server na portu 8412 a testovací modely z occt-import-js.
 
-- V Projektu lze měřit mezi vrcholy a středy otvorů. Symetrické tolerance výstřižku slouží k dokumentaci. U DXF se oblouky aproximují úsečkami. Limit obrysu je 1000 vrcholů.
-- U tabule zvolte směr pásu. U pásu a svitku zadejte skutečnou šířku polotovaru. Využití svitku se vztahuje na jednu periodu, u konečných délek počet celých skupin zohledňuje odpad na obou koncích každého pásu.
-- Přichycení pracuje s obálkami do 1 mm. Přerovnání zkouší řádky a sloupce při zachování úhlů a zamčených poloh. Kontrola pracuje s obrysy. Druhý průchod zůstává předběžnou variantou.
-- U dílu bez otvorů se stříhá v první stanici. U dílu s otvory se nejprve děruje, následuje volitelná prázdná stanice a obrys. Graf ukazuje ustálený zdvih pro stejný materiál a tloušťku.
-- Výpočty nabízejí místní cvičení s kontrolou jednotky a procentní tolerancí nebo ruční zápis. Odpověď je třeba potvrdit u každého řádku. Studijní režim skrývá automatické výsledky ve výstupu, uživatel ho může přepnout. Nejde o ochranu přístupových práv. Tisk přes prohlížeč podporuje A4 a A3.
-- Formát .tech verze 30 ukládá i kroky editoru, náhled, varianty, stav cyklu, odpovědi a nastavení tisku. Při načtení se automatické varianty přepočítají. Starší aplikace tyto projekty neotevřou.
-
-## Zbývající části zadání
-
-Nativní převod SLDPRT, obecné geometrické vazby a tečnost, nezávislý technologický krok, registrace a úplná simulace otočeného pásu, ruční rozdělení jednotlivých otvorů mezi více stanic, aktivní hrany ostřihovačů, pevné dorazy k ostřihu, úplná mechanika pružinových dorazů a prostorové kolize vyžadují další vývoj. Pro lis, návrhové tolerance a ověřené školní součinitele je třeba dodat metodiku. Chybí také oddělená oprávnění učitele, plně kótované konstrukční náčrty a automatické rozdělení výstupu do dvou PDF.
+Lokálně přiložené knihovny zahrnují [occt-import-js 0.0.23](https://www.npmjs.com/package/occt-import-js/v/0.0.23), Open CASCADE a [fflate 0.8.2](https://www.npmjs.com/package/fflate/v/0.8.2). Licence jsou ve vendor. bytes.js obsahuje nezměněný occt-import-js.wasm zakódovaný v Base64. Školní podklady a normy uchovávejte místně. Nezveřejňujte je bez oprávnění.
