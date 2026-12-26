@@ -206,7 +206,7 @@ const server = require("http")
     if (score(variants[1]) < score0 || validPlan(variants[1]).length)
       throw Error("refinement");
   });
-  await p.screenshot({ path: "/tmp/editor031.png", fullPage: true });
+  await p.screenshot({ path: "/tmp/editor032.png", fullPage: true });
   await p.evaluate(() => go(0));
   await p.evaluate(() => {
     for (let i of [1, 2, 4, 5, 0]) go(i);
@@ -277,6 +277,27 @@ const server = require("http")
   await click("Zamknout");
   assert(await p.locator("#num-x").isDisabled());
   await click("Odemknout");
+  await p.locator('#autoB').check()
+  await p.locator('#autoP').check()
+  await p.getByLabel("Posunout díl 1").check()
+  await p.getByLabel("Posunout díl 2").check()
+  const prior=await p.evaluate(()=>({ys:manual.parts.map(t=>t.y),B:manual.B,eta:score(manual)}))
+  const box1=await p.locator('[data-part="0"] polygon').first().boundingBox()
+  await p.mouse.move(box1.x+box1.width/2,box1.y+box1.height/2)
+  await p.mouse.down();await p.mouse.move(box1.x+box1.width/2,box1.y+box1.height/2-28)
+  await p.mouse.up()
+  assert(await p.evaluate(({ys,B,eta})=>manual.parts.every((t,i)=>t.y>ys[i])&&manual.B>B&&score(manual)<eta&&Math.abs(nearestContours(manual)-c.m)<1e-6,prior))
+  await click("Zrušit výběr")
+  await click("↶ Zpět");await click("↶ Zpět");await click("↶ Zpět")
+  await p.evaluate(()=>{
+    chosenPart=1;manual.autoP=true;fullNest=true;render()
+    const points=()=>Array.from(document.querySelectorAll('[data-part="1"] polygon'),el=>el.getAttribute("points"))
+    const old=points(),first=calcRows()[9][2]
+    opts.limit=2
+    changeNumber("x",String(manual.parts[chosenPart].x+1))
+    if(validPlan().length||old.length<2||points().some((v,i)=>v===old[i])||Math.abs(calcRows()[9][2]-first)<1e-5)throw Error('repeated group propagation')
+    restore(past,future);manual.autoP=false;fullNest=false;opts.limit=1;render()
+  })
   const handle = await p.locator("[data-rotate]").boundingBox();
   const originalAngle = await p.evaluate(() => manual.parts[chosenPart].a);
   await p.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
@@ -414,7 +435,7 @@ const server = require("http")
     $("report").innerHTML = report();
   });
   const pdf = await p.pdf({
-    path: "/tmp/technolog031.pdf",
+    path: "/tmp/technolog032.pdf",
     preferCSSPageSize: true,
   });
   assert(pdf.length > 10000);

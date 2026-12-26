@@ -54,7 +54,7 @@ function nestSVG(full = false, z = current(), preview = false) {
   for (let j = 0; j < Math.max(1, n); j++)
     z.parts.forEach((p, i) => {
       let q = partAt(p.a, p.x + j * z.P, p.y);
-      h += `<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map((v) => [v[0], z.B - v[1]].join(",")).join(" ")}" fill="${bad.has(i) ? "#ffb9ae" : i === chosenPart ? "#81e0cc" : "#dce8f0"}" stroke="#126b68" stroke-width=".6"/>${q.h.map(a=>holeSVG(a,x=>x,y=>z.B-y,1,'fill="white" stroke="#126b68" stroke-width=".5"')).join("")}</g>`;
+      h += `<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map((v) => [v[0], z.B - v[1]].join(",")).join(" ")}" fill="${bad.has(i) ? "#ffb9ae" : (!preview&&tab===1&&selectedParts.has(i))?"#70afe8":i === chosenPart ? "#81e0cc" : "#dce8f0"}" stroke="#126b68" stroke-width=".6"/>${q.h.map(a=>holeSVG(a,x=>x,y=>z.B-y,1,'fill="white" stroke="#126b68" stroke-width=".5"')).join("")}</g>`;
     });
   if (!preview && !full && tab === 1) {
     const p = z.parts[chosenPart],

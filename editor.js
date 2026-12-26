@@ -2,6 +2,7 @@ const past = [],
   future = [];
 let moveStep = 1;
 function clearHistory() {
+  selectedParts.clear()
   past.length = future.length = 0;
 }
 function snapshot() {
@@ -39,6 +40,9 @@ function edit(change, reset = true) {
   try {
     change(manual, manual.parts[chosenPart]);
     solveLinks(manual);
+    adjustEnvelope(manual)
+    if(previous.manual.parts.length!==manual.parts.length)selectedParts.clear()
+
   } catch (e) {
     manual = previous.manual;
     chosenPart = previous.chosenPart;
@@ -73,7 +77,7 @@ function fitGroup(z) {
   const parts = z.parts.map((t) => partAt(t.a, t.x, t.y));
   z.P =
     Math.max(...parts.map((p) => p.x + p.w)) +
-    Math.max(0, c.m - Math.min(...parts.map((p) => p.x)));
+    Math.max(0, Math.max(.001,c.m) - Math.min(...parts.map((p) => p.x)));
   z.B =
     Math.max(...parts.map((p) => p.y + p.height)) +
     c.b +
@@ -101,7 +105,7 @@ function changeNumber(k, value) {
     if (["m", "b"].includes(k)) {
       c[k] = v;
       suggestPlans();
-    } else if (["P", "B"].includes(k)) z[k] = v;
+    } else if (["P", "B"].includes(k)){ z[k] = v; z["auto"+k]=false }
     else if (!p.locked) p[k] = k === "a" ? ((v % 360) + 360) % 360 : v;
   });
 }
@@ -123,11 +127,12 @@ function planIssues() {
 function feedback() {
   const errors = planIssues(),
     z = current();
-  return `${errors.length ? "" : stockSummary() + registrationText(z)}<p>${patternSummary(z)}</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
+  return `${errors.length ? "" : stockSummary() + registrationText(z)}<p>${patternSummary(z)} · nejmenší mezera ${f(nearestContours(z))} mm</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
 }
 function nestRender() {
-  const z = current(),
-    p = z.parts[chosenPart],
+  const z = current()
+  for(const i of selectedParts)if(!z.parts[i]||z.parts[i].locked)selectedParts.delete(i)
+  const p = z.parts[chosenPart],
     locked = p.locked ? "disabled" : "",
     fixed = protectedGroup(z);
   const num = (k, label, value, disabled = "") =>
@@ -136,6 +141,7 @@ function nestRender() {
  <div class="bar"><h2>Nástřihový plán</h2><div class="row"><button ${past.length ? "" : "disabled"} onclick="restore(past,future)">↶ Zpět</button><button ${future.length ? "" : "disabled"} onclick="restore(future,past)">↷ Znovu</button><button class="primary" onclick="save()">Uložit projekt</button></div></div>
  <div class="editor"><div><div class="bar"><b>${esc(G.name || "Ukázkový díl")} · ${z.parts.length} ks ve skupině</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Detail skupiny" : "Náhled pásu"}</button></div>
  <div class="row"><button onclick="zoomPlan(0.8)">＋</button><button onclick="zoomPlan(1.25)">−</button><button onclick="render()">Celý pohled</button><small>Posun tažením pozadí</small></div>
+ ${selectionControls(z)}
  ${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>
  <small>Táhněte díl myší nebo prstem. Souřadnice určují levý dolní roh obálky v mm. Změna geometrie obnoví cyklus a dorazy.</small>
  <p class="row"><label><input type="checkbox" ${opts.snap ? "checked" : ""} onchange="opts.snap=this.checked"> Přichytit obálky do 1 mm</label>
@@ -163,8 +169,11 @@ function nestRender() {
       svg.setPointerCapture(e.pointerId);
       return;
     }
+    const index=+g.dataset.part
+    if(e.ctrlKey||e.shiftKey){togglePart(index);return}
+    if(!selectedParts.has(index))selectedParts.clear()
     const before = snapshot();
-    chosenPart = +g.dataset.part;
+    chosenPart = index;
     drag = {
       id: e.pointerId,
       start: point(e),
@@ -187,36 +196,37 @@ function nestRender() {
       orig = drag.before.manual.parts[chosenPart];
     if (t.locked) return;
     const pt = point(e),
-      snap = (d) => Math.round(d / moveStep) * moveStep;
+      snap = (d) => opts.freeMove?d:Math.round(d / moveStep) * moveStep;
     if (drag.rotate) {
       const q = box(orig),
         cx = q.x + q.w / 2,
-        cy = z.B - q.y - q.h / 2;
+        cy = drag.before.manual.B - q.y - q.h / 2;
       const angle = (p) => Math.atan2(cy - p.y, p.x - cx);
       t.a =
         (orig.a + 720 + ((angle(pt) - angle(drag.start)) * 180) / Math.PI) %
         360;
       const rotated = box(t);
       t.x = cx - rotated.w / 2;
-      t.y = z.B - cy - rotated.h / 2;
+      t.y = drag.before.manual.B - cy - rotated.h / 2;
     } else {
       t.x = orig.x + snap(pt.x - drag.start.x);
       t.y = orig.y + snap(drag.start.y - pt.y);
       if (opts.snap) guides(z, t);
+      translateSelection(z,drag.before.manual,t.x-orig.x,t.y-orig.y,chosenPart)
     }
     try {
-      solveLinks(z);
+      solveLinks(z)
+      adjustEnvelope(z)
     } catch {
-      z.parts = structuredClone(drag.before.manual.parts);
-      drag.changed = false;
-      return;
+      Object.assign(z,structuredClone(drag.before.manual))
     }
-    drag.changed = t.a !== orig.a || t.x !== orig.x || t.y !== orig.y;
+    drag.changed=JSON.stringify(z)!==JSON.stringify(drag.before.manual)
     const tmp = document.createElement("div");
     tmp.innerHTML = nestSVG(fullNest);
     svg.innerHTML = tmp.firstChild.innerHTML;
+    for(const k of ['P','B'])$('num-'+k).value=+z[k].toFixed(5)
     $("feedback").innerHTML = feedback();
-    for (const k of ["x", "y", "a"]) $("num-" + k).value = +t[k].toFixed(5);
+    for (const k of ["x", "y", "a"]) $("num-" + k).value = +z.parts[chosenPart][k].toFixed(5);
   };
   svg.onpointerup = svg.onpointercancel = (e) => {
     if (e.pointerId !== drag?.id) return;
@@ -229,8 +239,10 @@ function nestRender() {
       remember(drag.before);
       applyPlan();
     }
-    drag = null;
-    render();
+    const view=svg.getAttribute("viewBox")
+    const retain=z.P===drag.before.manual.P&&z.B===drag.before.manual.B
+    drag=null;render()
+    if(retain)$("nestCanvas").setAttribute("viewBox",view)
   };
 }
 
@@ -326,4 +338,53 @@ function zoomPlan(factor) {
   v.y += (v.height * (1 - factor)) / 2;
   v.width *= factor;
   v.height *= factor;
+}
+
+const selectedParts=new Set()
+function togglePart(i){
+ if(selectedParts.has(i))selectedParts.delete(i)
+ else selectedParts.add(i)
+ render()
+}
+function adjustEnvelope(z){
+ if(!z.autoP&&!z.autoB)return
+ const fitted={...z}
+ fitGroup(fitted)
+ if(z.autoP)z.P=Math.max(.01,fitted.P)
+ if(z.autoB)z.B=Math.max(.01,fitted.B)
+}
+function selectionControls(z){
+ return `<div class="row"><label><input id="autoP" type="checkbox" ${z.autoP?'checked':''} onchange="edit(z=>z.autoP=this.checked)">Automatická perioda</label>
+ <label><input id="autoB" type="checkbox" ${z.autoB?'checked':''} onchange="edit(z=>z.autoB=this.checked)">Automatická šířka</label>
+ <label><input type="checkbox" ${opts.freeMove?'':'checked'} onchange="opts.freeMove=!this.checked">Krok při tažení</label></div>
+ ${z.parts.length>1?`<div class="row"><small>Společný posun · Ctrl nebo výběr</small>
+ ${z.parts.map((t,i)=>`<label><input type="checkbox" aria-label="Posunout díl ${i+1}" onchange="togglePart(${i})" ${selectedParts.has(i)?'checked':''} ${t.locked?'disabled':''}>${i+1}</label>`).join('')}
+ <button onclick="selectedParts.clear();render()">Zrušit výběr</button></div>`:''}`
+}
+function translateSelection(z,before,dx,dy,index){
+ if(!selectedParts.has(index))return
+ for(const i of selectedParts){
+  if(i===index||!z.parts[i]||z.parts[i].locked)continue
+  z.parts[i].x=before.parts[i].x+dx
+  z.parts[i].y=before.parts[i].y+dy
+ }
+}
+function nearestContours(z){
+ const parts=z.parts.map(t=>partAt(t.a,t.x,t.y))
+ let best=Infinity
+ for(let i=0;i<parts.length;i++){
+  const a=parts[i]
+  for(let j=i;j<parts.length;j++){
+   const b=parts[j]
+   for(const k of i===j?[1]:[0,1,-1]){
+    const x=b.x+k*z.P
+    const dx=Math.max(0,x-a.x-a.w,a.x-x-b.w)
+    const dy=Math.max(0,b.y-a.y-a.height,a.y-b.y-b.height)
+    if(Math.hypot(dx,dy)>=best)continue
+    best=Math.min(best,separation(a.p,b.p.map(([x,y])=>[x+k*z.P,y])))
+    if(!best)return 0
+   }
+  }
+ }
+ return best
 }
