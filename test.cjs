@@ -39,6 +39,53 @@ const server = require("http")
   await p.evaluate(() => {
     if (stock(manual).width !== manual.B || !manual.autoB) throw Error("width");
   });
+  await p.getByText("＋ Nad díl", { exact: true }).click();
+  if (
+    !(await p.evaluate(
+      () => manual.parts[1].y > manual.parts[0].y && !validPlan().length,
+    ))
+  )
+    throw Error("upper blank");
+  await p.getByText("Zpět o úpravu", { exact: true }).click();
+  await p.click("#addBlank");
+  await p.getByText("↷ 90°", { exact: true }).click();
+  if (
+    !(await p.evaluate(
+      () =>
+        manual.parts.length === 2 && manual.parts[0].a !== manual.parts[1].a,
+    ))
+  )
+    throw Error("rotate");
+  await p.getByText("Zpět o úpravu", { exact: true }).click();
+  await p.screenshot({ path: "/tmp/plan034.png", fullPage: true });
+  await p.getByText("Odebrat", { exact: true }).click();
+  await p.click('[data-page="2"]');
+  await p.click('[data-stop="2"] circle');
+  if (!(await p.evaluate(() => sel === 2))) throw Error("select stop");
+  const cell = p
+    .locator(".timing tbody tr")
+    .first()
+    .locator("td button")
+    .nth(1);
+  await cell.click();
+  if (
+    !(await p.evaluate(
+      () =>
+        sim(actions.length).error &&
+        phases()[1].up.has(1) &&
+        !phases()[2].up.has(1),
+    ))
+  )
+    throw Error("timing collision");
+  await cell.click();
+  if (await p.evaluate(() => sim(actions.length).error))
+    throw Error("correction");
+  await p.screenshot({ path: "/tmp/stops034.png", fullPage: true });
+  await p.click('[data-page="1"]');
+  await p.click('[data-page="2"]');
+  if (!(await p.evaluate(() => cursor > 0))) throw Error("lost cycle");
+  await p.getByText("Na začátek", { exact: true }).click();
+  await p.click('[data-page="1"]');
   await p.screenshot({ path: "/tmp/guide.png", fullPage: true });
   await p.click("#forward");
   await p.click("#forward");

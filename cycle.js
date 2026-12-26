@@ -188,11 +188,16 @@ function picture(n, interactive = false) {
       h += holeSVG(hole,x=>X(x+stationOf(i)*P),Y,s,'fill="none" stroke="#007970" stroke-dasharray="3 2"');
   for (let d of stops) {
     let up = d.type === "fixed" ? 1 : v.up[d.id] || 0;
+    if(guided&&interactive)h+=`<g data-stop="${d.id}" style="cursor:pointer" onclick="if(!placing){event.stopPropagation();selectStop(${d.id})}">`
     h += ["side", "fixed"].includes(d.type)
       ? `<rect x="${X(d.x)}" y="${Y(B) - 30}" width="${2 * d.r * s}" height="${30 + up * (B - d.y) * s}" fill="#d9aa62" stroke="#8a602b"/>`
       : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="${up ? (d.type === "pilot" ? "#729df5" : "#e6ad58") : "none"}" stroke="#8a602b" stroke-dasharray="3 2"/>`;
     h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>
 ${v.error.includes("D"+d.id+" ")?`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${Math.max(9,d.r*s+4)}" fill="none" stroke="#be3d25" stroke-width="3"/>`:""}`;
+    if(guided&&interactive){
+      const cy=d.type==="side"?Y(B)-15:Y(d.y)
+      h+=`<circle cx="${X(d.x)}" cy="${cy}" r="11" fill="transparent" stroke="${sel===d.id?"#1262cc":"transparent"}" stroke-width="2"/></g>`
+    }
   }
   if(interactive&&placing&&placing!=="side")for(const hole of existingHoles(v))h+=holeSVG(hole,X,Y,s,'fill="#86efac88" stroke="green" stroke-width="2"');
   if (placing && interactive)
@@ -283,6 +288,10 @@ function playCycle() {
     }
     let el = $("cycle");
     if (el) el.outerHTML = picture(cursor, true);
+    if(guided){
+      const phase=phases().find(t=>t.at>=Math.floor(cursor))
+      document.querySelectorAll("[data-phase]").forEach(b=>b.classList.toggle("primary",+b.dataset.phase===phase?.at))
+    }
     $("cycleStatus").textContent = labelA(
       actions[Math.floor(cursor)] || ["cut"],
     );

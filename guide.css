@@ -195,3 +195,80 @@
     box-shadow: none;
   }
 }
+.worktabs {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.guided .worktabs button {
+  padding: 10px 4px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  font-size: 14px;
+}
+.worktabs svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  background: none;
+  border: 0;
+}
+.worktabs button[aria-current="page"] {
+  background: #155fbc;
+  color: white;
+}
+.guided .editor > * {
+  min-width: 0;
+}
+.guided .tools,
+.parts {
+  margin: 10px 0;
+}
+.guided .tools button,
+.guided .parts button,
+.guided .timing button {
+  padding: 7px 10px;
+  font-size: 14px;
+  min-height: 38px;
+}
+.timing {
+  overflow: auto;
+  margin: 12px 0;
+}
+.timing th,
+.timing td {
+  text-align: center;
+  padding: 4px;
+  white-space: nowrap;
+}
+.timing th:first-child {
+  position: sticky;
+  left: 0;
+  background: #eef4fc;
+}
+.timing button {
+  width: 100%;
+}
+.timing button[aria-pressed="true"] {
+  background: #c9f3e5;
+  color: #056049;
+  border-color: #56bba0;
+}
+.timing tr.selected {
+  outline: 2px solid #1262cc;
+  outline-offset: -2px;
+}
+@media (max-width: 800px) {
+  .worktabs {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .guided .worktabs button {
+    font-size: 12px;
+  }
+}
