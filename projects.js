@@ -125,7 +125,7 @@ function newProject(){
  ;({c,G}=structuredClone(initialModel))
  opts=structuredClone(defaultOptions)
  c.material='';chosenPart=0;angleStep=5;moveStep=1;stockMode='sheet';fullNest=false;detail='full'
- clearHistory();optimize();go(0)
+ clearHistory();suggestPlans();optimize();go(0)
 }
 document.addEventListener('keydown',e=>{
  if(!e.ctrlKey||e.altKey)return
@@ -164,7 +164,7 @@ document.addEventListener('pointerup',e=>{if(e.target.closest('#nestCanvas'))que
         detail = o.detail;
         manual = o.manual;
         stockMode = o.stockMode;
-        opts = o.opts;
+        opts = {...structuredClone(defaultOptions),...o.opts};
         angleStep = o.angleStep || 5;
         moveStep = o.moveStep || 1;
         fullNest = !!o.fullNest;
@@ -172,6 +172,7 @@ document.addEventListener('pointerup',e=>{if(e.target.closest('#nestCanvas'))que
         placing = "";
         clearHistory();
         suggestPlans();
+        if(o.version===31&&Array.isArray(o.variants)&&o.variants.length===3&&o.variants.every((z,i)=>z.mode===variants[i].mode&&[z.P,z.B].every(n=>Number.isFinite(n)&&n>0)&&z.parts.length===variants[i].parts.length&&z.parts.every(p=>[p.x,p.y,p.a].every(Number.isFinite))&&!validPlan(z).length))variants=o.variants
         cursor = Math.min(actions.length, o.cursor || 0);
         chosenPart = 0;
         render();

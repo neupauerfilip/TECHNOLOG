@@ -26,6 +26,15 @@ const server = require("http")
     const check=(v,m)=>{if(!v)throw Error(m)}
     go(1);selectPlan(0)
     const p=layout().P,force=calcRows()[2][2]
+    go(7)
+    opts.source='Zkušební vstup';opts.shear=333
+    rememberMaterial();opts.shear=111;useMaterial(0)
+    check(shearStress()===333,'material')
+    opts.kerf=5;opts.sheetTrim=4
+    check(stock(manual).strips===Math.floor((c.W-8+5)/(manual.B+5)),'kerf')
+    opts.kerf=0;opts.sheetTrim=0;opts.shear=null
+    go(8);go(9);go(1)
+    check(!validPlan(interlock(0,180,.25)).length,'interlock')
     edit(duplicate)
     check(Math.abs(layout().P-p)<1e-6&&geom().length===1&&Math.abs(force-calcRows()[2][2])<1e-6,'translation step')
     selectPlan(1)
@@ -58,6 +67,7 @@ const server = require("http")
       throw Error("Measurement");
   });
   await p.evaluate(() => go(1));
+  await p.evaluate(async()=>{const score0=score(variants[1]);await refineRows();if(score(variants[1])<score0||validPlan(variants[1]).length)throw Error("refinement")})
   await p.screenshot({ path: "/tmp/editor.png", fullPage: true });
   await p.evaluate(() => go(0));
   await p.evaluate(() => {

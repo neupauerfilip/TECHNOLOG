@@ -284,7 +284,7 @@ async function importPart(file) {
     opts.tolerances = {};
     chosenPart = 0;
     clearHistory();
-    optimize();
+    suggestPlans();optimize();
     render();
   } catch (e) {
     alert("Import se nezdařil. " + e.message);

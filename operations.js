@@ -41,5 +41,5 @@ function patternSummary(z){
 }
 function planOptions(){
  return `<div class="row"><label>Maximum ks/zdvih<input type="number" min="1" step="1" value="${opts.limit||1}" onchange="if(Number.isInteger(+this.value)&&+this.value>0)opts.limit=+this.value;render()"></label><button ${manual.parts.some(t=>t.locked)?'disabled':''} onclick="edit(()=>{manual=plan('single',0);chosenPart=0})">Nová ruční skupina</button></div>
- <details><summary>Parametry variant</summary>${variants.map((v,i)=>`<p><b>${['Jedna řada','Dvě řady','Dva průchody'][i]}</b> · ${v.parts.map(t=>f(t.a)+'°').join(' / ')} · ${patternSummary(v)} · ${stock(v).pieces} ks ${stockMode==='coil'?'za periodu':''} ${toolingIssue(v)} ${i===2?'Registrace neověřena.':''}</p>`).join('')}</details>`
+ <button onclick="refineRows()">Zpřesnit dvě řady podle obrysů</button><div id="searchStatus"></div><details><summary>Parametry variant</summary>${variants.map((v,i)=>`${nestSVG(false,v,true)}<p><b>${['Jedna řada','Dvě řady','Dva průchody'][i]}</b> · ${v.parts.map(t=>f(t.a)+'°').join(' / ')} · ${patternSummary(v)} · ${stock(v).pieces} ks ${stockMode==='coil'?'za periodu':''} ${toolingIssue(v)} ${i===2?'Registrace neověřena.':''}</p>`).join('')}</details>`
 }

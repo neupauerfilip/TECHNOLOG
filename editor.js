@@ -113,6 +113,7 @@ function planIssues() {
     )
       errors.push("Druhý díl neodpovídá otočení pásu o 180°");
   }
+  if((opts.minT&&c.t<opts.minT)||(opts.maxT&&c.t>opts.maxT))errors.push("Tloušťka je mimo rozsah materiálu")
   return errors;
 }
 function feedback() {

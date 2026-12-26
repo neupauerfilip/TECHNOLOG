@@ -1,12 +1,12 @@
     function plan(mode, a) {
       let q = partAt(a, 0, 0),
-        P = q.w + c.m,
+        P = q.w + Math.max(.001,c.m),
         B = q.height + 2 * c.b + c.cutter * c.trim,
         base = c.b + (c.cutter === 2 ? c.trim : 0),
         parts = [{ a, x: c.m / 2, y: base }];
       if (mode === "double") {
-        parts.push({ a, x: c.m / 2, y: base + q.height + c.m });
-        B += q.height + c.m;
+        parts.push({ a, x: c.m / 2, y: base + q.height + Math.max(.001,c.m) });
+        B += q.height + Math.max(.001,c.m);
       }
       if (mode === "reverse") {
         P *= 2;
@@ -25,7 +25,7 @@
       });
     }
     function optimize() {
-      suggestPlans();
+      if(!variants.length)suggestPlans();
       manual = structuredClone(
         variants.filter(v=>!toolingIssue(v)&&v.mode!=="reverse").reduce((a, b) => (score(a) >= score(b) ? a : b)),
       );
@@ -39,12 +39,11 @@
     function current() {
       return manual || plan(c.mode, c.a);
     }
-    function nestSVG(full = false) {
-      let z = current(),
-        n = full
+    function nestSVG(full = false,z=current(),preview=false) {
+      let n = full
           ? stockMode === "coil"
             ? 12
-            : Math.min(12, stock(z).groups)
+            : Math.min(500, stock(z).groups)
           : 1,
         W = z.P * Math.max(1, n),
         h = "";
@@ -53,7 +52,7 @@
           let q = partAt(p.a, p.x + j * z.P, p.y);
           h += `<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map((v) => [v[0], z.B - v[1]].join(",")).join(" ")}" fill="${i === chosenPart ? "#81e0cc" : "#dce8f0"}" stroke="#126b68" stroke-width=".6"/>${q.h.map((a) => `<circle cx="${a.x}" cy="${z.B - a.y}" r="${a.r}" fill="white" stroke="#126b68" stroke-width=".5"/>`).join("")}</g>`;
         });
-      return `<svg id="nestCanvas" viewBox="-5 -12 ${W + 10} ${z.B + 24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${h}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text></svg>`;
+      return `<svg ${preview?'class="mini"':'id="nestCanvas"'} viewBox="-5 -12 ${W + 10} ${z.B + 24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${h}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text></svg>`;
     }
     function validPlan(z = current()) {
       let a = z.parts.map((p) => partAt(p.a, p.x, p.y)),
@@ -87,21 +86,21 @@
                 err.push("Kolize nebo nedostatečný můstek");
       return [...new Set(err)];
     };
-    function stock(z) {
+    function stock(z,turn=opts.turn) {
       const sheet = stockMode === "sheet",
         continuous = stockMode === "coil";
-      const length = sheet && opts.turn ? c.W : c.L;
-      const width = sheet ? (opts.turn ? c.L : c.W) : opts.stripWidth;
-      const available = length - (opts.startWaste || 0) - (opts.endWaste || 0);
+      const length = sheet && turn ? c.W : c.L;
+      const width = sheet ? (turn ? c.L : c.W) : opts.stripWidth;
+      const trim=sheet?opts.sheetTrim||0:0,kerf=sheet?opts.kerf||0:0;const available = length - 2*trim - (opts.startWaste || 0) - (opts.endWaste || 0);
       const strips = sheet
-        ? Math.floor((width + 1e-8) / z.B)
+        ? Math.max(0,Math.floor((width-2*trim+kerf+1e-8)/(z.B+kerf)))
         : Number(width + 1e-8 >= z.B);
       const groups = continuous
         ? 1
         : Math.max(0, Math.floor((available + 1e-8) / z.P));
       const pieces = groups * strips * z.parts.length;
       return {
-        groups,
+        groups,trim,
         strips,
         pieces,
         width,
@@ -124,3 +123,46 @@ function layout(){
           return { p: q.p, h: q.h };
         });
     };
+
+// Sample interlocking rows using exact polygon distances, including adjacent periods.
+function interlock(a,flip,offset){
+ const z=plan("double",a),second=z.parts[1],q=partAt(a,0,0)
+ second.a+=flip
+ second.x+=q.w*offset
+ z.P+=q.w*offset
+ let low=z.parts[0].y,high=second.y
+ for(let iteration=0;iteration<10;iteration++){
+  const y=(high+low)/2
+  second.y=y
+  if(validPlan(z).length)low=y
+  else high=y
+ }
+ second.y=high
+ z.B=high+q.height+c.b+(c.cutter?c.trim:0)
+ return z
+}
+async function refineRows(){
+ const panel=$("searchStatus")
+ if(!panel||panel.dataset.running)return
+ panel.dataset.running='1'
+ panel.innerHTML='<progress></progress> <button onclick="this.parentNode.dataset.cancel=1">Zastavit</button>'
+ const bar=panel.firstChild
+ let best=variants[1]
+ const angles=[]
+ for(let a=0;a<180;a+=angleStep)angles.push(a)
+ // Evaluate every fourth sample first to give an early coarse result.
+ const order=[...angles.filter((_,i)=>!(i%4)),...angles.filter((_,i)=>i%4)]
+ bar.max=order.length*6
+ let clock=performance.now()
+ for(const a of order)for(const flip of [0,180])for(const offset of [0,.25,.5]){
+  if(panel.dataset.cancel||!panel.isConnected){
+   panel.textContent='Hledání přerušeno. Původní varianta zůstala zachována.'
+   delete panel.dataset.running;delete panel.dataset.cancel;return
+  }
+  const candidate=interlock(a,flip,offset)
+  if(score(candidate)>score(best)&&!validPlan(candidate).length)best=candidate
+  bar.value++
+  if(performance.now()-clock>35){await new Promise(resolve=>setTimeout(resolve,1));clock=performance.now()}
+ }
+ variants[1]=best;render();queueDraft()
+}

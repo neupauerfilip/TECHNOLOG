@@ -201,3 +201,16 @@ summary {
     padding: 6px;
   }
 }
+@media screen{
+ header{background:#e2ecf6;color:#19374f;padding:14px max(4%,calc(50% - 622px));border-bottom:1px solid #c5d6e5}
+ header span{color:#405c75}
+ h1:before{color:#2467aa}
+ button.primary{background:#225f99;border-color:#225f99}
+ button.primary:hover{background:#174878}
+ nav{gap:4px;padding-bottom:14px}
+ nav button{padding:9px 11px;font-size:14px}
+ .editor svg.mini{height:135px}
+ .editor{margin-top:16px}
+ .fields input{min-width:0}
+ #recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+}

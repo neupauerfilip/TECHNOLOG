@@ -13,7 +13,9 @@ function stockFields() {
 }
 function stockSummary() {
   const s = stock(current());
-  return `<p>${s.continuous ? "Svitek · využití na jednu periodu" : s.strips + " pásů × " + s.groups + " skupin × " + current().parts.length + " ks = <b>" + s.pieces + " ks</b> · odpad na koncích " + f(opts.startWaste || 0) + " + " + f(opts.endWaste || 0) + " mm"} · šířka polotovaru ${f(s.width)} mm</p>`;
+ const coilLength=opts.coilLength||(opts.density&&opts.coilMass?opts.coilMass*1e9/(opts.density*c.t*s.width):0)
+ const extra=s.continuous&&coilLength?` · přibližně ${Math.floor(coilLength/current().P)*s.pieces} ks ze svitku bez koncových ztrát`:""
+  return `<p>${s.continuous ? "Svitek · využití na jednu periodu" : s.strips + " pásů × " + s.groups + " skupin × " + current().parts.length + " ks = <b>" + s.pieces + " ks</b> · odpad na koncích " + f(opts.startWaste || 0) + " + " + f(opts.endWaste || 0) + " mm"} · šířka polotovaru ${f(s.width)} mm${extra}</p>`;
 }
 function warnings() {
   const issues = planIssues();if(toolingIssue())issues.push(toolingIssue());
@@ -44,7 +46,7 @@ function forcePlot() {
     offset = contourStation() * step;
   const loads = [];
   const add = (name, length, x, y) =>
-    loads.push({ name, x, y, F: (c.k * c.t * 0.8 * c.rm * length) / 1000 });
+    loads.push({ name, x, y, F: (c.k * c.t * shearStress() * length) / 1000 });
   geom().forEach((g, i) => {
     g.h.forEach((h, j) =>
       add("D" + (i + 1) + " · otvor " + (j + 1), 2 * Math.PI * h.r, h.x+stationOf(j)*step, h.y),
