@@ -35,7 +35,18 @@ const server = require("http")
     opts.limit=1;selectPlan(0);go(6)
     changeStations(2);changeStations(2,1,1)
     check(stops.length===4&&contourStation()===2&&!sim(actions.length).error,'station startup')
+    
     const before=calcRows()[9][2]
+    opts.pinClearance=.4;opts.pinTolerance=.1;opts.tolerances[2]=.2
+    const v=sim(5),h=existingHoles(v).find(t=>t.index===0)
+    const pin=fittedPin("spring",h)
+    check(Math.abs(pin.x-h.x+.35)<1e-6&&contactValid(pin,v)&&!contactValid(pin,sim(1)),"contact timing and offset")
+    check(fittedPin("pilot",h).x===h.x,"centred pilot")
+    let rejected=false;try{fittedPin("spring",h,2*h.r)}catch{rejected=true}
+    check(rejected,"pin fit")
+    stops.push({...pin,id:5})
+    actions.splice(3,3,["feed"],["out",5],["cut"])
+    check(!sim(6).error&&sim(9).error,"spring registration and blocked feed")
     changeStations(2,1,0)
     check(before>calcRows()[9][2],'hole offset in resultant')
     changeStations(1)

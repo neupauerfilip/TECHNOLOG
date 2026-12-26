@@ -56,6 +56,7 @@
         if (a === "out" || a === "in") {
           if (!d) v.error = "Akce odkazuje na chybějící doraz";
           else v.up[id] = a === "out" ? q : 1 - q;
+          if(a==="out"&&d&&d.type!=="side"&&!contactValid(d,v))v.error="Čep nemá odpovídající otvor nebo kontakt na čele pásu"
           if (a === "out" && d?.type === "side" && d.x < P + v.shift - 0.001)
             v.error = "Doraz zasahuje do pásu";
         }
@@ -64,10 +65,9 @@
           for (let d of stops)
             if (
               v.up[d.id] > 0.01 &&
-              d.type === "side" &&
-              d.x < P + end - 0.001
+              (d.type!=="side"||d.x < P + end - 0.001)
             ) {
-              end = Math.max(v.shift, d.x - P);
+              end = d.type==="side"?Math.max(v.shift, d.x - P):v.shift;
               v.error = "D" + d.id + " blokuje posuv";
             }
           v.shift = end;
@@ -79,12 +79,10 @@
           if (
             !stops.some(
               (d) =>
-                d.type === "side" &&
-                v.up[d.id] > 0.99 &&
-                Math.abs(d.x - P - v.shift) < 0.01,
+                v.up[d.id]>0.99&&(d.type==="side"?Math.abs(d.x-P-v.shift)<0.01:d.type==="spring"&&contactValid(d,v)),
             )
           )
-            v.error = v.error || "Pás není ustaven bočním dorazem";
+            v.error = v.error || "Pás není ustaven dorazem";
           if (q >= 0.6 && !v.error) {
             const position = Math.round(v.shift / P);
             if (v.cuts.includes(position))
@@ -141,7 +139,7 @@
         h +=
           d.type === "side"
             ? `<rect x="${X(d.x)}" y="${Y(B) - 30}" width="${2 * d.r * s}" height="${30 + up * (B - d.y) * s}" fill="#d9aa62" stroke="#8a602b"/>`
-            : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="none" stroke="#8a602b" stroke-dasharray="3 2"/>`;
+            : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="${up?d.type==="pilot"?"#729df5":"#e6ad58":"none"}" stroke="#8a602b" stroke-dasharray="3 2"/>`;
         h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>`;
       }
       if (placing && interactive)
@@ -167,18 +165,13 @@
           y: Math.max(1, Math.min(l.B - 1, y)),
           r: 2,
         };
-      if (placing === "spring") {
-        let hs = geom().flatMap((g) =>
-          v.cuts
-            .filter((j) => !v.cuts.includes(j + contourStation()))
-            .flatMap((j) =>
-              g.h.flatMap((h,i)=>v.cuts.includes(j+stationOf(i))?[{ ...h, x: h.x + v.shift - j * l.P }]:[]),
-            ),
-        );
-        let h = hs.find((h) => Math.hypot(x - h.x, y - h.y) < h.r + 4);
-        if (h) d = { ...d, x: h.x, y: h.y, r: Math.max(h.r * 0.5, h.r - 0.5) };
-        else if (Math.abs(x - d.x) < 8) d.x += d.r;
-        else return alert("Nevhodná hrana");
+      if (placing==="spring"||placing==="pilot"){
+        const h=existingHoles(v).find(t=>Math.hypot(x-t.x,y-t.y)<=t.r)
+        if(h){
+          try{Object.assign(d,fittedPin(placing,h,undefined,opts.pinClearance,opts.pinTolerance??0))}
+          catch(e){return alert(e.message)}
+        }else if(placing==="spring"&&Math.abs(x-d.x)<8)d.x+=d.r
+        else return alert("Vyberte dříve vyražený otvor.")
       } else if (Math.abs(x - d.x) > 10) return alert("Vyber čelo pásu");
       if (collision(d)) return alert("Kolize s pracovním prostorem střižníku");
       if (stops.some((a) => Math.hypot(a.x - d.x, a.y - d.y) < a.r + d.r))

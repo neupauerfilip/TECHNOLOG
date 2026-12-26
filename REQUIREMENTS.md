@@ -1,6 +1,6 @@
 # TECHNOLOG • závazné požadavky
 
-Prioritou je stříhání. Čísla odpovídají specifikaci uživatele. Poslední dodaný úplný bod je 25. Stav a důkazy sleduje [STATUS.md](STATUS.md). Každý bod vyžaduje funkční test na skutečném pracovním postupu.
+Prioritou je stříhání. Čísla odpovídají specifikaci uživatele. Poslední dodaný úplný bod je 26. Stav a důkazy sleduje [STATUS.md](STATUS.md). Každý bod vyžaduje funkční test na skutečném pracovním postupu.
 
 01. Jeden vstup index.html v neupauerfilip/TECHNOLOG. Před změnou analyzovat zdroje, zachovat funkční části, odstranit duplicitní implementace a demonstrace, oddělit moduly, průběžně commitovat a testovat. Evidovat otevřené požadavky. Žádné smyšlené výsledky ani nepodložené normy.
 02. Výuka na SPŠ a podpora učitelů, technologů a konstruktérů. Výsledkem jsou technologické podklady, schémata, výpočty a konstrukční parametry. Nástroj konstruuje student v externím CAD.
@@ -27,6 +27,9 @@ Prioritou je stříhání. Čísla odpovídají specifikaci uživatele. Posledn�
 23. Počet a rozmístění dorazů odvodit z geometrie, rozběhu a operací. Uvolnění, posuv, další ustavení, využití otvoru či zářezu a přechod do pravidelného cyklu.
 24. Model bočního příčného posuvu s vedením, spodního pružinového čepu s vedením, zkosením a zatlačením pásem i pevného dorazu k zářezu. Bez otočných a výklopných modelů.
 25. Jediný editor dorazů v cyklu s grafickým katalogem na vyžádání. Přidat, přesunout, upravit, odebrat, potlačit, navrhnout a přichytit. Označení, typ, poloha, natočení, šířka či průměr, délka, zdvih, kontakt, ovládání, počáteční stav, časování a vazba na operaci.
+
+26. Pružinový doraz navázat na existující otvor. Ověřit minimální otvor, maximální čep, tolerance, vůli, směr posuvu a kontaktní stěnu. U kruhového otvoru nominální posun (D − d) / 2. U drážek a nepravidelných obrysů kontrolovat celý čep a zamítnout nevyhovující vstup.
+27. Hledáček odlišit od dorazu. Přímý využívá funkční otvor, nepřímý pomocný otvor v odpadu. Ověřit čas vytvoření otvoru a kolize. Dodaná část zadání končí u tohoto bodu.
 
 ## Zachovaná kritéria předchozího zadání
 Všechny body vyžadují ověření; seznam neznamená implementaci.

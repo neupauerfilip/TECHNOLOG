@@ -29,24 +29,11 @@ function warnings() {
 function cycleControls() {
   const d = stops.find((t) => t.id === sel);
   return (
-    warnings() +
+    warnings()+pinControls(d) +
     `<div class="row"><b>${contourStation() + 1} stanic · posuv ${f(layout().P)} mm</b>
  <button onclick="go(6)">Upravit operace</button>
- ${d?.type === "spring" ? `<label>Ø dorazu [mm]<input type="number" min=".01" step="any" value="${2 * d.r}" onchange="resizeStop(+this.value)"></label>` : ""}</div><p><small>Změna stanic obnoví cyklus. Kontrola 2D nenahrazuje ověření bezpečnosti nástroje.</small></p>`
+ ${d&&d.type!=="side" ? `<label>Ø čepu [mm]<input type="number" min=".01" step="any" value="${2 * d.r}" onchange="resizeStop(+this.value)"></label>` : ""}</div><p><small>Změna stanic obnoví cyklus. Kontrola 2D nenahrazuje ověření bezpečnosti nástroje.</small></p>`
   );
-}
-function resizeStop(diameter) {
-  const d = stops.find((t) => t.id === sel);
-  if (d && diameter > 0) {
-    const q = { ...d, r: diameter / 2 };
-    if (
-      collision(q) ||
-      stops.some((t) => t !== d && Math.hypot(t.x - q.x, t.y - q.y) < t.r + q.r)
-    )
-      alert("Kolize dorazu");
-    else d.r = q.r;
-  }
-  render();
 }
 function paperControls() {
   const format = opts.paper === "A3" ? "A3" : "A4";
@@ -122,7 +109,7 @@ function checkProject(o) {
       Array.isArray(t.reportItems) &&
       o.stops.every(
         (d) =>
-          ["side", "spring"].includes(d.type) &&
+          ["side", "spring","pilot"].includes(d.type) &&
           positive(d.r) &&
           [d.id, d.x, d.y].every(Number.isFinite),
       ),
