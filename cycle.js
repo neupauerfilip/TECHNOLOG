@@ -1,0 +1,256 @@
+    function resetCycle() {
+      sel = 1;
+      placing = "";
+      let P = layout().P;
+      stops = [0, 1, 2].map((j) => ({
+        id: j + 1,
+        type: "side",
+        x: P * (j + 1),
+        y: layout().B - Math.min(2, c.b / 2 || 1),
+        r: 2,
+      }));
+      actions = [
+        ["out", 1],
+        ["cut"],
+        ["in", 1],
+        ["out", 2],
+        ["feed"],
+        ["cut"],
+        ["in", 2],
+        ["out", 3],
+        ["feed"],
+        ["cut"],
+      ];
+      cursor = 0;
+    }
+    function labelA(a) {
+      return {
+        out: "Vysunout D" + a[1],
+        in: "Zasunout D" + a[1],
+        feed: "Posun o " + f(layout().P) + " mm",
+        cut: "Pracovní zdvih",
+      }[a[0]];
+    }
+    function contourStation() {
+      return G.holes.length ? 1 + (c.emptyStations || 0) : 0;
+    }
+    function collision(d) {
+      let P = layout().P;
+      if (d.type === "side") {
+        const top = layout().B;
+        const rect = [
+          [d.x, d.y],
+          [d.x + 2 * d.r, d.y],
+          [d.x + 2 * d.r, top],
+          [d.x, top],
+        ];
+        return geom().some(
+          (g) =>
+            g.h.some((h) => hit(h, rect)) ||
+            separation(
+              rect,
+              g.p.map(([x, y]) => [x + contourStation() * P, y]),
+            ) < 1e-7,
+        );
+      }
+      return geom().some(
+        (g) =>
+          g.h.some((h) => Math.hypot(h.x - d.x, h.y - d.y) <= h.r + d.r) ||
+          hit(
+            d,
+            g.p.map(([x, y]) => [x + contourStation() * P, y]),
+          ),
+      );
+    }
+    function sim(n) {
+      let P = layout().P,
+        v = { shift: 0, up: {}, cuts: [], error: "", at: 0 };
+      for (let i = 0; i < Math.ceil(n) && i < actions.length; i++) {
+        let [a, id] = actions[i],
+          q = Math.min(1, n - i),
+          d = stops.find((s) => s.id === id);
+        if (a === "out" || a === "in") {
+          if (!d) v.error = "Akce odkazuje na chybějící doraz";
+          else v.up[id] = a === "out" ? q : 1 - q;
+          if (a === "out" && d?.type === "side" && d.x < P + v.shift - 0.001)
+            v.error = "Doraz zasahuje do pásu";
+        }
+        if (a === "feed") {
+          let end = v.shift + P * q;
+          for (let d of stops)
+            if (
+              v.up[d.id] > 0.01 &&
+              d.type === "side" &&
+              d.x < P + end - 0.001
+            ) {
+              end = Math.max(v.shift, d.x - P);
+              v.error = "D" + d.id + " blokuje posuv";
+            }
+          v.shift = end;
+        }
+        if (a === "cut") {
+          for (let d of stops)
+            if ((d.type === "spring" || v.up[d.id] > 0.01) && collision(d))
+              v.error = "D" + d.id + " koliduje se střižníkem";
+          if (
+            !stops.some(
+              (d) =>
+                d.type === "side" &&
+                v.up[d.id] > 0.99 &&
+                Math.abs(d.x - P - v.shift) < 0.01,
+            )
+          )
+            v.error = v.error || "Pás není ustaven bočním dorazem";
+          if (q >= 0.6 && !v.error) {
+            const position = Math.round(v.shift / P);
+            if (v.cuts.includes(position))
+              v.error = "Opakovaný zdvih bez posuvu";
+            else if (
+              G.holes.length &&
+              position >= contourStation() &&
+              !v.cuts.includes(position - contourStation())
+            )
+              v.error = "Před střihem obrysu chybí děrování";
+            else v.cuts.push(position);
+          }
+        }
+        if (v.error) {
+          v.at = i + 1;
+          break;
+        }
+      }
+      if (
+        n === actions.length &&
+        !v.error &&
+        !v.cuts.some((i) => i >= contourStation())
+      )
+        v.error = "Cyklus neobsahuje dokončený střih obrysu";
+      return v;
+    }
+    function picture(n, interactive = false) {
+      let l = layout(),
+        P = l.P,
+        B = l.B,
+        v = sim(n),
+        s = Math.min(590 / (4 * P), 150 / B),
+        X = (x) => 160 + x * s,
+        Y = (y) => 200 - y * s,
+        parts = geom();
+      let h = `<rect x="10" y="${Y(B) - 12}" width="630" height="12" fill="#9aafbf"/><rect x="10" y="200" width="630" height="12" fill="#9aafbf"/><rect x="10" y="${Y(B)}" width="${Math.min(630, X(P + v.shift) - 10)}" height="${B * s}" fill="#d5e0e9" stroke="#718596"/>`;
+      for (let j = 0; j < 9; j++) {
+        let off = v.shift - j * P;
+        if (X(off) < 10 || X(off + P) > 640) continue;
+        for (let g of parts) {
+          let blank = v.cuts.includes(j + contourStation()),
+            cut = v.cuts.includes(j);
+          h += `<polygon points="${g.p.map(([x, y]) => [X(x + off), Y(y)].join(",")).join(" ")}" fill="${blank ? "white" : "none"}" stroke="#126b68" stroke-dasharray="${blank ? "none" : "5 3"}"/>`;
+          if (!blank)
+            for (let a of g.h)
+              h += `<circle cx="${X(a.x + off)}" cy="${Y(a.y)}" r="${a.r * s}" fill="${cut ? "white" : "none"}" stroke="#126b68"/>`;
+        }
+      }
+      for (let j = 0; j <= contourStation(); j++)
+        h += `<path d="M${X(j * P)} 25V220" stroke="#8194a4" stroke-dasharray="8 4"/><text x="${X((j + 0.5) * P)}" y="18" text-anchor="middle" font-size="12">S${j + 1} ${j === contourStation() ? "Obrys" : j ? "Volná" : "Děrování"}</text>`;
+      for (let d of stops) {
+        let up = v.up[d.id] || 0;
+        h +=
+          d.type === "side"
+            ? `<rect x="${X(d.x)}" y="${Y(B) - 30}" width="${2 * d.r * s}" height="${30 + up * (B - d.y) * s}" fill="#d9aa62" stroke="#8a602b"/>`
+            : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="none" stroke="#8a602b" stroke-dasharray="3 2"/>`;
+        h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>`;
+      }
+      if (placing && interactive)
+        h += `<path d="M${X(P + v.shift)} ${Y(B)}V200" stroke="green" stroke-width="3"/>`;
+      h += `<text x="15" y="245" font-size="12">Posuv → ${f(v.shift)} mm · krok ${f(P)} mm</text>`;
+      return `<svg ${interactive ? 'id="cycle" onclick="insertStop(event)"' : ""} viewBox="0 0 650 260">${h}</svg>`;
+    }
+    function insertStop(e) {
+      if (!placing) return;
+      let l = layout(),
+        s = Math.min(590 / (4 * l.P), 150 / l.B),
+        p = e.currentTarget.createSVGPoint();
+      p.x = e.clientX;
+      p.y = e.clientY;
+      p = p.matrixTransform(e.currentTarget.getScreenCTM().inverse());
+      let x = (p.x - 160) / s,
+        y = (200 - p.y) / s,
+        v = sim(cursor),
+        d = {
+          id: Math.max(0, ...stops.map((d) => d.id)) + 1,
+          type: placing,
+          x: l.P + v.shift,
+          y: Math.max(1, Math.min(l.B - 1, y)),
+          r: 2,
+        };
+      if (placing === "spring") {
+        let hs = geom().flatMap((g) =>
+          v.cuts
+            .filter((j) => !v.cuts.includes(j + contourStation()))
+            .flatMap((j) =>
+              g.h.map((h) => ({ ...h, x: h.x + v.shift - j * l.P })),
+            ),
+        );
+        let h = hs.find((h) => Math.hypot(x - h.x, y - h.y) < h.r + 4);
+        if (h) d = { ...d, x: h.x, y: h.y, r: Math.max(h.r * 0.5, h.r - 0.5) };
+        else if (Math.abs(x - d.x) < 8) d.x += d.r;
+        else return alert("Nevhodná hrana");
+      } else if (Math.abs(x - d.x) > 10) return alert("Vyber čelo pásu");
+      if (collision(d)) return alert("Kolize s pracovním prostorem střižníku");
+      if (stops.some((a) => Math.hypot(a.x - d.x, a.y - d.y) < a.r + d.r))
+        return alert("Obsazené místo");
+      stops.push(d);
+      sel = d.id;
+      placing = "";
+      render();
+    }
+    function removeStop() {
+      stops = stops.filter((d) => d.id !== sel);
+      actions = actions.filter(
+        ([a, id]) => id !== sel || !["out", "in"].includes(a),
+      );
+      sel = stops[0]?.id || 0;
+      cursor = 0;
+      render();
+    }
+    function addA() {
+      let a = $("actionType").value;
+      const needsStop = ["out", "in"].includes(a);
+      if (needsStop && !stops.some((d) => d.id === sel))
+        return alert("Nejdřív vyberte doraz.");
+      actions.splice(Math.ceil(cursor), 0, needsStop ? [a, sel] : [a]);
+      cursor = Math.ceil(cursor) + 1;
+      render();
+    }
+    function playCycle() {
+      if (playing) {
+        cancelAnimationFrame(playing);
+        playing = 0;
+        return render();
+      }
+      cursor = 0;
+      let start = performance.now();
+      function tick(now) {
+        cursor = Math.min(actions.length, (now - start) / 1000);
+        let v = sim(cursor);
+        if (v.error || cursor >= actions.length) {
+          playing = 0;
+          render();
+          return;
+        }
+        let el = $("cycle");
+        if (el) el.outerHTML = picture(cursor, true);
+        $("cycleStatus").textContent = labelA(
+          actions[Math.floor(cursor)] || ["cut"],
+        );
+        playing = requestAnimationFrame(tick);
+      }
+      playing = requestAnimationFrame(tick);
+      render();
+    }
+    function moveA(i, d) {
+      let j = i + d;
+      if (j >= 0 && j < actions.length)
+        [actions[i], actions[j]] = [actions[j], actions[i]];
+      cursor = 0;
+      render();
+    }
