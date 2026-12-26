@@ -66,7 +66,7 @@ function activeLoads() {
     g.h.forEach((h, j) =>
       add(
         "D" + (i + 1) + " · otvor " + (j + 1),
-        2 * Math.PI * h.r,
+        holeLength(h),
         h.x + stationOf(j) * step,
         h.y,
       ),
@@ -249,7 +249,7 @@ function dimTable(editable) {
   const dims = [
     ["Šířka", q.w],
     ["Výška", q.height],
-    ...q.h.map((h, i) => ["Otvor " + (i + 1) + " Ø", 2 * h.r]),
+    ...q.h.map((h, i) => [h.axis?"Šířka drážky "+(i+1):"Otvor " + (i + 1) + " Ø", 2 * h.r]),
   ];
   return (
     "<table><tr><th>Rozměr [mm]</th><th>Jmenovitý</th><th>± [mm]</th></tr>" +

@@ -5,7 +5,7 @@ const edges = (p) => p.map((v, i) => [v, p[(i + 1) % p.length]]),
     Math.abs(edges(p).reduce((s, [a, b]) => s + a[0] * b[1] - a[1] * b[0], 0)) /
     2;
 const net = () =>
-  area(G.outer) - G.holes.reduce((s, h) => s + Math.PI * h.r * h.r, 0);
+  area(G.outer) - G.holes.reduce((s, h) => s + holeArea(h), 0);
 function rotate(p, a) {
   let r = (a * Math.PI) / 180;
   return [
@@ -49,7 +49,7 @@ function partAt(a, x, y) {
     p: p.map((v) => [v[0] - b.x + x, v[1] - b.y + y]),
     h: G.holes.map((h) => {
       let q = rotate([h.x, h.y], a);
-      return { x: q[0] - b.x + x, y: q[1] - b.y + y, r: h.r };
+      return { x: q[0] - b.x + x, y: q[1] - b.y + y, r: h.r,axis:h.axis?rotate(h.axis,a):undefined };
     }),
     a,
     x,
@@ -90,4 +90,27 @@ function separation(a, b) {
       );
     }
   return m;
+}
+
+// A round-ended slot is a segment dilated by a disk. axis is half the segment.
+function spine(h){
+ const [dx,dy]=h.axis||[0,0]
+ return [[h.x-dx,h.y-dy],[h.x+dx,h.y+dy]]
+}
+function span(h){return h.axis?2*Math.hypot(...h.axis):0}
+function holeLength(h){return 2*Math.PI*h.r+2*span(h)}
+function holeArea(h){return Math.PI*h.r*h.r+2*h.r*span(h)}
+function holeLabel(h){return h.axis?'Drážka '+f(span(h)+2*h.r)+' × '+f(2*h.r):'Ø'+f(2*h.r)}
+function holeSVG(h,X,Y,s,style){
+ if(!h.axis)return `<circle cx="${X(h.x)}" cy="${Y(h.y)}" r="${h.r*s}" ${style}/>`
+ const [a,b]=spine(h),x=X(a[0]),y=Y(a[1]),angle=Math.atan2(Y(b[1])-y,X(b[0])-x)*180/Math.PI
+ return `<rect transform="translate(${x} ${y}) rotate(${angle})" x="${-h.r*s}" y="${-h.r*s}" width="${(span(h)+2*h.r)*s}" height="${2*h.r*s}" rx="${h.r*s}" ${style}/>`
+}
+function lineGap([a,b],[u,v]){
+ if(cross(a,b,u)*cross(a,b,v)<0&&cross(u,v,a)*cross(u,v,b)<0)return 0
+ const d=([x,y],p,q)=>dist({x,y},p,q)
+ return Math.min(d(a,u,v),d(b,u,v),d(u,a,b),d(v,a,b))
+}
+function intersectsHole(h,poly){
+ return inside([h.x,h.y],poly)||edges(poly).some(e=>lineGap(spine(h),e)<=h.r)
 }

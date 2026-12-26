@@ -27,7 +27,7 @@ let G = {
   ],
   holes: [
     { x: 18, y: 18, r: 6 },
-    { x: 44, y: 44, r: 5 },
+    { x: 44, y: 44, r: 5 },{x:41,y:17,r:5,axis:[11,0]},
   ],
 };
 const f = (x) => Number(x.toFixed(2)).toLocaleString("cs-CZ");

@@ -44,7 +44,7 @@ function calcTable() {
 }
 function strength28() {
   let a = opts.strength || { E: 210000, L: 20, n: 2, allow: 800 };
-  return `<p>Model: kruhový střižník, kloubové uložení na obou koncích (účinná délka L). Vstupy musí ověřit konstruktér.</p><table><tr><th>Otvor</th><th>Tlak MPa</th><th>Eulerova síla / n [kN]</th><th>Kontrola</th></tr>${G.holes
+  return `<p>Model: kruhový střižník, kloubové uložení na obou koncích (účinná délka L). Vstupy musí ověřit konstruktér.</p><table><tr><th>Otvor</th><th>Tlak MPa</th><th>Eulerova síla / n [kN]</th><th>Kontrola</th></tr>${G.holes.filter(h=>!h.axis)
     .map((h) => {
       let d = 2 * h.r,
         F = c.k * c.t * shearStress() * Math.PI * d,

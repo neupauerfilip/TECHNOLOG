@@ -20,6 +20,7 @@ function fittedPin(
   clearance = opts.pinClearance,
   pinTolerance = opts.pinTolerance,
 ) {
+  if(h.axis)throw Error("Pro drážku není ověřeno ustavení čepem. Vyberte kruhový otvor.")
   const holeTolerance = opts.tolerances?.[2 + h.index] ?? 0;
   if (
     ![clearance, pinTolerance, holeTolerance].every(Number.isFinite) ||

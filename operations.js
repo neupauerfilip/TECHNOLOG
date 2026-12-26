@@ -55,7 +55,7 @@ function operationsView() {
  ${G.holes
    .map(
      (h, i) =>
-       `<tr><td>Otvor ${i + 1} · Ø ${f(2 * h.r)}</td><td><select aria-label="Otvor ${i + 1}" onchange="changeStations(${last},${i},+this.value)">${Array.from({ length: last }, (_, n) => `<option value="${n}" ${stationOf(i) === n ? "selected" : ""}>S${n + 1}</option>`).join("")}</select></td><td>${geom()
+       `<tr><td>Otvor ${i + 1} · ${holeLabel(h)}</td><td><select aria-label="Otvor ${i + 1}" onchange="changeStations(${last},${i},+this.value)">${Array.from({ length: last }, (_, n) => `<option value="${n}" ${stationOf(i) === n ? "selected" : ""}>S${n + 1}</option>`).join("")}</select></td><td>${geom()
          .map((g) => f(g.h[i].x + stationOf(i) * step) + " / " + f(g.h[i].y))
          .join(" · ")}</td></tr>`,
    )

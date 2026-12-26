@@ -1,5 +1,5 @@
 const invalid = (
-  msg = "Očekávám jeden uzavřený obrys a pouze kruhové otvory.",
+  msg = "Očekávám jeden uzavřený obrys a kruhové otvory nebo přímé drážky.",
 ) => {
   throw Error(msg);
 };
@@ -48,9 +48,9 @@ function validateShape(outer, holes) {
     if (
       !(h.r > 0) ||
       !inside([h.x, h.y], outer) ||
-      sides.some((s) => dist(h, ...s) <= h.r) ||
+      (h.axis&&(!Array.isArray(h.axis)||h.axis.length!==2||!h.axis.every(Number.isFinite)||!span(h)))||sides.some((s) => lineGap(spine(h),s) <= h.r) ||
       holes.some(
-        (k) => k !== h && Math.hypot(h.x - k.x, h.y - k.y) <= h.r + k.r,
+        (k) => k !== h && lineGap(spine(h),spine(k)) <= h.r + k.r,
       )
     )
       invalid("Zkontrolujte polohu a rozměry otvorů.");
@@ -65,6 +65,7 @@ function arcEdges(out, x, y, r, start, sweep) {
     Math.abs(sweep) > 0
   ))
     invalid();
+  if(Math.abs(Math.abs(sweep)-Math.PI)<1e-8)(out.caps??=[]).push({x,y,r})
   const n = Math.ceil(
     Math.abs(sweep) /
       Math.min(Math.PI / 64, 2 * Math.acos(Math.max(-1, 1 - 0.02 / r))),
@@ -163,7 +164,15 @@ function readDXF(source) {
       ]),
     );
   }
-  if (contours.length !== 1) invalid();
+  if(!contours.length)invalid()
+  contours.sort((a,b)=>area(b)-area(a))
+  for(const loop of contours.slice(1)){
+    const caps=(segments.caps||[]).filter(c=>loop.filter(p=>Math.abs(gap(p,[c.x,c.y])-c.r)<1e-6).length>=8)
+    if(caps.length!==2||Math.abs(caps[0].r-caps[1].r)>1e-7)invalid()
+    const [a,b]=caps,h={x:(a.x+b.x)/2,y:(a.y+b.y)/2,r:a.r,axis:[(b.x-a.x)/2,(b.y-a.y)/2]}
+    if(loop.some(([x,y])=>Math.abs(dist({x,y},...spine(h))-h.r)>1e-6)||Math.abs(len(loop)-holeLength(h))>holeLength(h)*.0002)invalid()
+    circles.push(h)
+  }
   return validateShape(contours[0], circles);
 }
 const sub = (a, b) => a.map((v, i) => v - b[i]);

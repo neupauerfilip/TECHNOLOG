@@ -54,7 +54,7 @@ function collision(d) {
     ];
     return geom().some(
       (g) =>
-        g.h.some((h, i) => hit({ ...h, x: h.x + stationOf(i) * P }, rect)) ||
+        g.h.some((h, i) => intersectsHole({ ...h, x: h.x + stationOf(i) * P }, rect)) ||
         separation(
           rect,
           g.p.map(([x, y]) => [x + contourStation() * P, y]),
@@ -65,7 +65,7 @@ function collision(d) {
     (g) =>
       g.h.some(
         (h, i) =>
-          Math.hypot(h.x + stationOf(i) * P - d.x, h.y - d.y) <= h.r + d.r,
+          dist(d,...spine({...h,x:h.x+stationOf(i)*P})) <= h.r + d.r,
       ) ||
       hit(
         d,
@@ -172,7 +172,7 @@ function picture(n, interactive = false) {
       h += `<polygon points="${g.p.map(([x, y]) => [X(x + off), Y(y)].join(",")).join(" ")}" fill="${blank ? "white" : "none"}" stroke="#126b68" stroke-dasharray="${blank ? "none" : "5 3"}"/>`;
       if (!blank)
         for (const [i, a] of g.h.entries())
-          h += `<circle cx="${X(a.x + off)}" cy="${Y(a.y)}" r="${a.r * s}" fill="${v.cuts.includes(j + stationOf(i)) ? "white" : "none"}" stroke="#126b68"/>`;
+          h += holeSVG(a,x=>X(x+off),Y,s,`fill="${v.cuts.includes(j+stationOf(i))?"white":"none"}" stroke="#126b68"`);
     }
   }
   for (let j = 0; j <= contourStation(); j++)
@@ -180,7 +180,7 @@ function picture(n, interactive = false) {
   h += trimDrawing(v, X, Y, s);
   for (const g of parts)
     for (const [i, hole] of g.h.entries())
-      h += `<circle cx="${X(hole.x + stationOf(i) * P)}" cy="${Y(hole.y)}" r="${hole.r * s}" fill="none" stroke="#007970" stroke-dasharray="3 2"/>`;
+      h += holeSVG(hole,x=>X(x+stationOf(i)*P),Y,s,'fill="none" stroke="#007970" stroke-dasharray="3 2"');
   for (let d of stops) {
     let up = d.type === "fixed" ? 1 : v.up[d.id] || 0;
     h += ["side", "fixed"].includes(d.type)

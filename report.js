@@ -1,6 +1,6 @@
 function partView() {
   let q = partAt(0, 0, 0);
-  return `<svg viewBox="-8 -8 ${q.w + 16} ${q.height + 20}"><polygon points="${q.p.map(([x, y]) => [x, q.height - y].join(",")).join(" ")}" fill="#c9f4ed" stroke="#087e75" stroke-width=".5"/>${q.h.map((h) => `<circle cx="${h.x}" cy="${q.height - h.y}" r="${h.r}" fill="white" stroke="#087e75" stroke-width=".5"/><text x="${h.x}" y="${q.height - h.y}" font-size="3">Ø${f(2 * h.r)}</text>`).join("")}<text x="0" y="${q.height + 6}" font-size="4">Obálka ${f(q.w)} × ${f(q.height)} mm</text></svg>`;
+  return `<svg viewBox="-8 -8 ${q.w + 16} ${q.height + 20}"><polygon points="${q.p.map(([x, y]) => [x, q.height - y].join(",")).join(" ")}" fill="#c9f4ed" stroke="#087e75" stroke-width=".5"/>${q.h.map((h) => `${holeSVG(h,x=>x,y=>q.height-y,1,'fill="white" stroke="#087e75" stroke-width=".5"')}<text text-anchor="middle" x="${h.x}" y="${q.height - h.y}" font-size="3">${holeLabel(h)}</text>`).join("")}<text x="0" y="${q.height + 6}" font-size="4">Obálka ${f(q.w)} × ${f(q.height)} mm</text></svg>`;
 }
 function reportBody(n) {
   let z = current(),
@@ -48,7 +48,7 @@ function reportBody(n) {
         ? answerTable(true)
         : calcTable();
     case reportNames[7]:
-      return G.holes
+      return G.holes.filter(h=>!h.axis)
         .map(
           (h) =>
             `<p>Jmenovitý otvor Ø${f(2 * h.r)}: střižník Ø${f(2 * h.r)}, střižnice Ø${f(2 * h.r + opts.kv * c.t)} mm (bez tolerancí)</p>`,
