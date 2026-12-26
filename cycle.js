@@ -44,6 +44,11 @@ function contourStation() {
 }
 function collision(d) {
   let P = layout().P;
+  if(c.cutter&&d.type!=="fixed"){
+    const right=d.type==="side"?d.x+2*d.r:d.x+d.r
+    if(right>0&&d.x-(d.type==="side"?0:d.r)<P&&
+      (d.type==="side"||d.y+d.r>=layout().B-c.trim||c.cutter===2&&d.y-d.r<=c.trim))return true
+  }
   if (d.type === "side") {
     const top = layout().B;
     const rect = [
@@ -107,7 +112,7 @@ function sim(n) {
     }
     if (a === "cut") {
       for (let d of stops)
-        if ((d.type === "spring" || v.up[d.id] > 0.01) && collision(d))
+        if ((d.type === "spring" || d.type==="pilot" || v.up[d.id] > 0.01) && collision(d))
           v.error = "D" + d.id + " koliduje se střižníkem";
       if (
         !stops.some((d) =>
@@ -186,7 +191,8 @@ function picture(n, interactive = false) {
     h += ["side", "fixed"].includes(d.type)
       ? `<rect x="${X(d.x)}" y="${Y(B) - 30}" width="${2 * d.r * s}" height="${30 + up * (B - d.y) * s}" fill="#d9aa62" stroke="#8a602b"/>`
       : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="${up ? (d.type === "pilot" ? "#729df5" : "#e6ad58") : "none"}" stroke="#8a602b" stroke-dasharray="3 2"/>`;
-    h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>`;
+    h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>
+${v.error.includes("D"+d.id+" ")?`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${Math.max(9,d.r*s+4)}" fill="none" stroke="#be3d25" stroke-width="3"/>`:""}`;
   }
   if (placing && interactive)
     h += `<path d="M${X(P + v.shift)} ${Y(B)}V200" stroke="green" stroke-width="3"/>`;
@@ -212,7 +218,7 @@ function insertStop(e) {
       r: 2,
     };
   if (placing === "spring" || placing === "pilot") {
-    const h = existingHoles(v).find((t) => Math.hypot(x - t.x, y - t.y) <= t.r);
+    const h = existingHoles(v).find((t) => dist({x,y},...spine(t)) <= t.r);
     if (h) {
       try {
         Object.assign(
@@ -231,7 +237,7 @@ function insertStop(e) {
     } else if (placing === "spring" && Math.abs(x - d.x) < 8) d.x += d.r;
     else return alert("Vyberte dříve vyražený otvor.");
   } else if (Math.abs(x - d.x) > 10) return alert("Vyber čelo pásu");
-  if (collision(d)) return alert("Kolize s pracovním prostorem střižníku");
+  const failure=verifyPlacement(d);if(failure)return alert(failure);
   if (stops.some((a) => Math.hypot(a.x - d.x, a.y - d.y) < a.r + d.r))
     return alert("Obsazené místo");
   stops.push(d);
@@ -263,10 +269,11 @@ function playCycle() {
     playing = 0;
     return render();
   }
-  cursor = 0;
+  if(cursor>=actions.length)cursor=0
+  const origin=cursor,speed=opts.speed||1
   let start = performance.now();
   function tick(now) {
-    cursor = Math.min(actions.length, (now - start) / 1000);
+    cursor = Math.min(actions.length,origin+Math.max(0,now-start)*speed/1000);
     let v = sim(cursor);
     if (v.error || cursor >= actions.length) {
       playing = 0;
@@ -289,4 +296,28 @@ function moveA(i, d) {
     [actions[i], actions[j]] = [actions[j], actions[i]];
   cursor = 0;
   render();
+}
+function seekCycle(n){
+ cancelAnimationFrame(playing)
+ playing=0
+ cursor=Math.min(actions.length,Math.max(0,n))
+ render()
+}
+function cycleButtons(){
+ return `<button onclick="seekCycle(0)">Na začátek</button><button onclick="seekCycle(Math.ceil(cursor)-1)">◀ Předchozí</button><button onclick="seekCycle(Math.floor(cursor)+1)">Další ▶</button>
+ <button class="primary" onclick="playCycle()">${playing?'Pauza':cursor&&cursor<actions.length?'Pokračovat':'Přehrát cyklus'}</button>
+ <button onclick="seekCycle(0)">Stop</button>
+ <label>Rychlost<select onchange="seekCycle(cursor);opts.speed=+this.value">${[.25,.5,1,2,4].map(v=>`<option value="${v}" ${v===(opts.speed||1)?'selected':''}>${f(v)}×</option>`).join('')}</select></label>`
+}
+// Replay the entire timeline with the new hardware present from the start.
+function verifyPlacement(d){
+ const previous=sim(actions.length)
+ stops.push(d)
+ try{
+  const result=sim(actions.length)
+  if(result.error&&(!previous.error||result.at<previous.at||result.error!==previous.error))return 'Krok '+result.at+' · '+result.error
+  if(collision(d))return 'D'+d.id+' koliduje s pracovním prostorem střižníku.'
+  if(previous.error)return 'Nejprve opravte cyklus od kroku '+previous.at+' · '+previous.error
+  return ''
+ }finally{stops.pop()}
 }

@@ -20,7 +20,7 @@ function fittedPin(
   clearance = opts.pinClearance,
   pinTolerance = opts.pinTolerance,
 ) {
-  if(h.axis)throw Error("Pro drážku není ověřeno ustavení čepem. Vyberte kruhový otvor.")
+
   const holeTolerance = opts.tolerances?.[2 + h.index] ?? 0;
   if (
     ![clearance, pinTolerance, holeTolerance].every(Number.isFinite) ||
@@ -33,10 +33,16 @@ function fittedPin(
   const d = diameter ?? max;
   if (!(d > 0 && d <= max + 1e-8))
     throw Error("Čep nevyhovuje mezním rozměrům otvoru a zadané vůli.");
+  // Intersect the inward offset of the slot with the feed line through its centre.
+  let travel=h.r-d/2
+  if(h.axis){
+    const L=span(h)/2,cos=Math.abs(h.axis[0])/L,sin=Math.abs(h.axis[1])/L
+    travel=travel*cos<=L*sin?travel/sin:L*cos+Math.sqrt(Math.max(0,travel**2-(L*sin)**2))
+  }
   return {
     type,
     r: d / 2,
-    x: h.x - (type === "spring" ? h.r - d / 2 : 0),
+    x: h.x - (type === "spring" ? travel : 0),
     y: h.y,
     contact: { ...h },
     clearance,

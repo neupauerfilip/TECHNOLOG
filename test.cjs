@@ -22,6 +22,9 @@ const server = require("http")
     d.accept();
   });
   await p.goto("http://127.0.0.1:8412/index.html");
+  await p.evaluate(()=>{go(2);seekCycle(3);playCycle()})
+  await p.waitForFunction(()=>cursor>3.01)
+  await p.evaluate(()=>{playCycle();if(playing||cursor<3)throw Error("pause");seekCycle(0);go(0)})
   await p.evaluate(() => {
     const check = (v, m) => {
       if (!v) throw Error(m);
@@ -149,6 +152,13 @@ const server = require("http")
     const v = sim(5),
       h = existingHoles(v).find((t) => t.index === 0);
     const pin = fittedPin("spring", h);
+    const later={id:99,type:'spring',x:geom()[0].h[0].x,y:geom()[0].h[0].y,r:1}
+    check(verifyPlacement(later).startsWith("Krok 2"),"replay catches earlier collision")
+    for(const axis of [[11,0],[0,11],[7,7]]){
+      const slot={x:22,y:15,r:5,index:2,axis}
+      const q=fittedPin("spring",slot)
+      check(Math.abs(dist(q,...spine(slot))+q.r-slot.r)<1e-6,'full slot pin contact')
+    }
     check(
       Math.abs(pin.x - h.x + 0.35) < 1e-6 &&
         contactValid(pin, v) &&
