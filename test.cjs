@@ -22,9 +22,18 @@ const server = require("http")
     d.accept();
   });
   await p.goto("http://127.0.0.1:8412/index.html");
-  await p.evaluate(()=>{go(2);seekCycle(3);playCycle()})
-  await p.waitForFunction(()=>cursor>3.01)
-  await p.evaluate(()=>{playCycle();if(playing||cursor<3)throw Error("pause");seekCycle(0);go(0)})
+  await p.evaluate(() => {
+    go(2);
+    seekCycle(3);
+    playCycle();
+  });
+  await p.waitForFunction(() => cursor > 3.01);
+  await p.evaluate(() => {
+    playCycle();
+    if (playing || cursor < 3) throw Error("pause");
+    seekCycle(0);
+    go(0);
+  });
   await p.evaluate(() => {
     const check = (v, m) => {
       if (!v) throw Error(m);
@@ -145,6 +154,7 @@ const server = require("http")
       "station startup",
     );
 
+    const plotBefore = forcePlot();
     const before = calcRows()[9][2];
     opts.pinClearance = 0.4;
     opts.pinTolerance = 0.1;
@@ -152,12 +162,28 @@ const server = require("http")
     const v = sim(5),
       h = existingHoles(v).find((t) => t.index === 0);
     const pin = fittedPin("spring", h);
-    const later={id:99,type:'spring',x:geom()[0].h[0].x,y:geom()[0].h[0].y,r:1}
-    check(verifyPlacement(later).startsWith("Krok 2"),"replay catches earlier collision")
-    for(const axis of [[11,0],[0,11],[7,7]]){
-      const slot={x:22,y:15,r:5,index:2,axis}
-      const q=fittedPin("spring",slot)
-      check(Math.abs(dist(q,...spine(slot))+q.r-slot.r)<1e-6,'full slot pin contact')
+    const later = {
+      id: 99,
+      type: "spring",
+      x: geom()[0].h[0].x,
+      y: geom()[0].h[0].y,
+      r: 1,
+    };
+    check(
+      verifyPlacement(later).startsWith("Krok 2"),
+      "replay catches earlier collision",
+    );
+    for (const axis of [
+      [11, 0],
+      [0, 11],
+      [7, 7],
+    ]) {
+      const slot = { x: 22, y: 15, r: 5, index: 2, axis };
+      const q = fittedPin("spring", slot);
+      check(
+        Math.abs(dist(q, ...spine(slot)) + q.r - slot.r) < 1e-6,
+        "full slot pin contact",
+      );
     }
     check(
       Math.abs(pin.x - h.x + 0.35) < 1e-6 &&
@@ -180,6 +206,7 @@ const server = require("http")
       "spring registration and blocked feed",
     );
     changeStations(2, 1, 0);
+    check(plotBefore !== forcePlot(), "station graph update");
     check(before > calcRows()[9][2], "hole offset in resultant");
     changeStations(1);
     const untrimmed = calcRows();
@@ -242,55 +269,126 @@ const server = require("http")
     () => G.name === "Cube 10x10.igs" && Math.abs(net() - 100) < 0.001,
   );
   console.log(await p.evaluate(() => G.name));
-  await input.setInputFiles(__dirname+'/fixtures/nastrojar_test_01.dxf')
-  await p.waitForFunction(()=>G.name==='nastrojar_test_01.dxf',null,{timeout:3500})
-  const reference=await p.evaluate(()=>{
-    manual=plan("single",0);applyPlan()
-    const rows=calcRows()
-    return [area(G.outer),net(),len(G.outer),G.holes.reduce((n,h)=>n+holeLength(h),0),rows[1][2],rows[2][2]/c.k,rows[2][2]]
-  })
-  console.log("DXF 59",reference)
-  await p.evaluate(()=>{
-    const near=(a,b)=>{if(Math.abs(a-b)>1e-6||!Number.isFinite(a))throw Error(a+" != "+b)}
-    const a=resultant(activeLoads(0)),b=resultant(activeLoads())
-    near(a.F,242.812021057);near(a.x,37.15282894);near(a.y,26.129683897)
-    near(b.F,732.050202829);near(b.x,104.157403043);near(b.y,27.599637794)
-    go(4)
-  })
-  await p.locator('#forceStroke').selectOption('0')
-  assert.match(await p.locator('#resultant').innerText(),/242,81/)
-  await p.locator('#forceStroke').selectOption('1')
-  assert.match(await p.locator('#resultant').innerText(),/732,05/)
-  await p.locator('#content').screenshot({path:'/tmp/forces032.png'})
-  await p.evaluate(()=>{
-    const check=(v,m)=>{if(!v)throw Error(m)}
-    const F=calcRows()[2][2]
-    check(calcRows()[6][2]===null,'work needs h')
-    opts.workTravel=2
-    check(Math.abs(calcRows()[6][2]-1.2*F)<1e-8,'work units')
-    c.t=5;check(calcRows()[3][2]===null,'5mm')
-    opts.stripAtFive=.12
-    check(calcRows()[3][2]===calcRows()[2][2]*.12,'strip coefficient')
-    c.t=3;delete opts.workTravel
-    const copy=readDXF(geometryDXF())
-    check(copy.holes.length===3&&span(copy.holes[2])===22,'DXF export')
-    const xml=new DOMParser().parseFromString(geometrySVG(),'image/svg+xml')
-    check(xml.documentElement.getAttribute('width')==='92mm'&&xml.querySelectorAll('rect').length===1,'SVG scale')
-    check(csvData().includes('732,05'),'CSV')
-    opts.formula='check'
-    check(!csvData()&&!report(2).includes('Výslednice'),'student exports')
-    opts.formula='auto'
-    go(5)
-    toggleStep(1,false)
-    check(!report(1).includes('<h4>1.')&&!report(1).includes('Výslednice')&&report(2).includes('Výslednice')&&!report(2).includes('<h4>'),'split PDF')
-    toggleStep(1,true)
-    $('report').innerHTML=report(1)
-  })
-  await p.pdf({path:'/tmp/01_Technologicky_navrh.pdf',preferCSSPageSize:true})
-  await p.evaluate(()=>{$('report').innerHTML=report(2)})
-  await p.pdf({path:'/tmp/02_Vypoctovy_protokol.pdf',preferCSSPageSize:true})
-  await p.evaluate(()=>go(0))
-  ;[4237.5,3747.323,291.213,144.531,435.744,522.893,732.050].forEach((value,i)=>assert(Math.abs(reference[i]-value)<.00051))
+  await input.setInputFiles(__dirname + "/fixtures/nastrojar_test_01.dxf");
+  await p.waitForFunction(() => G.name === "nastrojar_test_01.dxf", null, {
+    timeout: 3500,
+  });
+  await p.evaluate(async () => {
+    go(9);
+    const i = opts.library.findIndex((x) => x.original);
+    updateSource(i, "document", "TEST-59");
+    updateSource(i, "verified", true);
+    $("findSource").value = "test-59";
+    $("verifiedOnly").checked = true;
+    filterSources();
+    if (document.querySelectorAll("[data-source]:not([hidden])").length !== 1)
+      throw Error("library filter");
+    const o = await unpack(new Blob([archive()]));
+    if (
+      o.version !== 32 ||
+      o.opts.library[i].meta.document !== "TEST-59" ||
+      o.G.holes[2].axis.length !== 2
+    )
+      throw Error("slot and library archive");
+    go(0);
+  });
+  const reference = await p.evaluate(() => {
+    manual = plan("single", 0);
+    applyPlan();
+    const rows = calcRows();
+    return [
+      area(G.outer),
+      net(),
+      len(G.outer),
+      G.holes.reduce((n, h) => n + holeLength(h), 0),
+      rows[1][2],
+      rows[2][2] / c.k,
+      rows[2][2],
+    ];
+  });
+  console.log("DXF 59", reference);
+  await p.evaluate(() => {
+    const near = (a, b) => {
+      if (Math.abs(a - b) > 1e-6 || !Number.isFinite(a))
+        throw Error(a + " != " + b);
+    };
+    const a = resultant(activeLoads(0)),
+      b = resultant(activeLoads());
+    near(a.F, 242.812021057);
+    near(a.x, 37.15282894);
+    near(a.y, 26.129683897);
+    near(b.F, 732.050202829);
+    near(b.x, 104.157403043);
+    near(b.y, 27.599637794);
+    go(4);
+  });
+  await p.locator("#forceStroke").selectOption("0");
+  assert.match(await p.locator("#resultant").innerText(), /242,81/);
+  await p.locator("#forceStroke").selectOption("1");
+  assert.match(await p.locator("#resultant").innerText(), /732,05/);
+  await p.locator("#content").screenshot({ path: "/tmp/forces032.png" });
+  const bytes = await p.evaluate(() => {
+    opts.source = "Zadání TECHNOLOG · bod 59";
+    opts.title = "Kontrolní výstřižek 01";
+    opts.library = opts.library.filter((t) => t.original);
+    opts.materials = [];
+    delete opts.stripAtFive;
+    return Array.from(archive());
+  });
+  require("fs").writeFileSync("/tmp/Referencni-032.tech", Buffer.from(bytes));
+  await p.evaluate(() => {
+    const check = (v, m) => {
+      if (!v) throw Error(m);
+    };
+    const F = calcRows()[2][2];
+    check(calcRows()[6][2] === null, "work needs h");
+    opts.workTravel = 2;
+    check(Math.abs(calcRows()[6][2] - 1.2 * F) < 1e-8, "work units");
+    c.t = 5;
+    check(calcRows()[3][2] === null, "5mm");
+    opts.stripAtFive = 0.12;
+    check(calcRows()[3][2] === calcRows()[2][2] * 0.12, "strip coefficient");
+    c.t = 3;
+    delete opts.workTravel;
+    const copy = readDXF(geometryDXF());
+    check(copy.holes.length === 3 && span(copy.holes[2]) === 22, "DXF export");
+    const xml = new DOMParser().parseFromString(geometrySVG(), "image/svg+xml");
+    check(
+      xml.documentElement.getAttribute("width") === "92mm" &&
+        xml.querySelectorAll("rect").length === 1,
+      "SVG scale",
+    );
+    check(csvData().includes("732,05"), "CSV");
+    opts.formula = "check";
+    check(!csvData() && !report(2).includes("Výslednice"), "student exports");
+    opts.formula = "auto";
+    go(5);
+    toggleStep(1, false);
+    check(
+      !report(1).includes("<h4>1.") &&
+        !report(1).includes("Výslednice") &&
+        report(2).includes("Výslednice") &&
+        !report(2).includes("<h4>"),
+      "split PDF",
+    );
+    toggleStep(1, true);
+    $("report").innerHTML = report(1);
+  });
+  await p.pdf({
+    path: "/tmp/01_Technologicky_navrh.pdf",
+    preferCSSPageSize: true,
+  });
+  await p.evaluate(() => {
+    $("report").innerHTML = report(2);
+  });
+  await p.pdf({
+    path: "/tmp/02_Vypoctovy_protokol.pdf",
+    preferCSSPageSize: true,
+  });
+  await p.evaluate(() => go(0));
+  [4237.5, 3747.323, 291.213, 144.531, 435.744, 522.893, 732.05].forEach(
+    (value, i) => assert(Math.abs(reference[i] - value) < 0.00051),
+  );
   const dxf =
     "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n70\n1\n10\n0\n20\n0\n10\n60\n20\n0\n10\n60\n20\n40\n10\n0\n20\n40\n0\nCIRCLE\n10\n10\n20\n10\n40\n4\n0\nENDSEC\n0\nEOF";
   await input.setInputFiles({
@@ -314,27 +412,60 @@ const server = require("http")
   await click("Zamknout");
   assert(await p.locator("#num-x").isDisabled());
   await click("Odemknout");
-  await p.locator('#autoB').check()
-  await p.locator('#autoP').check()
-  await p.getByLabel("Posunout díl 1").check()
-  await p.getByLabel("Posunout díl 2").check()
-  const prior=await p.evaluate(()=>({ys:manual.parts.map(t=>t.y),B:manual.B,eta:score(manual)}))
-  const box1=await p.locator('[data-part="0"] polygon').first().boundingBox()
-  await p.mouse.move(box1.x+box1.width/2,box1.y+box1.height/2)
-  await p.mouse.down();await p.mouse.move(box1.x+box1.width/2,box1.y+box1.height/2-28)
-  await p.mouse.up()
-  assert(await p.evaluate(({ys,B,eta})=>manual.parts.every((t,i)=>t.y>ys[i])&&manual.B>B&&score(manual)<eta&&Math.abs(nearestContours(manual)-c.m)<1e-6,prior))
-  await click("Zrušit výběr")
-  await click("↶ Zpět");await click("↶ Zpět");await click("↶ Zpět")
-  await p.evaluate(()=>{
-    chosenPart=1;manual.autoP=true;fullNest=true;render()
-    const points=()=>Array.from(document.querySelectorAll('[data-part="1"] polygon'),el=>el.getAttribute("points"))
-    const old=points(),first=calcRows()[9][2]
-    opts.limit=2
-    changeNumber("x",String(manual.parts[chosenPart].x+1))
-    if(validPlan().length||old.length<2||points().some((v,i)=>v===old[i])||Math.abs(calcRows()[9][2]-first)<1e-5)throw Error('repeated group propagation')
-    restore(past,future);manual.autoP=false;fullNest=false;opts.limit=1;render()
-  })
+  await p.locator("#autoB").check();
+  await p.locator("#autoP").check();
+  await p.getByLabel("Posunout díl 1").check();
+  await p.getByLabel("Posunout díl 2").check();
+  const prior = await p.evaluate(() => ({
+    ys: manual.parts.map((t) => t.y),
+    B: manual.B,
+    eta: score(manual),
+  }));
+  const box1 = await p.locator('[data-part="0"] polygon').first().boundingBox();
+  await p.mouse.move(box1.x + box1.width / 2, box1.y + box1.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(box1.x + box1.width / 2, box1.y + box1.height / 2 - 28);
+  await p.mouse.up();
+  assert(
+    await p.evaluate(
+      ({ ys, B, eta }) =>
+        manual.parts.every((t, i) => t.y > ys[i]) &&
+        manual.B > B &&
+        score(manual) < eta &&
+        Math.abs(nearestContours(manual) - c.m) < 1e-6,
+      prior,
+    ),
+  );
+  await click("Zrušit výběr");
+  await click("↶ Zpět");
+  await click("↶ Zpět");
+  await click("↶ Zpět");
+  await p.evaluate(() => {
+    chosenPart = 1;
+    manual.autoP = true;
+    fullNest = true;
+    render();
+    const points = () =>
+      Array.from(document.querySelectorAll('[data-part="1"] polygon'), (el) =>
+        el.getAttribute("points"),
+      );
+    const old = points(),
+      first = calcRows()[9][2];
+    opts.limit = 2;
+    changeNumber("x", String(manual.parts[chosenPart].x + 1));
+    if (
+      validPlan().length ||
+      old.length < 2 ||
+      points().some((v, i) => v === old[i]) ||
+      Math.abs(calcRows()[9][2] - first) < 1e-5
+    )
+      throw Error("repeated group propagation");
+    restore(past, future);
+    manual.autoP = false;
+    fullNest = false;
+    opts.limit = 1;
+    render();
+  });
   const handle = await p.locator("[data-rotate]").boundingBox();
   const originalAngle = await p.evaluate(() => manual.parts[chosenPart].a);
   await p.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);

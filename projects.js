@@ -48,7 +48,7 @@ function identification() {
 }
 function projectData() {
   return {
-    version: 31,
+    version: 32,
     module: "cutting",
     angleStep,
     moveStep,
@@ -76,7 +76,13 @@ function archive() {
     const path = "attachments/" + i;
     const [prefix, encoded] = item.data.split(",");
     entries[path] = Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
-    return { path, name: item.name, prefix, original: !!item.original };
+    return {
+      path,
+      name: item.name,
+      meta: item.meta,
+      prefix,
+      original: !!item.original,
+    };
   });
   data.opts = { ...opts, library };
   entries["project.json"] = fflate.strToU8(JSON.stringify(data));
@@ -244,7 +250,7 @@ async function load(file) {
   try {
     if (!file) return;
     let o = await unpack(file);
-    if (![27, 30, 31].includes(o.version)) {
+    if (![27, 30, 31, 32].includes(o.version)) {
       if (![10, 26].includes(o.version)) throw Error("Neznámá verze projektu");
       chosenPart = 0;
       clearHistory();
@@ -289,7 +295,7 @@ async function load(file) {
     clearHistory();
     suggestPlans();
     if (
-      o.version === 31 &&
+      [31, 32].includes(o.version) &&
       Array.isArray(o.variants) &&
       o.variants.length === 3 &&
       o.variants.every(

@@ -1,6 +1,19 @@
 function partView() {
   let q = partAt(0, 0, 0);
-  return `<svg viewBox="-8 -8 ${q.w + 16} ${q.height + 20}"><polygon points="${q.p.map(([x, y]) => [x, q.height - y].join(",")).join(" ")}" fill="#c9f4ed" stroke="#087e75" stroke-width=".5"/>${q.h.map((h) => `${holeSVG(h,x=>x,y=>q.height-y,1,'fill="white" stroke="#087e75" stroke-width=".5"')}<text text-anchor="middle" x="${h.x}" y="${q.height - h.y}" font-size="3">${holeLabel(h)}</text>`).join("")}<text x="0" y="${q.height + 6}" font-size="4">Obálka ${f(q.w)} × ${f(q.height)} mm</text></svg>`;
+  return `<svg viewBox="-8 -8 ${q.w + 16} ${q.height + 20}"><polygon points="${q.p.map(([x, y]) => [x, q.height - y].join(",")).join(" ")}" fill="#c9f4ed" stroke="#087e75" stroke-width=".5"/>${q.h
+    .map(
+      (h) =>
+        `${holeSVG(
+          h,
+          (x) => x,
+          (y) => q.height - y,
+          1,
+          'fill="white" stroke="#087e75" stroke-width=".5"',
+        )}<text text-anchor="middle" x="${h.x}" y="${q.height - h.y}" font-size="3">${holeLabel(h)}</text>`,
+    )
+    .join(
+      "",
+    )}<text x="0" y="${q.height + 6}" font-size="4">Obálka ${f(q.w)} × ${f(q.height)} mm</text></svg>`;
 }
 function reportBody(n) {
   let z = current(),
@@ -31,10 +44,10 @@ function reportBody(n) {
         )
         .join("");
     case reportNames[4]:
-      return Array.from(
-        { length: actions.length + 1 },
-        (_, i) =>opts.skipSteps?.includes(i)?"":
-          `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${picture(i)}<p>${esc(sim(i).error || "Modelový stav")}</p></div>`,
+      return Array.from({ length: actions.length + 1 }, (_, i) =>
+        opts.skipSteps?.includes(i)
+          ? ""
+          : `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${picture(i)}<p>${esc(sim(i).error || "Modelový stav")}</p></div>`,
       ).join("");
     case reportNames[5]:
       return stops
@@ -48,7 +61,8 @@ function reportBody(n) {
         ? answerTable(true)
         : calcTable();
     case reportNames[7]:
-      return G.holes.filter(h=>!h.axis)
+      return G.holes
+        .filter((h) => !h.axis)
         .map(
           (h) =>
             `<p>Jmenovitý otvor Ø${f(2 * h.r)}: střižník Ø${f(2 * h.r)}, střižnice Ø${f(2 * h.r + opts.kv * c.t)} mm (bez tolerancí)</p>`,
@@ -58,19 +72,25 @@ function reportBody(n) {
       return `<p>${esc(planIssues().join("; ") || "Geometrická kontrola nástřihu bez zjištěné chyby")} · ${esc(sim(actions.length).error || "Modelový cyklus bez zjištěné chyby")}</p><p>Prostorové kolize, registrace druhého průchodu, ostřihovače a pevnost nejsou ověřeny.</p>`;
     default:
       return (
-        opts.library.map((x) => `<p>${esc(x.name)}</p>`).join("") ||
+        opts.library.map((x) => `<p>${esc(sourceLine(x))}</p>`).join("") ||
         "<p>Žádné připojené podklady.</p>"
       );
   }
 }
-function report(section=0) {
+function report(section = 0) {
   return (
-    (section===2?"<h2>Výpočtový protokol</h2>":"<h2>Technologický návrh střihadla</h2>") +
+    (section === 2
+      ? "<h2>Výpočtový protokol</h2>"
+      : "<h2>Technologický návrh střihadla</h2>") +
     warnings() +
     opts.reportItems
       .filter(
         (n) =>
-          reportNames.includes(n) && (!section||(section===1?![6,10].includes(reportNames.indexOf(n)):[0,6,8,9,10].includes(reportNames.indexOf(n)))) &&
+          reportNames.includes(n) &&
+          (!section ||
+            (section === 1
+              ? ![6, 10].includes(reportNames.indexOf(n))
+              : [0, 6, 8, 9, 10].includes(reportNames.indexOf(n)))) &&
           (G.holes.length || ![7, 10].includes(reportNames.indexOf(n))) &&
           ((!planIssues().length && !toolingIssue()) ||
             ![7, 10].includes(reportNames.indexOf(n))) &&
