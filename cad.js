@@ -279,7 +279,7 @@ async function importPart(file) {
       )
     )
       return;
-    G = { ...shape, name: file.name };
+    await addDocs([file],true);G = { ...shape, name: file.name };queueDraft();
     opts.answers = {};c.holeStations=[];c.emptyStations=0;
     opts.tolerances = {};
     chosenPart = 0;

@@ -112,6 +112,7 @@ const server = require("http")
   assert(await p.evaluate(() => validPlan().length > 0));
   await click("↶ Zpět");
   assert.equal(await p.evaluate(() => validPlan().length), 0);
+  await p.evaluate(async()=>{opts.title="Zkouška";await persistDraft();if(!lastSaved.startsWith("Místní kopie"))throw Error(lastSaved)})
   const wait = p.waitForEvent("download");
   await click("Uložit projekt");
   const path = await (await wait).path();
@@ -119,6 +120,7 @@ const server = require("http")
   await p.evaluate(() => go(0));
   await p.locator('input[accept*="tech"]').setInputFiles(path);
   await p.waitForFunction(() => manual.parts.length === 2);
+  assert.equal(await p.evaluate(()=>atob(opts.library.find(t=>t.original).data.split(",")[1])),dxf);assert.equal(await p.evaluate(()=>opts.title),"Zkouška");
   await p.evaluate(() => go(1));
   await p.setViewportSize({ width: 390, height: 844 });
   console.log(
