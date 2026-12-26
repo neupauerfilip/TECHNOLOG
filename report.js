@@ -1,81 +1,87 @@
-    function partView() {
-      let q = partAt(0, 0, 0);
-      return `<svg viewBox="-8 -8 ${q.w + 16} ${q.height + 20}"><polygon points="${q.p.map(([x, y]) => [x, q.height - y].join(",")).join(" ")}" fill="#c9f4ed" stroke="#087e75" stroke-width=".5"/>${q.h.map((h) => `<circle cx="${h.x}" cy="${q.height - h.y}" r="${h.r}" fill="white" stroke="#087e75" stroke-width=".5"/><text x="${h.x}" y="${q.height - h.y}" font-size="3">Ø${f(2 * h.r)}</text>`).join("")}<text x="0" y="${q.height + 6}" font-size="4">Obálka ${f(q.w)} × ${f(q.height)} mm</text></svg>`;
-    }
-    function reportBody(n) {
-      let z = current(),
-        l = layout();
-      if(n===reportNames.at(-1))return strength28();switch (n) {
-        case reportNames[0]:
-          return Object.entries(identity).filter(([k])=>opts[k]).map(([k,label])=>`<p>${label} · ${esc(opts[k])}</p>`).join("")+`<p>${esc(opts.student)} · ${esc(c.material)} · Re ${opts.re || "neuvedeno"} · zdroj ${esc(opts.source || "neuveden")} · t=${c.t} mm · Rm=${c.rm} MPa · ${stockMode === "sheet" ? "Tabule " + f(c.L) + " × " + f(c.W) + " mm, pás po " + (opts.turn ? "šířce" : "délce") : stockMode === "strip" ? "Pás " + f(c.L) + " × " + f(opts.stripWidth) + " mm" : "Svitek " + opts.stripWidth + " mm"}</p>`;
-        case reportNames[1]:
-          return partView() + dimTable(false);
-        case reportNames[2]:
-          return (
-            nestSVG(true) +
-            stockSummary() +
-            `<p>B=${f(z.B)} mm; perioda=${f(z.P)} mm; můstek=${c.m} mm; okraj=${c.b} mm; využití=${practice() ? "vlastní výpočet" : planIssues().length ? planIssues().join(", ") : f(score(z)) + " %"}</p>`
-          );
-        case reportNames[3]:
-          return variants
-            .map(
-              (v) =>
-                `<p>${{ single: "Jedna řada", double: "Dvě řady", reverse: "Otočení pásu" }[v.mode]} · ${f(score(v))} %</p>`,
-            )
-            .join("");
-        case reportNames[4]:
-          return Array.from(
-            { length: actions.length + 1 },
-            (_, i) =>
-              `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${picture(i)}<p>${esc(sim(i).error || "Modelový stav")}</p></div>`,
-          ).join("");
-        case reportNames[5]:
-          return stops
-            .map(
-              (d) =>
-                `<p>D${d.id} · ${d.type === "side" ? "boční" : d.type==="fixed"?"pevný":d.type==="pilot"?"hledáček":"pružinový"} · X=${f(d.x)} Y=${f(d.y)} mm · ${d.type === "side" ? "šířka" : "Ø"}=${f(2 * d.r)} mm</p>`,
-            )
-            .join("");
-        case reportNames[6]:
-          return practice() && !planIssues().length
-            ? answerTable(true)
-            : calcTable();
-        case reportNames[7]:
-          return G.holes
-            .map(
-              (h) =>
-                `<p>Jmenovitý otvor Ø${f(2 * h.r)}: střižník Ø${f(2 * h.r)}, střižnice Ø${f(2 * h.r + opts.kv * c.t)} mm (bez tolerancí)</p>`,
-            )
-            .join("");
-        case reportNames[8]:
-          return `<p>${esc(planIssues().join("; ") || "Geometrická kontrola nástřihu bez zjištěné chyby")} · ${esc(sim(actions.length).error || "Modelový cyklus bez zjištěné chyby")}</p><p>Prostorové kolize, registrace druhého průchodu, ostřihovače a pevnost nejsou ověřeny.</p>`;
-        default:
-          return (
-            opts.library.map((x) => `<p>${esc(x.name)}</p>`).join("") ||
-            "<p>Žádné připojené podklady.</p>"
-          );
-      }
-    }
-    function report() {
+function partView() {
+  let q = partAt(0, 0, 0);
+  return `<svg viewBox="-8 -8 ${q.w + 16} ${q.height + 20}"><polygon points="${q.p.map(([x, y]) => [x, q.height - y].join(",")).join(" ")}" fill="#c9f4ed" stroke="#087e75" stroke-width=".5"/>${q.h.map((h) => `<circle cx="${h.x}" cy="${q.height - h.y}" r="${h.r}" fill="white" stroke="#087e75" stroke-width=".5"/><text x="${h.x}" y="${q.height - h.y}" font-size="3">Ø${f(2 * h.r)}</text>`).join("")}<text x="0" y="${q.height + 6}" font-size="4">Obálka ${f(q.w)} × ${f(q.height)} mm</text></svg>`;
+}
+function reportBody(n) {
+  let z = current(),
+    l = layout();
+  if (n === reportNames.at(-1)) return strength28();
+  switch (n) {
+    case reportNames[0]:
       return (
-        "<h2>Technologický návrh střihadla</h2>" +
-        warnings() +
-        opts.reportItems
-          .filter(
-            (n) =>
-              reportNames.includes(n) &&
-              (G.holes.length || ![7, 10].includes(reportNames.indexOf(n))) &&
-              (!planIssues().length ||
-                ![7, 10].includes(reportNames.indexOf(n))) &&
-              (!practice() || ![3, 7, 10].includes(reportNames.indexOf(n))),
-          )
-          .map((n) => `<article><h3>${n}</h3>${reportBody(n)}</article>`)
-          .join("")
+        Object.entries(identity)
+          .filter(([k]) => opts[k])
+          .map(([k, label]) => `<p>${label} · ${esc(opts[k])}</p>`)
+          .join("") +
+        `<p>${esc(opts.student)} · ${esc(c.material)} · Re ${opts.re || "neuvedeno"} · zdroj ${esc(opts.source || "neuveden")} · t=${c.t} mm · Rm=${c.rm} MPa · ${stockMode === "sheet" ? "Tabule " + f(c.L) + " × " + f(c.W) + " mm, pás po " + (opts.turn ? "šířce" : "délce") : stockMode === "strip" ? "Pás " + f(c.L) + " × " + f(opts.stripWidth) + " mm" : "Svitek " + opts.stripWidth + " mm"}</p>`
       );
-    };
-    function toggle27(n, v) {
-      if ($("report")) $("report").innerHTML = "";
-      opts.reportItems = v
-        ? [...new Set([...opts.reportItems, n])]
-        : opts.reportItems.filter((x) => x !== n);
-    }
+    case reportNames[1]:
+      return partView() + dimTable(false);
+    case reportNames[2]:
+      return (
+        nestSVG(true) +
+        stockSummary() +
+        `<p>B=${f(z.B)} mm; perioda=${f(z.P)} mm; můstek=${c.m} mm; okraj=${c.b} mm; využití=${practice() ? "vlastní výpočet" : planIssues().length ? planIssues().join(", ") : f(score(z)) + " %"}</p>`
+      );
+    case reportNames[3]:
+      return variants
+        .map(
+          (v) =>
+            `<p>${{ single: "Jedna řada", double: "Dvě řady", reverse: "Otočení pásu" }[v.mode]} · ${f(score(v))} %</p>`,
+        )
+        .join("");
+    case reportNames[4]:
+      return Array.from(
+        { length: actions.length + 1 },
+        (_, i) =>
+          `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${picture(i)}<p>${esc(sim(i).error || "Modelový stav")}</p></div>`,
+      ).join("");
+    case reportNames[5]:
+      return stops
+        .map(
+          (d) =>
+            `<p>D${d.id} · ${d.type === "side" ? "boční" : d.type === "fixed" ? "pevný" : d.type === "pilot" ? "hledáček" : "pružinový"} · X=${f(d.x)} Y=${f(d.y)} mm · ${d.type === "side" ? "šířka" : "Ø"}=${f(2 * d.r)} mm</p>`,
+        )
+        .join("");
+    case reportNames[6]:
+      return practice() && !planIssues().length
+        ? answerTable(true)
+        : calcTable();
+    case reportNames[7]:
+      return G.holes
+        .map(
+          (h) =>
+            `<p>Jmenovitý otvor Ø${f(2 * h.r)}: střižník Ø${f(2 * h.r)}, střižnice Ø${f(2 * h.r + opts.kv * c.t)} mm (bez tolerancí)</p>`,
+        )
+        .join("");
+    case reportNames[8]:
+      return `<p>${esc(planIssues().join("; ") || "Geometrická kontrola nástřihu bez zjištěné chyby")} · ${esc(sim(actions.length).error || "Modelový cyklus bez zjištěné chyby")}</p><p>Prostorové kolize, registrace druhého průchodu, ostřihovače a pevnost nejsou ověřeny.</p>`;
+    default:
+      return (
+        opts.library.map((x) => `<p>${esc(x.name)}</p>`).join("") ||
+        "<p>Žádné připojené podklady.</p>"
+      );
+  }
+}
+function report() {
+  return (
+    "<h2>Technologický návrh střihadla</h2>" +
+    warnings() +
+    opts.reportItems
+      .filter(
+        (n) =>
+          reportNames.includes(n) &&
+          (G.holes.length || ![7, 10].includes(reportNames.indexOf(n))) &&
+          (!planIssues().length || ![7, 10].includes(reportNames.indexOf(n))) &&
+          (!practice() || ![3, 7, 10].includes(reportNames.indexOf(n))),
+      )
+      .map((n) => `<article><h3>${n}</h3>${reportBody(n)}</article>`)
+      .join("")
+  );
+}
+function toggle27(n, v) {
+  if ($("report")) $("report").innerHTML = "";
+  opts.reportItems = v
+    ? [...new Set([...opts.reportItems, n])]
+    : opts.reportItems.filter((x) => x !== n);
+}

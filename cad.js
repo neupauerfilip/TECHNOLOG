@@ -219,36 +219,47 @@ async function readSolid(file, iges) {
   if (!result.success || result.meshes.length !== 1)
     invalid("Exportujte jeden plochý díl bez sestavy.");
   const mesh = result.meshes[0];
-  const faces=mesh.brep_faces.map((face,i)=>{
-    const plane=planarFace(mesh,face)
-    return plane&&{...plane,number:i+1}
-  }).filter(p=>p?.size>0&&p.border.size<=3000).sort((a,b)=>b.size-a.size)
-  if(!faces.length)invalid("Vhodná rovinná plocha nenalezena.")
-  return chooseFace(faces)
+  const faces = mesh.brep_faces
+    .map((face, i) => {
+      const plane = planarFace(mesh, face);
+      return plane && { ...plane, number: i + 1 };
+    })
+    .filter((p) => p?.size > 0 && p.border.size <= 3000)
+    .sort((a, b) => b.size - a.size);
+  if (!faces.length) invalid("Vhodná rovinná plocha nenalezena.");
+  return chooseFace(faces);
 }
-function chooseFace(faces){
- const dialog=document.createElement('dialog')
- dialog.innerHTML=`<h2>Rovinná plocha výstřižku</h2><select aria-label="Plocha CAD">${faces.map((p,i)=>`<option value="${i}">Plocha ${p.number} · ${f(p.size)} mm²</option>`).join('')}</select>
- <div class="face"></div><form method="dialog" class="row"><button value="cancel">Zrušit</button><button class="primary" value="select">Použít plochu</button></form>`
- document.body.append(dialog)
- const select=dialog.querySelector('select'),preview=dialog.querySelector('.face')
- let shape
- select.onchange=()=>{
-   try{
-    const face=faces[+select.value]
-    shape={...faceProfile(face),face:face.number}
-    const b=bounds(shape.outer),pad=Math.max(b.w,b.h)*.06
-    preview.innerHTML=`<svg viewBox="${b.x-pad} ${-b.y-b.h-pad} ${b.w+2*pad} ${b.h+2*pad}"><g transform="scale(1 -1)"><polygon points="${shape.outer.join(' ')}" fill="#91bddc"/>${shape.holes.map(h=>`<circle cx="${h.x}" cy="${h.y}" r="${h.r}" fill="white"/>`).join('')}</g></svg><p>${f(b.w)} × ${f(b.h)} mm · otvorů ${shape.holes.length}</p>`
-   }catch(e){shape=null;preview.textContent=e.message}
-   dialog.querySelector('.primary').disabled=!shape
- }
- select.onchange()
- return new Promise(resolve=>{
-   dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='select'?shape:null)}
-   dialog.showModal()
- })
+function chooseFace(faces) {
+  const dialog = document.createElement("dialog");
+  dialog.innerHTML = `<h2>Rovinná plocha výstřižku</h2><select aria-label="Plocha CAD">${faces.map((p, i) => `<option value="${i}">Plocha ${p.number} · ${f(p.size)} mm²</option>`).join("")}</select>
+ <div class="face"></div><form method="dialog" class="row"><button value="cancel">Zrušit</button><button class="primary" value="select">Použít plochu</button></form>`;
+  document.body.append(dialog);
+  const select = dialog.querySelector("select"),
+    preview = dialog.querySelector(".face");
+  let shape;
+  select.onchange = () => {
+    try {
+      const face = faces[+select.value];
+      shape = { ...faceProfile(face), face: face.number };
+      const b = bounds(shape.outer),
+        pad = Math.max(b.w, b.h) * 0.06;
+      preview.innerHTML = `<svg viewBox="${b.x - pad} ${-b.y - b.h - pad} ${b.w + 2 * pad} ${b.h + 2 * pad}"><g transform="scale(1 -1)"><polygon points="${shape.outer.join(" ")}" fill="#91bddc"/>${shape.holes.map((h) => `<circle cx="${h.x}" cy="${h.y}" r="${h.r}" fill="white"/>`).join("")}</g></svg><p>${f(b.w)} × ${f(b.h)} mm · otvorů ${shape.holes.length}</p>`;
+    } catch (e) {
+      shape = null;
+      preview.textContent = e.message;
+    }
+    dialog.querySelector(".primary").disabled = !shape;
+  };
+  select.onchange();
+  return new Promise((resolve) => {
+    dialog.onclose = () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "select" ? shape : null);
+    };
+    dialog.showModal();
+  });
 }
-function faceProfile(best){
+function faceProfile(best) {
   const [outer, ...inner] = loops([...best.border.values()]).sort(
     (a, b) => area(b) - area(a),
   );
@@ -284,7 +295,8 @@ async function importPart(file) {
       ext === "dxf"
         ? readDXF(await file.text())
         : await readSolid(file, ext.startsWith("i"));
-    if(!shape)return;const b = bounds(shape.outer);
+    if (!shape) return;
+    const b = bounds(shape.outer);
     if (
       !confirm(
         file.name +
@@ -302,12 +314,17 @@ async function importPart(file) {
       )
     )
       return;
-    await addDocs([file],true);G = { ...shape, name: file.name };queueDraft();
-    opts.answers = {};c.holeStations=[];c.emptyStations=0;
+    await addDocs([file], true);
+    G = { ...shape, name: file.name };
+    queueDraft();
+    opts.answers = {};
+    c.holeStations = [];
+    c.emptyStations = 0;
     opts.tolerances = {};
     chosenPart = 0;
     clearHistory();
-    suggestPlans();optimize();
+    suggestPlans();
+    optimize();
     render();
   } catch (e) {
     alert("Import se nezdařil. " + e.message);

@@ -13,12 +13,20 @@ function stockFields() {
 }
 function stockSummary() {
   const s = stock(current());
- const coilLength=opts.coilLength||(opts.density&&opts.coilMass?opts.coilMass*1e9/(opts.density*c.t*s.width):0)
- const extra=s.continuous&&coilLength?` · přibližně ${Math.floor(coilLength/current().P)*s.pieces} ks ze svitku bez koncových ztrát`:""
+  const coilLength =
+    opts.coilLength ||
+    (opts.density && opts.coilMass
+      ? (opts.coilMass * 1e9) / (opts.density * c.t * s.width)
+      : 0);
+  const extra =
+    s.continuous && coilLength
+      ? ` · přibližně ${Math.floor(coilLength / current().P) * s.pieces} ks ze svitku bez koncových ztrát`
+      : "";
   return `<p>${s.continuous ? "Svitek · využití na jednu periodu" : s.strips + " pásů × " + s.groups + " skupin × " + current().parts.length + " ks = <b>" + s.pieces + " ks</b> · odpad na koncích " + f(opts.startWaste || 0) + " + " + f(opts.endWaste || 0) + " mm"} · šířka polotovaru ${f(s.width)} mm${extra}</p>`;
 }
 function warnings() {
-  const issues = planIssues();if(toolingIssue())issues.push(toolingIssue());
+  const issues = planIssues();
+  if (toolingIssue()) issues.push(toolingIssue());
   return (
     (issues.length
       ? `<p class="feedback bad">${esc(issues.join(" · "))}. Před výpočtem opravte zadání.</p>`
@@ -31,10 +39,11 @@ function warnings() {
 function cycleControls() {
   const d = stops.find((t) => t.id === sel);
   return (
-    warnings()+pinControls(d) +
+    warnings() +
+    pinControls(d) +
     `<div class="row"><b>${contourStation() + 1} stanic · posuv ${f(layout().P)} mm</b>
  <button onclick="go(6)">Upravit operace</button>
- ${d&&["spring","pilot"].includes(d.type) ? `<label>Ø čepu [mm]<input type="number" min=".01" step="any" value="${2 * d.r}" onchange="resizeStop(+this.value)"></label>` : ""}</div><p><small>Změna stanic obnoví cyklus. Kontrola 2D nenahrazuje ověření bezpečnosti nástroje.</small></p>`
+ ${d && ["spring", "pilot"].includes(d.type) ? `<label>Ø čepu [mm]<input type="number" min=".01" step="any" value="${2 * d.r}" onchange="resizeStop(+this.value)"></label>` : ""}</div><p><small>Změna stanic obnoví cyklus. Kontrola 2D nenahrazuje ověření bezpečnosti nástroje.</small></p>`
   );
 }
 function paperControls() {
@@ -46,10 +55,21 @@ function activeLoads() {
     offset = contourStation() * step;
   const loads = [];
   const add = (name, length, x, y) =>
-    loads.push({ name,length, x, y, F: (c.k * c.t * shearStress() * length) / 1000 });
+    loads.push({
+      name,
+      length,
+      x,
+      y,
+      F: (c.k * c.t * shearStress() * length) / 1000,
+    });
   geom().forEach((g, i) => {
     g.h.forEach((h, j) =>
-      add("D" + (i + 1) + " · otvor " + (j + 1), 2 * Math.PI * h.r, h.x+stationOf(j)*step, h.y),
+      add(
+        "D" + (i + 1) + " · otvor " + (j + 1),
+        2 * Math.PI * h.r,
+        h.x + stationOf(j) * step,
+        h.y,
+      ),
     );
     edges(g.p).forEach(([a, b], j) =>
       add(
@@ -60,11 +80,13 @@ function activeLoads() {
       ),
     );
   });
-  for(const t of trimEdges())add(t.name,t.length,t.x,t.y)
-  return loads
+  for (const t of trimEdges()) add(t.name, t.length, t.x, t.y);
+  return loads;
 }
-function forcePlot(){
-  const loads=activeLoads(),step=layout().P,offset=contourStation()*step
+function forcePlot() {
+  const loads = activeLoads(),
+    step = layout().P,
+    offset = contourStation() * step;
   const rows = calcRows(),
     x = rows[9][2],
     y = rows[10][2],
@@ -94,7 +116,13 @@ function checkProject(o) {
   );
   requireValue(
     [0, 1, 2].includes(k.cutter) &&
-      Number.isInteger(k.emptyStations??0)&&(k.emptyStations??0)>=0&&(k.emptyStations??0)<12&&(!k.holeStations||k.holeStations.every(n=>Number.isInteger(n)&&n>=0&&n<=(k.emptyStations||0))) &&
+      Number.isInteger(k.emptyStations ?? 0) &&
+      (k.emptyStations ?? 0) >= 0 &&
+      (k.emptyStations ?? 0) < 12 &&
+      (!k.holeStations ||
+        k.holeStations.every(
+          (n) => Number.isInteger(n) && n >= 0 && n <= (k.emptyStations || 0),
+        )) &&
       typeof k.material === "string",
   );
   requireValue(
@@ -116,7 +144,7 @@ function checkProject(o) {
       Array.isArray(t.reportItems) &&
       o.stops.every(
         (d) =>
-          ["side", "spring","pilot","fixed"].includes(d.type) &&
+          ["side", "spring", "pilot", "fixed"].includes(d.type) &&
           positive(d.r) &&
           [d.id, d.x, d.y].every(Number.isFinite),
       ),

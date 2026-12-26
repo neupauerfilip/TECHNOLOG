@@ -35,11 +35,18 @@ function restore(from, to) {
   render();
 }
 function edit(change, reset = true) {
-  const previous=snapshot()
-  try{change(manual,manual.parts[chosenPart]);solveLinks(manual)}catch(e){
-    manual=previous.manual;chosenPart=previous.chosenPart;alert(e.message);render();return
+  const previous = snapshot();
+  try {
+    change(manual, manual.parts[chosenPart]);
+    solveLinks(manual);
+  } catch (e) {
+    manual = previous.manual;
+    chosenPart = previous.chosenPart;
+    alert(e.message);
+    render();
+    return;
   }
-  remember(previous)
+  remember(previous);
   if (reset) {
     if (manual.mode === "reverse" && manual.parts.length !== 2)
       manual.mode = "single";
@@ -58,7 +65,7 @@ function duplicate(z, p) {
   if (z.mode === "reverse") z.mode = "double";
   const q = partAt(p.a, 0, 0);
   const x = Math.max(...z.parts.map((t) => t.x + partAt(t.a, 0, 0).w)) + c.m;
-  z.parts.push({ x,y:p.y,a:p.a,locked:false });
+  z.parts.push({ x, y: p.y, a: p.a, locked: false });
   z.P = Math.max(z.P, x + q.w + c.m / 2);
   chosenPart = z.parts.length - 1;
 }
@@ -106,7 +113,7 @@ function planIssues() {
   if (!available.groups) errors.push("Po odečtení odpadu se skupina nevejde");
   if (!c.material?.trim()) errors.push("Doplňte materiál");
   if (z.mode === "reverse") {
-    if(c.cutter)errors.push("Druhý průchod s ostřihem není podporován")
+    if (c.cutter) errors.push("Druhý průchod s ostřihem není podporován");
     const [a, b] = z.parts,
       q = partAt(a.a, 0, 0);
     if (
@@ -117,13 +124,14 @@ function planIssues() {
     )
       errors.push("Druhý díl neodpovídá otočení pásu o 180°");
   }
-  if((opts.minT&&c.t<opts.minT)||(opts.maxT&&c.t>opts.maxT))errors.push("Tloušťka je mimo rozsah materiálu")
+  if ((opts.minT && c.t < opts.minT) || (opts.maxT && c.t > opts.maxT))
+    errors.push("Tloušťka je mimo rozsah materiálu");
   return errors;
 }
 function feedback() {
   const errors = planIssues(),
     z = current();
-  return `${errors.length ? "" : stockSummary()}<p>${patternSummary(z)}</p>${toolingIssue(z)?'<p class="feedback bad">'+toolingIssue(z)+'</p>':""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
+  return `${errors.length ? "" : stockSummary()}<p>${patternSummary(z)}</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
 }
 function nestRender() {
   const z = current(),
@@ -146,7 +154,7 @@ function nestRender() {
  <div class="fields">${num("x", "X [mm]", p.x, locked)}${num("y", "Y [mm]", p.y, locked)}${num("a", "Úhel [°]", p.a, locked)}<button ${locked} onclick="changeNumber('a',String(${p.a}+90))">↻ 90°</button>
  <button ${locked} onclick="changeNumber('a',String(Math.round(${p.a}/90)*90))">Na osy</button><button ${locked} onclick="changeNumber('y',String(c.b+(c.cutter===2?c.trim:0)))">K okraji</button>
  <button class="primary" onclick="edit(duplicate)">+ Kopie</button><button ${locked || z.parts.length === 1 ? "disabled" : ""} onclick="edit(removePart)">Odebrat</button></div>
- ${linkPanel(z,p)}<h3>Pás a skupina</h3><div class="fields">${num("P", "Perioda [mm]", z.P)}${num("B", "Šířka [mm]", z.B)}${num("m", "Můstek [mm]", c.m)}${num("b", "Okraj [mm]", c.b)}${num("move", "Posuv [mm]", moveStep)}${num("angle", "Krok úhlu [°]", angleStep)}</div>
+ ${linkPanel(z, p)}<h3>Pás a skupina</h3><div class="fields">${num("P", "Perioda [mm]", z.P)}${num("B", "Šířka [mm]", z.B)}${num("m", "Můstek [mm]", c.m)}${num("b", "Okraj [mm]", c.b)}${num("move", "Posuv [mm]", moveStep)}${num("angle", "Krok úhlu [°]", angleStep)}</div>
  <button onclick="edit(fitGroup)">Přizpůsobit pás skupině</button></aside></div>`;
   const svg = $("nestCanvas");
   let drag;
@@ -157,42 +165,61 @@ function nestRender() {
   }
   svg.onpointerdown = (e) => {
     const g = e.target.closest("[data-part]");
-    if(drag)return
-    if(!g){
-     drag={id:e.pointerId,pan:true,x:e.clientX,y:e.clientY}
-     svg.setPointerCapture(e.pointerId);return
+    if (drag) return;
+    if (!g) {
+      drag = { id: e.pointerId, pan: true, x: e.clientX, y: e.clientY };
+      svg.setPointerCapture(e.pointerId);
+      return;
     }
     const before = snapshot();
     chosenPart = +g.dataset.part;
-    drag = { id: e.pointerId, start: point(e),rotate:e.target.hasAttribute("data-rotate"),before };
+    drag = {
+      id: e.pointerId,
+      start: point(e),
+      rotate: e.target.hasAttribute("data-rotate"),
+      before,
+    };
     svg.setPointerCapture(e.pointerId);
   };
   svg.onpointermove = (e) => {
     if (drag?.id !== e.pointerId) return;
-    if(drag.pan){
-     const view=svg.viewBox.baseVal
-     view.x-=(e.clientX-drag.x)/svg.getScreenCTM().a
-     view.y-=(e.clientY-drag.y)/svg.getScreenCTM().d
-     drag.x=e.clientX;drag.y=e.clientY;return
+    if (drag.pan) {
+      const view = svg.viewBox.baseVal;
+      view.x -= (e.clientX - drag.x) / svg.getScreenCTM().a;
+      view.y -= (e.clientY - drag.y) / svg.getScreenCTM().d;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      return;
     }
     const t = z.parts[chosenPart],
       orig = drag.before.manual.parts[chosenPart];
     if (t.locked) return;
     const pt = point(e),
       snap = (d) => Math.round(d / moveStep) * moveStep;
-    if(drag.rotate){
-      const q=box(orig),cx=q.x+q.w/2,cy=z.B-q.y-q.h/2
-      const angle=p=>Math.atan2(cy-p.y,p.x-cx)
-      t.a=(orig.a+720+(angle(pt)-angle(drag.start))*180/Math.PI)%360
-      const rotated=box(t)
-      t.x=cx-rotated.w/2;t.y=z.B-cy-rotated.h/2
-    }else{
-    t.x = orig.x + snap(pt.x - drag.start.x);
-    t.y = orig.y + snap(drag.start.y - pt.y);
-    if (opts.snap) guides(z, t);
+    if (drag.rotate) {
+      const q = box(orig),
+        cx = q.x + q.w / 2,
+        cy = z.B - q.y - q.h / 2;
+      const angle = (p) => Math.atan2(cy - p.y, p.x - cx);
+      t.a =
+        (orig.a + 720 + ((angle(pt) - angle(drag.start)) * 180) / Math.PI) %
+        360;
+      const rotated = box(t);
+      t.x = cx - rotated.w / 2;
+      t.y = z.B - cy - rotated.h / 2;
+    } else {
+      t.x = orig.x + snap(pt.x - drag.start.x);
+      t.y = orig.y + snap(drag.start.y - pt.y);
+      if (opts.snap) guides(z, t);
     }
-    try{solveLinks(z)}catch{z.parts=structuredClone(drag.before.manual.parts);drag.changed=false;return}
-    drag.changed = t.a!==orig.a||t.x !== orig.x || t.y !== orig.y;
+    try {
+      solveLinks(z);
+    } catch {
+      z.parts = structuredClone(drag.before.manual.parts);
+      drag.changed = false;
+      return;
+    }
+    drag.changed = t.a !== orig.a || t.x !== orig.x || t.y !== orig.y;
     const tmp = document.createElement("div");
     tmp.innerHTML = nestSVG(fullNest);
     svg.innerHTML = tmp.firstChild.innerHTML;
@@ -201,7 +228,10 @@ function nestRender() {
   };
   svg.onpointerup = svg.onpointercancel = (e) => {
     if (e.pointerId !== drag?.id) return;
-    if(drag.pan){drag=null;return}
+    if (drag.pan) {
+      drag = null;
+      return;
+    }
     if (e.type === "pointercancel") manual = drag.before.manual;
     else if (drag.changed) {
       remember(drag.before);
@@ -242,7 +272,8 @@ function guides(z, t) {
 function compact() {
   const z = current();
   if (z.mode === "reverse") return;
-  if(z.parts.some(p=>p.link))return alert("Pro přerovnání nejprve zrušte vazby.")
+  if (z.parts.some((p) => p.link))
+    return alert("Pro přerovnání nejprve zrušte vazby.");
   const wasValid = !planIssues().length;
   let best = wasValid ? z : null;
   for (const vertical of [false, true]) {
@@ -297,8 +328,10 @@ function compact() {
   });
 }
 
-function zoomPlan(factor){
- const v=$("nestCanvas").viewBox.baseVal
- v.x+=v.width*(1-factor)/2;v.y+=v.height*(1-factor)/2
- v.width*=factor;v.height*=factor
+function zoomPlan(factor) {
+  const v = $("nestCanvas").viewBox.baseVal;
+  v.x += (v.width * (1 - factor)) / 2;
+  v.y += (v.height * (1 - factor)) / 2;
+  v.width *= factor;
+  v.height *= factor;
 }

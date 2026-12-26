@@ -22,84 +22,180 @@ const server = require("http")
     d.accept();
   });
   await p.goto("http://127.0.0.1:8412/index.html");
-  await p.evaluate(()=>{
-    const check=(v,m)=>{if(!v)throw Error(m)}
-    go(1);selectPlan(0)
-    const p=layout().P,force=calcRows()[2][2]
-    go(7)
-    opts.source='Zkušební vstup';opts.shear=333
-    rememberMaterial();opts.shear=111;useMaterial(0)
-    check(shearStress()===333,'material')
-    opts.kerf=5;opts.sheetTrim=4
-    check(stock(manual).strips===Math.floor((c.W-8+5)/(manual.B+5)),'kerf')
-    opts.kerf=0;opts.sheetTrim=0;opts.shear=null
-    go(8);go(9);go(1)
-    check(!validPlan(interlock(0,180,.25)).length,'interlock')
-    edit(duplicate)
-    check(Math.abs(layout().P-p)<1e-6&&geom().length===1&&Math.abs(force-calcRows()[2][2])<1e-6,'translation step')
-    const linkedPlan=structuredClone(manual)
-    const [base,child]=linkedPlan.parts
-    for(const kind of ['parallel','square','angle','distance','x','y','edge']){
-      base.a+=10;base.x++
-      child.link={kind,parent:0,from:0,to:0,value:15}
-      solveLinks(linkedPlan)
-      const point=p=>partAt(p.a,p.x,p.y).p[0]
-      const x=point(base),y=point(child)
-      if(kind==='distance')check(Math.abs(gap(x,y)-15)<1e-5,'distance')
-      else if(kind==='edge')check(child.y===15,'edge')
-      else if(kind==='x'||kind==='y')check(Math.abs(x[+(kind==='y')]-y[+(kind==='y')])<1e-6,'alignment')
-      else check(Math.abs(child.a-base.a-({parallel:0,square:90,angle:15}[kind]))<1e-6,'angle')
+  await p.evaluate(() => {
+    const check = (v, m) => {
+      if (!v) throw Error(m);
+    };
+    go(1);
+    selectPlan(0);
+    const p = layout().P,
+      force = calcRows()[2][2];
+    go(7);
+    opts.source = "Zkušební vstup";
+    opts.shear = 333;
+    rememberMaterial();
+    opts.shear = 111;
+    useMaterial(0);
+    check(shearStress() === 333, "material");
+    opts.kerf = 5;
+    opts.sheetTrim = 4;
+    check(
+      stock(manual).strips === Math.floor((c.W - 8 + 5) / (manual.B + 5)),
+      "kerf",
+    );
+    opts.kerf = 0;
+    opts.sheetTrim = 0;
+    opts.shear = null;
+    go(8);
+    go(9);
+    go(1);
+    check(!validPlan(interlock(0, 180, 0.25)).length, "interlock");
+    edit(duplicate);
+    check(
+      Math.abs(layout().P - p) < 1e-6 &&
+        geom().length === 1 &&
+        Math.abs(force - calcRows()[2][2]) < 1e-6,
+      "translation step",
+    );
+    const linkedPlan = structuredClone(manual);
+    const [base, child] = linkedPlan.parts;
+    for (const kind of [
+      "parallel",
+      "square",
+      "angle",
+      "distance",
+      "x",
+      "y",
+      "edge",
+    ]) {
+      base.a += 10;
+      base.x++;
+      child.link = { kind, parent: 0, from: 0, to: 0, value: 15 };
+      solveLinks(linkedPlan);
+      const point = (p) => partAt(p.a, p.x, p.y).p[0];
+      const x = point(base),
+        y = point(child);
+      if (kind === "distance")
+        check(Math.abs(gap(x, y) - 15) < 1e-5, "distance");
+      else if (kind === "edge") check(child.y === 15, "edge");
+      else if (kind === "x" || kind === "y")
+        check(
+          Math.abs(x[+(kind === "y")] - y[+(kind === "y")]) < 1e-6,
+          "alignment",
+        );
+      else
+        check(
+          Math.abs(
+            child.a - base.a - { parallel: 0, square: 90, angle: 15 }[kind],
+          ) < 1e-6,
+          "angle",
+        );
     }
-    child.link.kind='parallel';base.link={...child.link,parent:1}
-    let cycle=false;try{solveLinks(linkedPlan)}catch{cycle=true}
-    check(cycle,'cyclic links')
-    edit((z,t)=>t.link={kind:'y',parent:0,from:0,to:0,value:0})
-    chosenPart=0;changeNumber('y','9')
-    check(manual.parts[1].y===9,'persistent constraint')
-    restore(past,future);restore(past,future)
-    const view=$('nestCanvas').viewBox.baseVal,w=view.width;zoomPlan(.8)
-    check(view.width<w,'zoom')
-    selectPlan(1)
-    check(toolingIssue()&&!calcTable().includes("Výslednice"),'two punches require approval')
-    opts.limit=2
-    check(!toolingIssue()&&geom().length===2,'two punches allowed')
-    opts.limit=1;selectPlan(0);go(6)
-    changeStations(2);changeStations(2,1,1)
-    check(stops.length===4&&contourStation()===2&&!sim(actions.length).error,'station startup')
-    
-    const before=calcRows()[9][2]
-    opts.pinClearance=.4;opts.pinTolerance=.1;opts.tolerances[2]=.2
-    const v=sim(5),h=existingHoles(v).find(t=>t.index===0)
-    const pin=fittedPin("spring",h)
-    check(Math.abs(pin.x-h.x+.35)<1e-6&&contactValid(pin,v)&&!contactValid(pin,sim(1)),"contact timing and offset")
-    check(fittedPin("pilot",h).x===h.x,"centred pilot")
-    let rejected=false;try{fittedPin("spring",h,2*h.r)}catch{rejected=true}
-    check(rejected,"pin fit")
-    stops.push({...pin,id:5})
-    actions.splice(3,3,["feed"],["out",5],["cut"])
-    check(!sim(6).error&&sim(9).error,"spring registration and blocked feed")
-    changeStations(2,1,0)
-    check(before>calcRows()[9][2],'hole offset in resultant')
-    changeStations(1)
-    const untrimmed=calcRows()
-    setTrim(1,3)
-    check(stops[0].type==='fixed'&&!sim(actions.length).error,'fixed registration')
-    check(Math.abs(calcRows()[1][2]-untrimmed[1][2]-layout().P-3)<1e-6,'trim length')
-    check(calcRows()[10][2]>untrimmed[10][2],'trim centre')
-    actions.unshift(['feed']);check(!!sim(1).error,'uncut edge')
-    setTrim(2,3)
-    check(Math.abs(calcRows()[1][2]-untrimmed[1][2]-2*(layout().P+3))<1e-6,'double trim')
-    setTrim(0,3)
-    go(0)
-  })
+    child.link.kind = "parallel";
+    base.link = { ...child.link, parent: 1 };
+    let cycle = false;
+    try {
+      solveLinks(linkedPlan);
+    } catch {
+      cycle = true;
+    }
+    check(cycle, "cyclic links");
+    edit(
+      (z, t) => (t.link = { kind: "y", parent: 0, from: 0, to: 0, value: 0 }),
+    );
+    chosenPart = 0;
+    changeNumber("y", "9");
+    check(manual.parts[1].y === 9, "persistent constraint");
+    restore(past, future);
+    restore(past, future);
+    const view = $("nestCanvas").viewBox.baseVal,
+      w = view.width;
+    zoomPlan(0.8);
+    check(view.width < w, "zoom");
+    selectPlan(1);
+    check(
+      toolingIssue() && !calcTable().includes("Výslednice"),
+      "two punches require approval",
+    );
+    opts.limit = 2;
+    check(!toolingIssue() && geom().length === 2, "two punches allowed");
+    opts.limit = 1;
+    selectPlan(0);
+    go(6);
+    changeStations(2);
+    changeStations(2, 1, 1);
+    check(
+      stops.length === 4 &&
+        contourStation() === 2 &&
+        !sim(actions.length).error,
+      "station startup",
+    );
+
+    const before = calcRows()[9][2];
+    opts.pinClearance = 0.4;
+    opts.pinTolerance = 0.1;
+    opts.tolerances[2] = 0.2;
+    const v = sim(5),
+      h = existingHoles(v).find((t) => t.index === 0);
+    const pin = fittedPin("spring", h);
+    check(
+      Math.abs(pin.x - h.x + 0.35) < 1e-6 &&
+        contactValid(pin, v) &&
+        !contactValid(pin, sim(1)),
+      "contact timing and offset",
+    );
+    check(fittedPin("pilot", h).x === h.x, "centred pilot");
+    let rejected = false;
+    try {
+      fittedPin("spring", h, 2 * h.r);
+    } catch {
+      rejected = true;
+    }
+    check(rejected, "pin fit");
+    stops.push({ ...pin, id: 5 });
+    actions.splice(3, 3, ["feed"], ["out", 5], ["cut"]);
+    check(
+      !sim(6).error && sim(9).error,
+      "spring registration and blocked feed",
+    );
+    changeStations(2, 1, 0);
+    check(before > calcRows()[9][2], "hole offset in resultant");
+    changeStations(1);
+    const untrimmed = calcRows();
+    setTrim(1, 3);
+    check(
+      stops[0].type === "fixed" && !sim(actions.length).error,
+      "fixed registration",
+    );
+    check(
+      Math.abs(calcRows()[1][2] - untrimmed[1][2] - layout().P - 3) < 1e-6,
+      "trim length",
+    );
+    check(calcRows()[10][2] > untrimmed[10][2], "trim centre");
+    actions.unshift(["feed"]);
+    check(!!sim(1).error, "uncut edge");
+    setTrim(2, 3);
+    check(
+      Math.abs(calcRows()[1][2] - untrimmed[1][2] - 2 * (layout().P + 3)) <
+        1e-6,
+      "double trim",
+    );
+    setTrim(0, 3);
+    go(0);
+  });
   await p.evaluate(() => {
     updateMeasure();
     if (!$("measurement").textContent.includes("vzdálenost"))
       throw Error("Measurement");
   });
   await p.evaluate(() => go(1));
-  await p.evaluate(async()=>{const score0=score(variants[1]);await refineRows();if(score(variants[1])<score0||validPlan(variants[1]).length)throw Error("refinement")})
-  await p.screenshot({ path: "/tmp/editor.png", fullPage: true });
+  await p.evaluate(async () => {
+    const score0 = score(variants[1]);
+    await refineRows();
+    if (score(variants[1]) < score0 || validPlan(variants[1]).length)
+      throw Error("refinement");
+  });
+  await p.screenshot({ path: "/tmp/editor031.png", fullPage: true });
   await p.evaluate(() => go(0));
   await p.evaluate(() => {
     for (let i of [1, 2, 4, 5, 0]) go(i);
@@ -110,8 +206,8 @@ const server = require("http")
       __dirname +
         "/node_modules/occt-import-js/test/testfiles/cube-units/cube-mm.step",
     );
-  await p.getByLabel("Plocha CAD").selectOption("1")
-  await p.getByText("Použít plochu").click()
+  await p.getByLabel("Plocha CAD").selectOption("1");
+  await p.getByText("Použít plochu").click();
   await p.waitForFunction(() => G.name === "cube-mm.step" && net() === 1000000);
   console.log(await p.evaluate(() => [G.name, net(), validPlan()]));
   const assert = require("node:assert/strict");
@@ -120,7 +216,7 @@ const server = require("http")
     __dirname +
       "/node_modules/occt-import-js/test/testfiles/cube-10x10mm/Cube 10x10.igs",
   );
-  await p.getByText("Použít plochu").click()
+  await p.getByText("Použít plochu").click();
   await p.waitForFunction(
     () => G.name === "Cube 10x10.igs" && Math.abs(net() - 100) < 0.001,
   );
@@ -148,6 +244,21 @@ const server = require("http")
   await click("Zamknout");
   assert(await p.locator("#num-x").isDisabled());
   await click("Odemknout");
+  const handle = await p.locator("[data-rotate]").boundingBox();
+  const originalAngle = await p.evaluate(() => manual.parts[chosenPart].a);
+  await p.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(handle.x + 60, handle.y + 28);
+  await p.mouse.up();
+  assert.notEqual(
+    await p.evaluate(() => manual.parts[chosenPart].a),
+    originalAngle,
+  );
+  await click("↶ Zpět");
+  assert.equal(
+    await p.evaluate(() => manual.parts[chosenPart].a),
+    originalAngle,
+  );
   const rect = await p.locator('[data-part="1"]').first().boundingBox();
   await p.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
   await p.mouse.down();
@@ -156,7 +267,11 @@ const server = require("http")
   assert(await p.evaluate(() => validPlan().length > 0));
   await click("↶ Zpět");
   assert.equal(await p.evaluate(() => validPlan().length), 0);
-  await p.evaluate(async()=>{opts.title="Zkouška";await persistDraft();if(!lastSaved.startsWith("Místní kopie"))throw Error(lastSaved)})
+  await p.evaluate(async () => {
+    opts.title = "Zkouška";
+    await persistDraft();
+    if (!lastSaved.startsWith("Místní kopie")) throw Error(lastSaved);
+  });
   const wait = p.waitForEvent("download");
   await click("Uložit projekt");
   const path = await (await wait).path();
@@ -164,7 +279,13 @@ const server = require("http")
   await p.evaluate(() => go(0));
   await p.locator('input[accept*="tech"]').setInputFiles(path);
   await p.waitForFunction(() => manual.parts.length === 2);
-  assert.equal(await p.evaluate(()=>atob(opts.library.find(t=>t.original).data.split(",")[1])),dxf);assert.equal(await p.evaluate(()=>opts.title),"Zkouška");
+  assert.equal(
+    await p.evaluate(() =>
+      atob(opts.library.find((t) => t.original).data.split(",")[1]),
+    ),
+    dxf,
+  );
+  assert.equal(await p.evaluate(() => opts.title), "Zkouška");
   await p.evaluate(() => go(1));
   await p.setViewportSize({ width: 390, height: 844 });
   console.log(
@@ -260,10 +381,47 @@ const server = require("http")
     $("report").innerHTML = report();
   });
   const pdf = await p.pdf({
-    path: "/tmp/technolog.pdf",
+    path: "/tmp/technolog031.pdf",
     preferCSSPageSize: true,
   });
   assert(pdf.length > 10000);
+  await p.evaluate(async () => {
+    go(0);
+    opts.title = "Obnova projektu";
+    await persistDraft();
+    showRecent();
+  });
+  await p
+    .locator("#recent button")
+    .filter({ hasText: "Obnova projektu" })
+    .first()
+    .waitFor({ timeout: 3000 });
+  await p.evaluate(() => {
+    opts.title = "Jiný projekt";
+  });
+  await p
+    .locator("#recent button")
+    .filter({ hasText: "Obnova projektu" })
+    .first()
+    .click();
+  await p.waitForFunction(() => opts.title === "Obnova projektu");
+  await p.evaluate(async () => {
+    const old = projectData();
+    old.version = 30;
+    old.opts.title = "Starší projekt";
+    await load(new File([JSON.stringify(old)], "stary.tech"));
+    if (opts.title !== "Starší projekt") throw Error("migration");
+    newProject();
+    if (c.material || opts.title || opts.library.length)
+      throw Error("new project");
+    go(1);
+    angleStep = 0.1;
+    const before = JSON.stringify(variants);
+    const pending = refineRows();
+    $("searchStatus").dataset.cancel = "1";
+    await pending;
+    if (JSON.stringify(variants) !== before) throw Error("cancel");
+  });
   console.log("PASS");
   await b.close();
   server.close();
