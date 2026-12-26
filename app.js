@@ -17,7 +17,7 @@ function render(){
       $("nav").innerHTML = [
         ["Projekt", 0],
         ["Nástřih", 1],
-        ["Pracovní cyklus a dorazy", 2],
+        ["Operace", 6],["Cyklus a dorazy", 2],
         ["Výpočty", 4],
         ["Výstupy", 5],
       ]
@@ -30,7 +30,7 @@ function render(){
         if (!manual) optimize();
         nestRender();
       }
-      if (tab === 2 || tab === 3) {
+      if(tab===6)$("content").innerHTML=operationsView();if (tab === 2 || tab === 3) {
         let v = sim(cursor);
         $("content").innerHTML =
           `<h2>Pracovní cyklus · ${Math.ceil(cursor)} / ${actions.length}</h2><div class="row"><button onclick="cursor=Math.max(0,Math.ceil(cursor)-1);render()">◀</button><button onclick="cursor=Math.min(actions.length,Math.floor(cursor)+1);render()">▶</button><button class="primary" onclick="playCycle()">${playing ? "Pauza" : "Přehrát cyklus"}</button><button onclick="$('catalog').hidden=!$('catalog').hidden">+ Přidat doraz</button></div><div id="catalog" hidden><button onclick="placing='side';render()">Boční posuvný</button><button onclick="placing='spring';render()">Spodní pružinový</button></div><p>${placing ? "Vyber kontaktní hranu ve výkresu." : ""}</p>${picture(cursor, true)}<p id="cycleStatus" style="color:${v.error ? "#a33" : "#365e82"}">${esc(v.error || "Modelový stav")}</p><div class="row"><select onchange="sel=+this.value;render()">${stops.map((d) => `<option value="${d.id}" ${sel === d.id ? "selected" : ""}>D${d.id} ${d.type === "side" ? "boční" : "pružinový"}</option>`).join("")}</select><select id="actionType"><option value="out">Vysunout</option><option value="in">Zasunout</option><option value="feed">Posun</option><option value="cut">Zdvih lisu</option></select><button onclick="addA()">+ Akce</button><button onclick="removeStop()">Odebrat doraz</button></div><h3>Animační podokno</h3>${actions.map((a, i) => `<div class="row"><button onclick="cursor=${i + 1};render()">${i + 1}. ${labelA(a)}</button><button onclick="moveA(${i},-1)">↑</button><button onclick="moveA(${i},1)">↓</button><button onclick="actions.splice(${i},1);cursor=0;render()">×</button></div>`).join("")}<p><button onclick="cursor=actions.length;render()">Prověřit celý cyklus</button></p><small>Pružinový doraz: pouze kontrola polohy vůči střižníkům, nikoli funkční simulace pružiny.</small>`;

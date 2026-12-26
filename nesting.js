@@ -27,7 +27,7 @@
     function optimize() {
       suggestPlans();
       manual = structuredClone(
-        variants.reduce((a, b) => (score(a) >= score(b) ? a : b)),
+        variants.filter(v=>!toolingIssue(v)&&v.mode!=="reverse").reduce((a, b) => (score(a) >= score(b) ? a : b)),
       );
       applyPlan();
     }
@@ -113,13 +113,12 @@
     const score = (z) => stock(z).eta;
 
 function layout(){
- const z=current(),n=z.mode==='reverse'?1:z.parts.length
- return {P:z.P,B:z.B,n,rows:n,eta:score(z),count:stock(z).pieces,mode:z.mode}
+ const z=current(),n=feedPattern(z).tools.length
+ return {P:feedPattern(z).step,B:z.B,n,rows:n,eta:score(z),count:stock(z).pieces,mode:z.mode}
 }
     function geom() {
       let z = current();
-      return z.parts
-        .filter((p, i) => z.mode !== "reverse" || i === 0)
+      return feedPattern(z).tools
         .map((p) => {
           let q = partAt(p.a, p.x, p.y);
           return { p: q.p, h: q.h };

@@ -16,7 +16,7 @@ function stockSummary() {
   return `<p>${s.continuous ? "Svitek · využití na jednu periodu" : s.strips + " pásů × " + s.groups + " skupin × " + current().parts.length + " ks = <b>" + s.pieces + " ks</b> · odpad na koncích " + f(opts.startWaste || 0) + " + " + f(opts.endWaste || 0) + " mm"} · šířka polotovaru ${f(s.width)} mm</p>`;
 }
 function warnings() {
-  const issues = planIssues();
+  const issues = planIssues();if(toolingIssue())issues.push(toolingIssue());
   return (
     (issues.length
       ? `<p class="feedback bad">${esc(issues.join(" · "))}. Před výpočtem opravte zadání.</p>`
@@ -31,7 +31,7 @@ function cycleControls() {
   return (
     warnings() +
     `<div class="row"><b>${contourStation() + 1} stanic · posuv ${f(layout().P)} mm</b>
- ${G.holes.length ? `<label>Volné stanice mezi děrováním a obrysem<select onchange="c.emptyStations=+this.value;resetCycle();render()">${[0, 1].map((n) => `<option ${c.emptyStations === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
+ <button onclick="go(6)">Upravit operace</button>
  ${d?.type === "spring" ? `<label>Ø dorazu [mm]<input type="number" min=".01" step="any" value="${2 * d.r}" onchange="resizeStop(+this.value)"></label>` : ""}</div><p><small>Změna stanic obnoví cyklus. Kontrola 2D nenahrazuje ověření bezpečnosti nástroje.</small></p>`
   );
 }
@@ -60,7 +60,7 @@ function forcePlot() {
     loads.push({ name, x, y, F: (c.k * c.t * 0.8 * c.rm * length) / 1000 });
   geom().forEach((g, i) => {
     g.h.forEach((h, j) =>
-      add("D" + (i + 1) + " · otvor " + (j + 1), 2 * Math.PI * h.r, h.x, h.y),
+      add("D" + (i + 1) + " · otvor " + (j + 1), 2 * Math.PI * h.r, h.x+stationOf(j)*step, h.y),
     );
     edges(g.p).forEach(([a, b], j) =>
       add(
@@ -100,7 +100,7 @@ function checkProject(o) {
   );
   requireValue(
     [0, 1, 2].includes(k.cutter) &&
-      [0, 1].includes(k.emptyStations ?? 0) &&
+      Number.isInteger(k.emptyStations??0)&&(k.emptyStations??0)>=0&&(k.emptyStations??0)<12&&(!k.holeStations||k.holeStations.every(n=>Number.isInteger(n)&&n>=0&&n<=(k.emptyStations||0))) &&
       typeof k.material === "string",
   );
   requireValue(
@@ -109,7 +109,7 @@ function checkProject(o) {
       z.parts.every((p) => [p.x, p.y, p.a].every(Number.isFinite)),
   );
   requireValue(
-    (o.angleStep ?? 5) >= 1 &&
+    (o.angleStep ?? 5) >= 0.1 &&
       (o.angleStep ?? 5) <= 180 &&
       positive(o.angleStep ?? 5) &&
       positive(o.moveStep ?? 1) &&

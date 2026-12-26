@@ -280,7 +280,7 @@ async function importPart(file) {
     )
       return;
     G = { ...shape, name: file.name };
-    opts.answers = {};
+    opts.answers = {};c.holeStations=[];c.emptyStations=0;
     opts.tolerances = {};
     chosenPart = 0;
     clearHistory();

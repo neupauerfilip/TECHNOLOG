@@ -2,25 +2,9 @@
       sel = 1;
       placing = "";
       let P = layout().P;
-      stops = [0, 1, 2].map((j) => ({
-        id: j + 1,
-        type: "side",
-        x: P * (j + 1),
-        y: layout().B - Math.min(2, c.b / 2 || 1),
-        r: 2,
-      }));
-      actions = [
-        ["out", 1],
-        ["cut"],
-        ["in", 1],
-        ["out", 2],
-        ["feed"],
-        ["cut"],
-        ["in", 2],
-        ["out", 3],
-        ["feed"],
-        ["cut"],
-      ];
+      const count=Math.max(2,contourStation()+2)
+      stops=Array.from({length:count},(_,i)=>({id:i+1,type:"side",x:P*(i+1),y:layout().B-Math.min(2,c.b/2||1),r:Math.min(2,P/4)}))
+      actions=stops.flatMap(({id})=>id===1?[["out",1],["cut"]]:[["in",id-1],["out",id],["feed"],["cut"]])
       cursor = 0;
     }
     function labelA(a) {
@@ -46,7 +30,7 @@
         ];
         return geom().some(
           (g) =>
-            g.h.some((h) => hit(h, rect)) ||
+            g.h.some((h,i) => hit({...h,x:h.x+stationOf(i)*P}, rect)) ||
             separation(
               rect,
               g.p.map(([x, y]) => [x + contourStation() * P, y]),
@@ -55,7 +39,7 @@
       }
       return geom().some(
         (g) =>
-          g.h.some((h) => Math.hypot(h.x - d.x, h.y - d.y) <= h.r + d.r) ||
+          g.h.some((h,i) => Math.hypot(h.x+stationOf(i)*P - d.x, h.y - d.y) <= h.r + d.r) ||
           hit(
             d,
             g.p.map(([x, y]) => [x + contourStation() * P, y]),
@@ -108,7 +92,7 @@
             else if (
               G.holes.length &&
               position >= contourStation() &&
-              !v.cuts.includes(position - contourStation())
+              G.holes.some((_,i)=>!v.cuts.includes(position-contourStation()+stationOf(i)))
             )
               v.error = "Před střihem obrysu chybí děrování";
             else v.cuts.push(position);
@@ -132,12 +116,12 @@
         P = l.P,
         B = l.B,
         v = sim(n),
-        s = Math.min(590 / (4 * P), 150 / B),
+        s = Math.min(450 / ((contourStation()+2) * P), 150 / B),
         X = (x) => 160 + x * s,
         Y = (y) => 200 - y * s,
         parts = geom();
       let h = `<rect x="10" y="${Y(B) - 12}" width="630" height="12" fill="#9aafbf"/><rect x="10" y="200" width="630" height="12" fill="#9aafbf"/><rect x="10" y="${Y(B)}" width="${Math.min(630, X(P + v.shift) - 10)}" height="${B * s}" fill="#d5e0e9" stroke="#718596"/>`;
-      for (let j = 0; j < 9; j++) {
+      for (let j = 0; j <= Math.floor(v.shift/P)+Math.ceil(150/(s*P)) && j<actions.length+2; j++) {
         let off = v.shift - j * P;
         if (X(off) < 10 || X(off + P) > 640) continue;
         for (let g of parts) {
@@ -145,12 +129,13 @@
             cut = v.cuts.includes(j);
           h += `<polygon points="${g.p.map(([x, y]) => [X(x + off), Y(y)].join(",")).join(" ")}" fill="${blank ? "white" : "none"}" stroke="#126b68" stroke-dasharray="${blank ? "none" : "5 3"}"/>`;
           if (!blank)
-            for (let a of g.h)
-              h += `<circle cx="${X(a.x + off)}" cy="${Y(a.y)}" r="${a.r * s}" fill="${cut ? "white" : "none"}" stroke="#126b68"/>`;
+            for (const [i,a] of g.h.entries())
+              h += `<circle cx="${X(a.x + off)}" cy="${Y(a.y)}" r="${a.r * s}" fill="${v.cuts.includes(j+stationOf(i)) ? "white" : "none"}" stroke="#126b68"/>`;
         }
       }
       for (let j = 0; j <= contourStation(); j++)
-        h += `<path d="M${X(j * P)} 25V220" stroke="#8194a4" stroke-dasharray="8 4"/><text x="${X((j + 0.5) * P)}" y="18" text-anchor="middle" font-size="12">S${j + 1} ${j === contourStation() ? "Obrys" : j ? "Volná" : "Děrování"}</text>`;
+        h += `<path d="M${X(j * P)} 25V220" stroke="#8194a4" stroke-dasharray="8 4"/><text x="${X((j + 0.5) * P)}" y="18" text-anchor="middle" font-size="12">S${j + 1} ${j === contourStation() ? "Obrys" : G.holes.some((_,i)=>stationOf(i)===j)?"Děrování":"Volná"}</text>`;
+      for(const g of parts)for(const [i,hole] of g.h.entries())h+=`<circle cx="${X(hole.x+stationOf(i)*P)}" cy="${Y(hole.y)}" r="${hole.r*s}" fill="none" stroke="#007970" stroke-dasharray="3 2"/>`
       for (let d of stops) {
         let up = v.up[d.id] || 0;
         h +=
@@ -167,7 +152,7 @@
     function insertStop(e) {
       if (!placing) return;
       let l = layout(),
-        s = Math.min(590 / (4 * l.P), 150 / l.B),
+        s = Math.min(450 / ((contourStation()+2) * l.P), 150 / l.B),
         p = e.currentTarget.createSVGPoint();
       p.x = e.clientX;
       p.y = e.clientY;
@@ -187,7 +172,7 @@
           v.cuts
             .filter((j) => !v.cuts.includes(j + contourStation()))
             .flatMap((j) =>
-              g.h.map((h) => ({ ...h, x: h.x + v.shift - j * l.P })),
+              g.h.flatMap((h,i)=>v.cuts.includes(j+stationOf(i))?[{ ...h, x: h.x + v.shift - j * l.P }]:[]),
             ),
         );
         let h = hs.find((h) => Math.hypot(x - h.x, y - h.y) < h.r + 4);

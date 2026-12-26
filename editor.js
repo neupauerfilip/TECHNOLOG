@@ -83,7 +83,7 @@ function changeNumber(k, value) {
     return;
   }
   if (k === "angle") {
-    angleStep = Math.min(180, Math.max(1, v));
+    angleStep = Math.min(180, Math.max(0.1, v));
     suggestPlans();
     return render();
   }
@@ -118,7 +118,7 @@ function planIssues() {
 function feedback() {
   const errors = planIssues(),
     z = current();
-  return `${errors.length ? "" : stockSummary()}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
+  return `${errors.length ? "" : stockSummary()}<p>${patternSummary(z)}</p>${toolingIssue(z)?'<p class="feedback bad">'+toolingIssue(z)+'</p>':""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
 }
 function nestRender() {
   const z = current(),
@@ -133,7 +133,7 @@ function nestRender() {
  ${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>
  <small>Táhněte díl myší nebo prstem. Souřadnice určují levý dolní roh obálky v mm. Změna geometrie obnoví cyklus a dorazy.</small>
  <p class="row"><label><input type="checkbox" ${opts.snap ? "checked" : ""} onchange="opts.snap=this.checked"> Přichytit obálky do 1 mm</label>
- <button ${z.mode === "reverse" || z.parts.every((t) => t.locked) ? "disabled" : ""} onclick="compact()">Přerovnat odemčené díly</button></p><h3>Automatické varianty</h3>
+ <button ${z.mode === "reverse" || z.parts.every((t) => t.locked) ? "disabled" : ""} onclick="compact()">Přerovnat odemčené díly</button></p><h3>Automatické varianty</h3>${planOptions()}
  <div class="row">${variants.map((v, i) => `<button ${fixed ? "disabled" : ""} onclick="selectPlan(${i})">${["Jedna řada", "Dvě řady", "Druhý průchod 180°"][i]} ${practice() ? "" : "· " + f(score(v)) + " %"}</button>`).join("")}<button ${fixed ? "disabled" : ""} onclick="edit(()=>{chosenPart=0;optimize()})">Nejlepší využití</button></div>
  <p><small>${fixed ? "Pro nahrazení skupiny odemkněte všechny díly. " : ""}Druhý průchod je orientační. Registrace po otočení není ověřená.</small></p></div>
  <aside><div class="bar"><select aria-label="Výstřižek" onchange="chosenPart=+this.value;render()">${z.parts.map((t, i) => `<option value="${i}" ${i === chosenPart ? "selected" : ""}>Díl ${i + 1}${t.locked ? " · zámek" : ""}</option>`).join("")}</select><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${locked ? "Odemknout" : "Zamknout"}</button></div>

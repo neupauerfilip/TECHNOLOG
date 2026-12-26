@@ -28,10 +28,10 @@
           sx += w * ((a[0] + b[0]) / 2 + contourStation() * l.P);
           sy += (w * (a[1] + b[1])) / 2;
         }
-        for (let h of g.h) {
+        for (const [i,h] of g.h.entries()) {
           let w = 2 * Math.PI * h.r;
           L += w;
-          sx += w * h.x;
+          sx += w * (h.x+stationOf(i)*l.P);
           sy += w * h.y;
         }
       }
@@ -44,7 +44,7 @@
       return r;
     };
     function calcTable() {
-      if (planIssues().length) return warnings();
+      if (planIssues().length||toolingIssue()) return warnings();
       if (practice()) return answerTable();
       let rows = calcRows();
       return (

@@ -22,6 +22,25 @@ const server = require("http")
     d.accept();
   });
   await p.goto("http://127.0.0.1:8412/index.html");
+  await p.evaluate(()=>{
+    const check=(v,m)=>{if(!v)throw Error(m)}
+    go(1);selectPlan(0)
+    const p=layout().P,force=calcRows()[2][2]
+    edit(duplicate)
+    check(Math.abs(layout().P-p)<1e-6&&geom().length===1&&Math.abs(force-calcRows()[2][2])<1e-6,'translation step')
+    selectPlan(1)
+    check(toolingIssue()&&!calcTable().includes("Výslednice"),'two punches require approval')
+    opts.limit=2
+    check(!toolingIssue()&&geom().length===2,'two punches allowed')
+    opts.limit=1;selectPlan(0);go(6)
+    changeStations(2);changeStations(2,1,1)
+    check(stops.length===4&&contourStation()===2&&!sim(actions.length).error,'station startup')
+    const before=calcRows()[9][2]
+    changeStations(2,1,0)
+    check(before>calcRows()[9][2],'hole offset in resultant')
+    changeStations(1)
+    go(0)
+  })
   await p.evaluate(() => {
     updateMeasure();
     if (!$("measurement").textContent.includes("vzdálenost"))
