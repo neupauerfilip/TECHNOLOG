@@ -101,6 +101,8 @@ const server = require("http")
       __dirname +
         "/node_modules/occt-import-js/test/testfiles/cube-units/cube-mm.step",
     );
+  await p.getByLabel("Plocha CAD").selectOption("1")
+  await p.getByText("Použít plochu").click()
   await p.waitForFunction(() => G.name === "cube-mm.step" && net() === 1000000);
   console.log(await p.evaluate(() => [G.name, net(), validPlan()]));
   const assert = require("node:assert/strict");
@@ -109,6 +111,7 @@ const server = require("http")
     __dirname +
       "/node_modules/occt-import-js/test/testfiles/cube-10x10mm/Cube 10x10.igs",
   );
+  await p.getByText("Použít plochu").click()
   await p.waitForFunction(
     () => G.name === "Cube 10x10.igs" && Math.abs(net() - 100) < 0.001,
   );
