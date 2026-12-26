@@ -98,18 +98,27 @@ function changeNumber(k, value) {
 function planIssues() {
   const z = current(),
     errors = validPlan();
-  if (
-    (stockMode === "strip" && z.B > opts.stripWidth) ||
-    (stockMode === "sheet" && z.B > c.W)
-  )
-    errors.push("Pás je příliš široký");
-  if (stockMode !== "coil" && z.P > c.L) errors.push("Perioda přesahuje délku");
+  const available = stock(z);
+  if (!available.strips) errors.push("Pás je příliš široký");
+  if (!available.groups) errors.push("Po odečtení odpadu se skupina nevejde");
+  if (!c.material?.trim()) errors.push("Doplňte materiál");
+  if (z.mode === "reverse") {
+    const [a, b] = z.parts,
+      q = partAt(a.a, 0, 0);
+    if (
+      !b ||
+      Math.abs(a.x + b.x + q.w - z.P) > 1e-5 ||
+      Math.abs(a.y + b.y + q.height - z.B) > 1e-5 ||
+      Math.abs(Math.cos(((a.a - b.a) * Math.PI) / 180) + 1) > 1e-8
+    )
+      errors.push("Druhý díl neodpovídá otočení pásu o 180°");
+  }
   return errors;
 }
 function feedback() {
   const errors = planIssues(),
     z = current();
-  return `<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length ? "—" : f(score(z)) + " %"}</b></div>`;
+  return `${errors.length ? "" : stockSummary()}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
 }
 function nestRender() {
   const z = current(),
@@ -123,8 +132,9 @@ function nestRender() {
  <div class="editor"><div><div class="bar"><b>${esc(G.name || "Ukázkový díl")} · ${z.parts.length} ks ve skupině</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Detail skupiny" : "Náhled pásu"}</button></div>
  ${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>
  <small>Táhněte díl myší nebo prstem. Souřadnice určují levý dolní roh obálky v mm. Změna geometrie obnoví cyklus a dorazy.</small>
- <h3>Automatické varianty</h3>
- <div class="row">${variants.map((v, i) => `<button ${fixed ? "disabled" : ""} onclick="selectPlan(${i})">${["Jedna řada", "Dvě řady", "Druhý průchod 180°"][i]} · ${f(score(v))} %</button>`).join("")}<button ${fixed ? "disabled" : ""} onclick="edit(()=>{chosenPart=0;optimize()})">Nejlepší využití</button></div>
+ <p class="row"><label><input type="checkbox" ${opts.snap ? "checked" : ""} onchange="opts.snap=this.checked"> Přichytit obálky do 1 mm</label>
+ <button ${z.mode === "reverse" || z.parts.every((t) => t.locked) ? "disabled" : ""} onclick="compact()">Přerovnat odemčené díly</button></p><h3>Automatické varianty</h3>
+ <div class="row">${variants.map((v, i) => `<button ${fixed ? "disabled" : ""} onclick="selectPlan(${i})">${["Jedna řada", "Dvě řady", "Druhý průchod 180°"][i]} ${practice() ? "" : "· " + f(score(v)) + " %"}</button>`).join("")}<button ${fixed ? "disabled" : ""} onclick="edit(()=>{chosenPart=0;optimize()})">Nejlepší využití</button></div>
  <p><small>${fixed ? "Pro nahrazení skupiny odemkněte všechny díly. " : ""}Druhý průchod je orientační. Registrace po otočení není ověřená.</small></p></div>
  <aside><div class="bar"><select aria-label="Výstřižek" onchange="chosenPart=+this.value;render()">${z.parts.map((t, i) => `<option value="${i}" ${i === chosenPart ? "selected" : ""}>Díl ${i + 1}${t.locked ? " · zámek" : ""}</option>`).join("")}</select><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${locked ? "Odemknout" : "Zamknout"}</button></div>
  <div class="fields">${num("x", "X [mm]", p.x, locked)}${num("y", "Y [mm]", p.y, locked)}${num("a", "Úhel [°]", p.a, locked)}<button ${locked} onclick="changeNumber('a',String(${p.a}+90))">↻ 90°</button>
@@ -156,6 +166,7 @@ function nestRender() {
       snap = (d) => Math.round(d / moveStep) * moveStep;
     t.x = orig.x + snap(pt.x - drag.start.x);
     t.y = orig.y + snap(drag.start.y - pt.y);
+    if (opts.snap) guides(z, t);
     drag.changed = t.x !== orig.x || t.y !== orig.y;
     const tmp = document.createElement("div");
     tmp.innerHTML = nestSVG(fullNest);
@@ -173,4 +184,88 @@ function nestRender() {
     drag = null;
     render();
   };
+}
+
+// Candidate locations are based on bounding boxes. The final check uses contours.
+function box(t) {
+  const q = partAt(t.a, 0, 0);
+  return { ...t, w: q.w, h: q.height };
+}
+function guides(z, t) {
+  const boxes = z.parts.filter((p) => p !== t).map(box),
+    q = box(t);
+  const xs = [c.m / 2, z.P - c.m / 2 - q.w];
+  const ys = [
+    c.b + (c.cutter === 2 ? c.trim : 0),
+    z.B - c.b - (c.cutter ? c.trim : 0) - q.h,
+  ];
+  for (const b of boxes) {
+    xs.push(b.x + b.w + c.m, b.x - c.m - q.w, b.x, b.x + b.w - q.w);
+    ys.push(b.y + b.h + c.m, b.y - c.m - q.h, b.y, b.y + b.h - q.h);
+  }
+  for (const [key, values] of [
+    ["x", xs],
+    ["y", ys],
+  ]) {
+    const best = values.reduce((a, b) =>
+      Math.abs(a - t[key]) < Math.abs(b - t[key]) ? a : b,
+    );
+    if (Math.abs(best - t[key]) <= 1) t[key] = best;
+  }
+}
+function compact() {
+  const z = current();
+  if (z.mode === "reverse") return;
+  const wasValid = !planIssues().length;
+  let best = wasValid ? z : null;
+  for (const vertical of [false, true]) {
+    const trial = structuredClone(z);
+    const fixed = trial.parts.filter((t) => t.locked).map(box);
+    const gapSize = Math.max(c.m, 0.0001);
+    for (const p of trial.parts.filter((p) => !p.locked)) {
+      const q = box(p);
+      const xs = [gapSize / 2, ...fixed.map((t) => t.x + t.w + gapSize)];
+      const ys = [
+        c.b + (c.cutter === 2 ? c.trim : 0),
+        ...fixed.map((t) => t.y + t.h + gapSize),
+      ];
+      xs.sort((a, b) => a - b);
+      ys.sort((a, b) => a - b);
+      search: for (const a of vertical ? xs : ys)
+        for (const b of vertical ? ys : xs) {
+          const x = vertical ? a : b,
+            y = vertical ? b : a;
+          if (
+            fixed.some(
+              (t) =>
+                x < t.x + t.w + gapSize - 1e-8 &&
+                x + q.w + gapSize > t.x + 1e-8 &&
+                y < t.y + t.h + gapSize - 1e-8 &&
+                y + q.h + gapSize > t.y + 1e-8,
+            )
+          )
+            continue;
+          p.x = x;
+          p.y = y;
+          fixed.push({ ...q, x, y });
+          break search;
+        }
+    }
+    fitGroup(trial);
+    if (!c.m) trial.P += gapSize;
+    if (validPlan(trial).length || !stock(trial).pieces) continue;
+    if (
+      !best ||
+      score(trial) > score(best) ||
+      (score(trial) === score(best) && trial.B * trial.P < best.B * best.P)
+    )
+      best = trial;
+  }
+  if (!best || best === z)
+    return alert(
+      "Při zachování úhlů a zámků se nepodařilo najít lepší řádkové ani sloupcové uspořádání.",
+    );
+  edit(() => {
+    manual = best;
+  });
 }

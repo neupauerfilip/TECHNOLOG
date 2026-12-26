@@ -57,6 +57,25 @@ function validateShape(outer, holes) {
   }
   return { outer, holes };
 }
+function arcEdges(out, x, y, r, start, sweep) {
+  if (!(
+    r > 0 &&
+    Number.isFinite(sweep) &&
+    Math.abs(sweep) <= 2 * Math.PI + 1e-9 &&
+    Math.abs(sweep) > 0
+  ))
+    invalid();
+  const n = Math.ceil(
+    Math.abs(sweep) /
+      Math.min(Math.PI / 64, 2 * Math.acos(Math.max(-1, 1 - 0.02 / r))),
+  );
+  if (n + out.length > 1000) invalid("Příliš mnoho hran po převodu oblouků.");
+  const point = (i) => [
+    x + r * Math.cos(start + (sweep * i) / n),
+    y + r * Math.sin(start + (sweep * i) / n),
+  ];
+  for (let i = 0; i < n; i++) out.push([point(i), point(i + 1)]);
+}
 function readDXF(source) {
   const lines = source
     .trim()
@@ -80,17 +99,14 @@ function readDXF(source) {
     if (!active) continue;
     if (k === 0) {
       if (v === "ENDSEC" || v === "EOF") break;
-      entity = { type: v, p: [] };
+      entity = { type: v, p: [], bulges: [] };
       list.push(entity);
     } else if (entity) {
       if (k === 10) entity.p.push([+v * scale, NaN]);
       if (k === 20) entity.p.at(-1)[1] = +v * scale;
-      if (
-        (k === 42 && +v) ||
-        (k === 230 && +v !== 1) ||
-        ((k === 210 || k === 220) && +v)
-      )
-        invalid("Exportujte rovinný DXF bez oblouků v polyčáře.");
+      if ((k === 230 && +v !== 1) || ((k === 210 || k === 220) && +v))
+        invalid("Exportujte rovinný DXF v rovině XY.");
+      if (k === 42) entity.bulges[entity.p.length - 1] = +v;
       entity[k] = +v;
     }
   }
@@ -101,14 +117,39 @@ function readDXF(source) {
     else if (e.type === "LWPOLYLINE") {
       if (gap(e.p[0], e.p.at(-1)) < 1e-6) e.p.pop();
       else if (!(e[70] & 1)) invalid();
-      segments.push(...edges(e.p));
+      edges(e.p).forEach(([a, b], i) => {
+        const t = e.bulges[i];
+        if (!t) {
+          segments.push([a, b]);
+          return;
+        }
+        const factor = (1 - t * t) / (4 * t);
+        const x = (a[0] + b[0]) / 2 - (b[1] - a[1]) * factor,
+          y = (a[1] + b[1]) / 2 + (b[0] - a[0]) * factor;
+        arcEdges(
+          segments,
+          x,
+          y,
+          gap(a, [x, y]),
+          Math.atan2(a[1] - y, a[0] - x),
+          4 * Math.atan(t),
+        );
+      });
+    } else if (e.type === "ARC") {
+      arcEdges(
+        segments,
+        ...e.p[0],
+        e[40] * scale,
+        (e[50] * Math.PI) / 180,
+        (((e[51] - e[50] + 360) % 360) * Math.PI) / 180,
+      );
     } else if (e.type === "CIRCLE")
       circles.push({ x: e.p[0][0], y: e.p[0][1], r: e[40] * scale });
     else
       invalid(
         "Nepodporovaná entita DXF: " +
           e.type +
-          ". Exportujte pouze LINE, LWPOLYLINE a CIRCLE.",
+          ". Exportujte pouze LINE, ARC, LWPOLYLINE a CIRCLE.",
       );
   }
   if (segments.length > 1000) invalid("Příliš mnoho hran.");
@@ -232,13 +273,15 @@ async function importPart(file) {
           shape.holes.length +
           "\n" +
           (ext === "dxf"
-            ? "Bez jednotek předpokládám mm. Kružnice na obvodu je aproximovaná."
+            ? "Bez jednotek předpokládám mm. Oblouky a kružnice na obvodu jsou aproximované."
             : "Aproximace největší rovinné plochy bez rozvinutí ohybů. Zkontrolujte otvory, orientaci a tloušťku.") +
           "\nNahradit díl, nástřih a pracovní cyklus?",
       )
     )
       return;
     G = { ...shape, name: file.name };
+    opts.answers = {};
+    opts.tolerances = {};
     chosenPart = 0;
     clearHistory();
     optimize();

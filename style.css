@@ -179,3 +179,25 @@
     }
   }
 }
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 0;
+}
+@media print {
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  #report svg {
+    max-height: 105mm;
+  }
+  #report td,
+  #report th {
+    padding: 6px;
+  }
+}

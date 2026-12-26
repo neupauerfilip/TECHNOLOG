@@ -22,6 +22,11 @@ const server = require("http")
     d.accept();
   });
   await p.goto("http://127.0.0.1:8412/index.html");
+  await p.evaluate(() => {
+    updateMeasure();
+    if (!$("measurement").textContent.includes("vzdálenost"))
+      throw Error("Measurement");
+  });
   await p.evaluate(() => go(1));
   await p.screenshot({ path: "/tmp/editor.png", fullPage: true });
   await p.evaluate(() => go(0));
@@ -93,6 +98,96 @@ const server = require("http")
       $("content").clientWidth,
     ]),
   );
+  await p.setViewportSize({ width: 1280, height: 960 });
+  await p.evaluate(() => {
+    const verify = (ok, msg) => {
+      if (!ok) throw Error(msg);
+    };
+    const arc = readDXF(
+      "0\nSECTION\n2\nENTITIES\n0\nARC\n10\n0\n20\n0\n40\n10\n50\n0\n51\n180\n0\nLINE\n10\n10\n20\n0\n11\n-10\n21\n0\n0\nENDSEC",
+    );
+    verify(Math.abs(area(arc.outer) - 50 * Math.PI) < 0.1, "arc area");
+    manual.parts[0].locked = true;
+    const saved = JSON.stringify(manual.parts[0]);
+    manual.parts[1].x = 0;
+    compact();
+    verify(
+      saved === JSON.stringify(manual.parts[0]) && !validPlan().length,
+      "lock",
+    );
+    const z = manual;
+    stockMode = "strip";
+    opts.stripWidth = 2 * z.B;
+    c.L = z.P * 3;
+    opts.startWaste = 1;
+    opts.endWaste = 1;
+    verify(
+      stock(z).pieces === 4 &&
+        Math.abs(score(z) - (400 * net()) / (c.L * opts.stripWidth)) < 1e-6,
+      "strip width and waste",
+    );
+    stockMode = "sheet";
+    c.W = z.B * 2;
+    verify(stock(z).pieces === 8, "sheet");
+    opts.turn = true;
+    verify(stock(z).width === c.L, "orientation");
+    opts.turn = false;
+    resetCycle();
+    actions.push(["feed", 1], ["cut", 1]);
+    removeStop();
+    verify(
+      actions.at(-1)[0] === "cut" && actions.at(-2)[0] === "feed",
+      "stop removal",
+    );
+    resetCycle();
+    verify(
+      !sim(actions.length).error,
+      "standard sequence " + sim(actions.length).error,
+    );
+    actions.splice(1, 1);
+    verify(!!sim(actions.length).error, "missing punch");
+    resetCycle();
+    c.emptyStations = 1;
+    verify(
+      contourStation() === 2 && picture(0).includes("Volná"),
+      "empty station",
+    );
+    c.emptyStations = 0;
+    go(4);
+    verify($("content").innerText.includes("Výslednice"), "force plot");
+    opts.formula = "check";
+    render();
+    $("answer0").value = String(net());
+    $("unit0").value = "mm²";
+    submitAnswer(0);
+    verify(
+      answerStatus(0, calcRows()[0]) === "Správně" &&
+        !report().includes("Výslednice"),
+      "practice",
+    );
+    opts.formula = "auto";
+    G.holes = [];
+    verify(
+      contourStation() === 0 && !picture(0).includes("Děrování"),
+      "no holes",
+    );
+    c.material = "";
+    verify(
+      planIssues().length && !calcTable().includes("Výslednice"),
+      "missing material",
+    );
+    c.material = "test";
+    go(5);
+    verify(report().includes("Výslednice"), "report");
+  });
+  await p.evaluate(() => {
+    $("report").innerHTML = report();
+  });
+  const pdf = await p.pdf({
+    path: "/tmp/technolog.pdf",
+    preferCSSPageSize: true,
+  });
+  assert(pdf.length > 10000);
   console.log("PASS");
   await b.close();
   server.close();
