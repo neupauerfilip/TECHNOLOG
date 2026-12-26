@@ -1,4 +1,34 @@
-# Závazné zadání a akceptační kritéria
+# TECHNOLOG • závazné požadavky
+
+Prioritou je stříhání. Čísla odpovídají specifikaci uživatele. Poslední dodaný úplný bod je 25. Stav a důkazy sleduje [STATUS.md](STATUS.md). Každý bod vyžaduje funkční test na skutečném pracovním postupu.
+
+01. Jeden vstup index.html v neupauerfilip/TECHNOLOG. Před změnou analyzovat zdroje, zachovat funkční části, odstranit duplicitní implementace a demonstrace, oddělit moduly, průběžně commitovat a testovat. Evidovat otevřené požadavky. Žádné smyšlené výsledky ani nepodložené normy.
+02. Výuka na SPŠ a podpora učitelů, technologů a konstruktérů. Výsledkem jsou technologické podklady, schémata, výpočty a konstrukční parametry. Nástroj konstruuje student v externím CAD.
+03. Windows, prohlížeč, Android a tablet, možnost desktopového obalu. Čeština, metrické jednotky, offline, lokální soubory, bez placeného API a dalších licencí pro běžnou práci. Deterministické výpočty a geometrická optimalizace bez závislosti na AI.
+04. Sdílené CAD, materiály, normy, výpočty, projekty, dokumentace, oprávnění a výuka. Přenos geometrie a výsledků mezi moduly. Po stříhání se počítá s tažením, ohýbáním, obráběním, návrhem polotovarů, protlačováním, kováním, tepelným zpracováním, postupy a volbou nástrojů a řezných podmínek.
+05. Světlé šedomodré CAD prostředí, horní nástroje, ikony, kontextové nabídky, vlastnosti výběru a velká plocha. Myš a dotyk. Projekt a výstřižek, materiál a polotovar, nástřih, operace, cyklus s dorazy, výpočty, konstrukční parametry, výstupy a knihovna. Jediný společný model operací a animace. Bez trvalého okna postupu a bez chatu.
+06. Přenosný dokumentovaný .tech, přednostně ZIP s JSON a přílohami. Identifikace studenta, třídy, školy, úlohy, výkresu, data, revize a poznámky. Původní CAD, geometrie, rozměry, tolerance, materiál, tloušťka, polotovar, všechny automatické i ruční varianty, vazby, stanice a přiřazení střižníků, dorazy, ostřihovače, akce, výpočty, vstupy, zdroje, oprávnění, studentské odpovědi a export. Nový, otevřít, uložit, uložit jako, tisk (Ctrl+N/O/S/Shift+S/P), automatické ukládání, obnova, poslední projekty a migrace.
+07. Priorita DXF a STEP/STP bez SolidWorks. Dále IGES, SLDPRT, DWG, FCStd a technické SVG. Prověřit sestavy, výkresy, verze a lokální API SolidWorks. Výběr rovinné plochy, vnější i vnitřní obrysy, otvory, drážky, oblouky, rádiusy, elipsy, spline. Plochy hrubé i čisté, délky hran i součet, rozměry a dostupná metadata tloušťky, materiálu a tolerancí. Kontrola jednotek, měřítka, uzavření, duplicit, křížení a vnoření. Zoom, posun, rotace pohledu, výběr hran a měření.
+08. Bez skicáře. Tvar mění pouze nový import. Přípustné jsou kontrola, měření, tolerance, výběr obrysů, pohyb a vazby celých dílů.
+09. Povinný materiál a tloušťka. Vlastní záznamy a databáze s dohledatelnými zdroji pro ČSN, ověřené EN, Rm, Re, pevnost ve střihu, E, hustotu, tažnost, kontrakci, stav, interval tlouštěk, vůli, můstky a okraje. Po změně přepočítat a varovat. Odhady oddělit od norem.
+10. Tabule v obou orientacích s ořezem, prořezem, válcováním, rozměry a počty pásů, kusů, využitím a zbytky. Konečný pás s volitelnou šířkou, rozběhem a koncovými odpady. Periodický svitek a počet kusů ze známé délky nebo hmotnosti.
+11. Automaticky porovnat jednu řadu, dvě řady včetně posunu a různých natočení, na přání více řad a dva průchody stejným nástrojem. U posledního skutečně otočit celý pás v rovině o 180°, ověřit fázi, registraci, vynechané kroky, otvory, výstřihy, nosný pás, kolize, můstky, začátek, konec a počet kusů. Odůvodnit zamítnutí.
+12. Optimalizace podle skutečných obrysů a jejich vzdáleností, posunů, úhlů, šířky, kroku, periody, ztrát, počtů a složitosti. Obálka pouze pro předvýběr. Hledání od hrubého k jemnému v kroku 0,1°, 1°, 5°, 10°, 15°, 30°, 45°, 90° nebo vlastním. Průběh a zastavení náročných úloh, bez tvrzení o neprokázaném globálním optimu.
+13. U každé varianty náhled, šířka, krok, perioda, řady, úhly, můstky, kusy, využití, kusy na zdvih, průchody, omezení a složitost. Volitelné kritérium doporučení. Zachovat originál vedle ruční změny.
+14. Samostatný ruční plán i úprava automatického. Výběr jednoho či více dílů, přetažení, dotyk, rotační úchyt, X/Y/úhel, přidání, kopie, odebrání, zámky, historie, zoom a posun. Šířka, krok, můstky, okraje, krok pohybu i úhlu, řady, skupina, perioda. Vypínatelné přichycení k mřížce, osám, hranám, bodům, okrajům a minimální mezeře. Živé vzdálenosti, kolize, rozměry, počty, využití a grafické zvýraznění.
+15. Libovolná opakovaná skupina s živým přenosem změn, sousedními kolizemi, ruční i automatickou šířkou a periodou. Detail i celý pás. Perioda skupiny a technologický krok jsou různé veličiny.
+16. Trvalé vazby hran a bodů včetně rovnoběžnosti, kolmosti, úhlu, vzdálenosti, zarovnání, souososti, přípustné tečnosti, můstku, okraje a pevné polohy. Editace, potlačení, odstranění a diagnostika rozporů a redundance. Optimalizovat i část bez porušení vazeb, zámků a koncepce.
+17. Ruční můstky a okraje, doporučení až z dodaných tabulek. Ověřit skutečnou minimální vzdálenost. Nulový můstek nepovoluje společnou hranu. Ta vyžaduje kompatibilní geometrii, operaci a funkční pás.
+18. Čistá plocha S. Konečný pás η = 100 nS/(BL), tabule vztažená na celou tabuli, svitek na periodu. Oddělit užitečný materiál, otvory, mezery, okraje, oba konce, zbytek tabule a ostřih. Nezapočítávat překryvy.
+19. Výchozí jeden hotový kus na ustálený zdvih, vyšší počet pouze volbou uživatele. Rozlišit počet dílů skupiny a současné obvodové střižníky. Upozornit na potřebu více střižníků.
+20. Priorita postupového nástroje. Připravit rozšíření na jednoduchý, sloučený a sdružený dle školní terminologie.
+21. Děrování a ostatní vnitřní operace před oddělením obrysu. Volba obrysů, přiřazení střižníků, přidání, odebrání, přesuny a prázdné stanice. Z nástřihu zobrazit stanice, rozteče, souřadnice, krok, směr, postupné otvory, oddělené díly a odpad.
+22. Ostřihovač vypnutý, jednostranný nebo oboustranný. Návrh polohy a rozměrů, vlastní geometrie a později normalizované varianty. Reálný zářez, pevný doraz, odpad, síly a jejich působiště, těžiště a využití v cyklu.
+23. Počet a rozmístění dorazů odvodit z geometrie, rozběhu a operací. Uvolnění, posuv, další ustavení, využití otvoru či zářezu a přechod do pravidelného cyklu.
+24. Model bočního příčného posuvu s vedením, spodního pružinového čepu s vedením, zkosením a zatlačením pásem i pevného dorazu k zářezu. Bez otočných a výklopných modelů.
+25. Jediný editor dorazů v cyklu s grafickým katalogem na vyžádání. Přidat, přesunout, upravit, odebrat, potlačit, navrhnout a přichytit. Označení, typ, poloha, natočení, šířka či průměr, délka, zdvih, kontakt, ovládání, počáteční stav, časování a vazba na operaci.
+
+## Zachovaná kritéria předchozího zadání
 Všechny body vyžadují ověření; seznam neznamená implementaci.
 - CAD: DXF a STEP, nativní SLDPRT pokud dostupný legální převodník; měření, tolerance, validace, žádný sketcher.
 - Materiál povinný, tloušťka, Rm/Re, zdroje, tabule/pás/svitek, orientace tabule, počáteční a koncový odpad.
