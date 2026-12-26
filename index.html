@@ -1,76 +1,1658 @@
-<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TECHNOLOG – výukový simulátor</title><style>*{box-sizing:border-box}body{margin:0;background:#e8edf2;color:#25394b;font:14px system-ui}header{background:#20384e;color:white;padding:16px 26px;display:flex;align-items:center;gap:24px}h1{font-size:21px;letter-spacing:2px;margin:0}header span{color:#b9cddd;font-size:12px}main{max-width:1500px;margin:auto;padding:16px 22px}nav,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}nav{padding:0 0 14px;border-bottom:1px solid #c1ced9;margin-bottom:16px}button,select,input{font:inherit;padding:9px 13px;border:1px solid #bac9d5;border-radius:5px;background:white;color:inherit}button{cursor:pointer}button:hover{border-color:#3576a7;background:#f0f7fc}button.primary{background:#28618e;color:white;border-color:#28618e}section{background:white;border:1px solid #c8d4de;border-radius:8px;padding:20px;margin-bottom:12px;min-width:0}h2{font-size:21px;margin:0 0 16px}p{line-height:1.55}label{display:inline-flex;gap:6px;align-items:center}input[type=number]{width:90px}svg{width:100%;display:block;background:#f9fbfd;border:1px solid #d6e0e8;border-radius:4px}small{color:#536b7d}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #dce5ed}th{background:#eef3f7}.workspace{display:grid;grid-template-columns:190px minmax(0,1fr) 220px;gap:12px}.rail{background:#f7f9fb;border:1px solid #c8d4de;border-radius:8px;padding:12px;align-self:start}.rail h3{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#62788a;margin:5px 0 14px}.rail button{display:block;width:100%;text-align:left;margin:6px 0;font-size:12px}.rail p{font-size:12px}.moving{transition:transform .65s ease}.controls{margin-top:14px}.status{display:flex;justify-content:space-between;margin-top:12px;font-size:11px;color:#62788a}@media(max-width:850px){.workspace{grid-template-columns:1fr}.rail{display:flex;flex-wrap:wrap;gap:5px}.rail h3{width:100%;margin:2px}.rail button{width:auto}.rail p{margin:4px}main{padding:10px}section{padding:12px}}@media print{nav,button,.controls,.rail{display:none}.workspace{display:block}}</style><header><h1>TECHNOLOG</h1><span>STROJÍRENSKÁ TECHNOLOGIE / STŘÍHÁNÍ</span></header><main><nav id="nav"></nav><div class="workspace"><aside class="rail" id="tree"></aside><section id="content"></section><aside class="rail" id="properties"></aside></div><small>TECHNOLOG / 0.25 · vývojový prototyp · neověřený výrobní návrh</small></main><script>
-const $=id=>document.getElementById(id), names=['Projekt','Nástřih','Animace','Dorazy','Výpočty','Výstupy'];let tab=2,phase=0,timer=null, speed=1200;let c={t:3,rm:500,k:1.4,m:3,b:3,trim:3,cutter:0,L:2000,W:1000,mode:'single',a:0,material:'11 525',stops:[]};let G={outer:[[0,0],[90,0],[90,25],[60,25],[60,60],[15,60],[0,45]],holes:[{x:18,y:18,r:6},{x:44,y:44,r:5}]};const edges=p=>p.map((v,i)=>[v,p[(i+1)%p.length]]),len=p=>edges(p).reduce((s,[a,b])=>s+Math.hypot(a[0]-b[0],a[1]-b[1]),0),area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const net=()=>area(G.outer)-G.holes.reduce((s,h)=>s+Math.PI*h.r*h.r,0);function rotate(p,a){let r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.sin(r),p[0]*Math.sin(r)+p[1]*Math.cos(r)]}function layout(a=c.a,mode=c.mode){let p=G.outer.map(v=>rotate(v,a)),xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y,n=mode==='double'?2:1,rows=mode==='single'?1:2,B=rows*h+(rows-1)*c.m+2*c.b+c.cutter*c.trim,P=w+c.m;return {a,p:p.map(v=>[v[0]-x,v[1]-y]),holes:G.holes.map(v=>{let q=rotate([v.x,v.y],a);return {x:q[0]-x,y:q[1]-y,r:v.r}}),w,h,B,P,n,rows,mode,count:Math.floor(c.L/P)*rows,eta:100*net()*Math.floor(c.L/P)*rows*Math.floor(c.W/B)/(c.L*c.W)}}function best(){let a=[];for(let mode of ['single','double']){let v=[];for(let angle=0;angle<180;angle+=5)v.push(layout(angle,mode));a.push(v.sort((a,b)=>b.eta-a.eta)[0])}return a}const f=x=>Number(x.toFixed(2)).toLocaleString('cs-CZ');function propose(){let l=layout(),h=l.holes[0];c.stops=[{type:'Čelo pásu',x:l.P+4,y:c.b+5,d:8}];if(c.cutter)c.stops.push({type:'Ostřižená hrana',x:l.P+c.trim/2,y:l.B-c.trim/2,d:c.trim});else if(h){let d=Math.min(8,h.r*2-1);c.stops.push({type:'Stěna otvoru',x:l.P+h.x+c.m/2-h.r+d/2,y:c.b+h.y,d})}}propose();const stages=['Ustavení čistého pásu','Děrování všech otvorů','Uvolnění dorazu','Posuv o jeden krok','Ustavení na další doraz','Vystřižení obrysu','Oddělení výrobku'];function drawing(l,sim=false){let s=Math.min(330/(l.P*(sim?2:1)),150/l.B),ox=45,oy=205,base=c.b+(c.cutter===2?c.trim:0),shift=sim&&phase>=3?l.P:0;let h=`<rect x="${ox}" y="${oy-l.B*s}" width="${l.P*(sim?2:1)*s}" height="${l.B*s}" fill="#e2e8ee" stroke="#8194a4"/>`;function part(x,y,rev=false){let map=(v)=>[ox+(x+(rev?l.w-v[0]:v[0]))*s,oy-(y+(rev?l.h-v[1]:v[1]))*s];let cut=sim&&phase>=5,holes=!sim||phase>=1;return `<polygon points="${l.p.map(map).map(v=>v.join(',')).join(' ')}" fill="${cut?'white':sim?'none':'#c5dced'}" stroke="${cut?'#b66b24':'#35536b'}" stroke-dasharray="${sim&&!cut?'5 4':'none'}"/>`+l.holes.map(v=>{let p=map([v.x,v.y]);return `<circle cx="${p[0]}" cy="${p[1]}" r="${v.r*s}" fill="${holes?'white':'none'}" stroke="${sim&&phase===1?'#b66b24':'#35536b'}" stroke-dasharray="${holes?'none':'3 3'}"/>`}).join('')};h+=`<g class="moving" transform="translate(${shift*s} 0)">`;for(let i=0;i<(sim?l.n:l.rows);i++)h+=part(c.m/2,base+i*(l.h+c.m),l.mode==='reverse'&&i===1);if(c.cutter&&(!sim||phase>=1))h+=`<rect x="${ox}" y="${oy-l.B*s}" width="${l.P*s}" height="${c.trim*s}" fill="${sim?'white':'#e5b16f'}" stroke="#a56b31"/>`;if(c.cutter===2&&(!sim||phase>=1))h+=`<rect x="${ox}" y="${oy-c.trim*s}" width="${l.P*s}" height="${c.trim*s}" fill="${sim?'white':'#e5b16f'}"/>`;h+='</g>';if(sim)c.stops.forEach((d,i)=>{let active=(phase===0&&i===0)||(phase===4&&i===1);h+=`<circle cx="${ox+d.x*s}" cy="${oy-d.y*s}" r="${Math.max(3,d.d*s/2)}" fill="${active?'#52976c':'#aab8c5'}" opacity="${active?1:.5}"/><text x="${ox+d.x*s}" y="${oy-d.y*s-9}" font-size="11">D${i+1}</text>`});h+=`<path d="M${ox} 225H${ox+l.P*s}M${ox} 220V230M${ox+l.P*s} 220V230" stroke="#52697c"/><text x="${ox+l.P*s/2}" y="244" text-anchor="middle" font-size="12">k = ${f(l.P)} mm</text><text x="10" y="30" font-size="12">B = ${f(l.B)} mm</text>`;return `<svg viewBox="0 0 420 255">${h}</svg>`}function side(){let down=phase===1||phase===5,stop=phase===0||phase===4;return `<svg viewBox="0 0 420 105"><rect x="25" y="70" width="370" height="20" fill="#9aabb9"/><rect x="25" y="61" width="370" height="7" fill="#c4d9ea"/><g class="moving" transform="translate(0 ${down?26:0})"><rect x="110" y="8" width="200" height="13" fill="#7890a3"/><rect x="145" y="21" width="14" height="32" fill="#b66b24"/><rect x="260" y="21" width="24" height="32" fill="#b66b24"/></g><rect x="345" y="${stop?52:72}" width="10" height="18" fill="#52976c"/><text x="26" y="14" font-size="11">Boční řez – princip</text></svg>`}function set(k,v){c[k]=v;propose();resetCycle();render()}function go(i){clearInterval(timer);timer=null;tab=i;render()}function advance(d){phase=Math.max(0,Math.min(6,phase+d));render()}function play(){if(timer){clearInterval(timer);timer=null;render();return}if(phase===6)phase=0;timer=setInterval(()=>{if(phase===6){clearInterval(timer);timer=null;render()}else advance(1)},speed);render()}function field(k,label){return `<label>${label}<input type="number" min="0.01" step="any" value="${c[k]}" onchange="if(+this.value>0)set('${k}',+this.value)"></label>`}function render(){let l=layout();$('nav').innerHTML=names.map((n,i)=>`<button class="${tab===i?'primary':''}" onclick="go(${i})">${i+1}. ${n}</button>`).join('');let h='';if(tab===0)h=`<h2>Projekt</h2><div class="row">${field('t','Tloušťka')}${field('rm','Rm [MPa]')}${field('L','Délka tabule')}${field('W','Šířka tabule')}</div><p>Ukázkový díl · ${f(net())} mm²</p><button onclick="save()">Uložit projekt</button> <input type="file" accept=".tech,.json" onchange="load(this.files[0])">`;if(tab===1)h=`<h2>Nástřih – zvol strategii</h2><div class="row">${field('m','Můstek')}${field('b','Boční odpad')}</div><table><tr><th>Strategie</th><th>Kusů / zdvih</th><th>Využití tabule</th><th></th></tr>${best().map(v=>`<tr><td>${{single:'Jedna řada',double:'Dvě řady',reverse:'Otočení pásu'}[v.mode]}</td><td>${v.n}</td><td>${f(v.eta)} %</td><td><button onclick="choose('${v.mode}',${v.a})">Zvolit</button></td></tr>`).join('')}</table>${drawing(l)}<label>Natočení <input type="range" min="0" max="179" value="${c.a}" oninput="set('a',+this.value)"></label><p>${c.a}° · ${f(l.eta)} %</p><small>Hledání po 5° v obdélníkových obálkách. Otočení pásu je pouze kandidát; registrace druhého průchodu není ověřena.</small>`;if(tab===2)h=`<h2>${phase+1}/7 · ${stages[phase]}</h2>${drawing(l,true)}${side()}<div class="row controls"><button onclick="advance(-1)">◀ Zpět</button><button class="primary" onclick="play()">${timer?'Ⅱ Pauza':'▶ Přehrát'}</button><button onclick="advance(1)">Další ▶</button><button onclick="phase=0;render()">↺ Začátek</button><select onchange="speed=+this.value;if(timer){clearInterval(timer);timer=null;play()}"><option value="1200" ${speed===1200?'selected':''}>Normálně</option><option value="2400" ${speed===2400?'selected':''}>Pomalu</option></select></div><p>${['Pás se opře o počáteční doraz.','Všechny otvory vznikají současně.','Doraz ustoupí před posuvem.','Skupina se přesune do druhé stanice.','Doraz ustaví pás podle dostupné hrany.','Vnější obrys se oddělí od pásu.','Hotový díl je oddělen.'][phase]}</p>`;if(tab===3)h=`<h2>Ostřihovače a dorazy</h2><select onchange="set('cutter',+this.value)">${['Bez ostřihovače','Jednostranný','Oboustranný'].map((v,i)=>`<option value="${i}" ${c.cutter===i?'selected':''}>${v}</option>`).join('')}</select> ${field('trim','Šířka ostřihu')}<button onclick="propose();render()">Navrhnout dorazy</button>${c.stops.map((d,i)=>`<p>D${i+1} <select onchange="c.stops[${i}].type=this.value;render()">${['Čelo pásu','Stěna otvoru','Ostřižená hrana','Boční doraz'].map(v=>`<option ${d.type===v?'selected':''}>${v}</option>`).join('')}</select> ${['x','y','d'].map(k=>`<label>${k}<input type="number" step=".1" value="${d[k]}" onchange="c.stops[${i}].${k}=+this.value;render()"></label>`).join('')} <button onclick="c.stops.splice(${i},1);render()">Odebrat</button></p>`).join('')}<button onclick="c.stops.push({type:'Boční doraz',x:10,y:10,d:8});render()">+ Doraz</button><small> Kandidátní polohy bez úplné kolizní kontroly.</small>`;if(tab===4){let holes=G.holes.reduce((s,v)=>s+2*Math.PI*v.r,0)*l.n,outer=len(G.outer)*l.n,cut=c.cutter*(l.P+2*c.trim),factor=c.k*c.t*.8*c.rm/1000;h=`<h2>Střižné síly</h2><table><tr><th>Prvek</th><th>Délka [mm]</th><th>Síla [kN]</th></tr>${[['Otvory',holes],['Obrysy',outer],['Ostřihovače',cut],['Celkem',holes+outer+cut]].map(([n,v])=>`<tr><td>${n}</td><td>${f(v)}</td><td>${f(v*factor)}</td></tr>`).join('')}</table><p>F = k · l · t · 0,8 Rm</p><small>Ostřihovač: model tří aktivních hran, nikoli ověřená historie řezu.</small><p><button onclick="print()">Tisk / PDF</button></p>`}$('content').innerHTML=h;$('tree').innerHTML='<h3>Technologický postup</h3>'+stages.map((n,i)=>`<button class="${tab===2&&phase===i?'primary':''}" onclick="go(2);phase=${i};render()">${String(i+1).padStart(2,'0')} · ${n}</button>`).join('');$('properties').innerHTML='<h3>Parametry projektu</h3>'+`<p>Materiál <b>${c.material}</b></p><p>Tloušťka <b>${f(c.t)} mm</b></p><p>Krok <b>${f(l.P)} mm</b></p><p>Šířka pásu <b>${f(l.B)} mm</b></p><hr><h3>Podávání</h3><button onclick="go(3)">Nastavit dorazy</button><button onclick="go(1)">Upravit nástřih</button><button onclick="go(4)">Výpočty sil</button>`}function choose(mode,a){c.mode=mode;c.a=a;propose();resetCycle();render()}function save(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:10,c,G,actions,stops,selectedSections,detail})],{type:'application/json'}));a.download='projekt.tech';a.click()}async function load(file){try{let o=JSON.parse(await file.text());if(o.version!==10||!o.c||!o.G.outer.length)throw Error();c=o.c;G=o.G;actions=o.actions||[];stops=o.stops||[];selectedSections=o.selectedSections||sections.slice();detail=o.detail||"full";phase=0;render()}catch(e){alert('Neplatný projekt')}}// Continuous feed animation, fixed tool coordinates.
-const oldRender=render; let anim=0, frac=1;
-const cycleNames=['Ustavení čistého pásu','První zdvih – děrování','Uvolnění počátečního dorazu','Posuv pásu o krok','Ustavení pásu','Druhý zdvih – děrování a obstřižení','Uvolnění pásu','Další posuv','Ustavení pásu','Třetí zdvih – děrování a obstřižení'];
-function simTop(){let l=layout(),P=l.P,B=l.B,S=Math.min(570/(3.5*P),160/B),x0=35+1.25*P*S,y0=215,base=c.b+(c.cutter===2?c.trim:0),shift=(phase<3?0:phase===3?frac:phase<7?1:phase===7?1+frac:2)*P,front=P+shift,stroke=[1,5,9].includes(phase),done=phase>=1?1:0; if(phase>=5)done=2;if(phase>=9)done=3;
-let X=x=>x0+x*S,Y=y=>y0-y*S;let h=`<defs><clipPath id="feedclip"><rect x="12" y="35" width="626" height="190"/></clipPath></defs><rect x="12" y="${Y(B)-12}" width="626" height="12" fill="#9aafbf"/><rect x="12" y="${Y(0)}" width="626" height="12" fill="#9aafbf"/><g clip-path="url(#feedclip)"><rect x="${X(-6*P+shift)}" y="${Y(B)}" width="${7*P*S}" height="${B*S}" fill="#d5e0e9" stroke="#718596"/>`;
-function part(x,y,cut,holes,active){let pts=l.p.map(v=>[X(x+v[0]),Y(y+v[1])].join(',')).join(' ');return `<polygon points="${pts}" fill="${cut?'#f9fbfd':'none'}" stroke="${active?'#b66b24':'#35536b'}" stroke-width="${active?2:1}" stroke-dasharray="${cut?'none':'5 3'}"/>`+(!cut?l.holes.map(v=>`<circle cx="${X(x+v.x)}" cy="${Y(y+v.y)}" r="${v.r*S}" fill="${holes?'#f9fbfd':'none'}" stroke="${active?'#b66b24':'#35536b'}" stroke-dasharray="${holes?'none':'3 3'}"/>`).join(''):'')}
-for(let j=-4;j<=0;j++)for(let r=0;r<l.n;r++){let n=-j,cut=n<done-1,holes=n<done;h+=part(j*P+shift+c.m/2,base+r*(l.h+c.m),cut,holes,stroke&&(n===done-1||n===done-2));}h+='</g>';
-for(let i=0;i<2;i++){let x=X(i*P+P/2);h+=`<path d="M${x} 30V230" stroke="#66849a" stroke-dasharray="8 4 2 4"/><text x="${x}" y="20" text-anchor="middle" font-size="12" font-weight="bold">S${i+1} · ${i?'Obstřižení':'Děrování'}</text>`;}
-let dX=X(P)+5,e=phase<2?1:phase===2?1-frac:0,tip=Y(B)+22*e;h+=`<rect x="${dX-9}" y="${Y(B)-35}" width="18" height="27" fill="#9aafbf" stroke="#52697c"/><rect x="${dX-5}" y="${tip-40}" width="10" height="40" fill="#d9aa62" stroke="#8a602b"/><text x="${dX+12}" y="${Y(B)-17}" font-size="11">D1</text>`;
-if(l.holes.length){let a=l.holes[0],r=Math.max(.2,a.r-.5),x=X(P+c.m/2+a.x-a.r+r),y=Y(base+a.y),up=[4,5,8,9].includes(phase);h+=`<circle cx="${x}" cy="${y}" r="${r*S}" fill="${up?'#d9aa62':'none'}" stroke="#8a602b" stroke-dasharray="${up?'none':'3 3'}"/><text x="${x+8}" y="${y-8}" font-size="11">D2</text>`;}
-h+=`<path d="M35 251H120l-8 -5m8 5l-8 5" fill="none" stroke="#28618e" stroke-width="2"/><text x="130" y="255" font-size="12">Posuv ${f(shift)} mm</text><text x="440" y="255" font-size="12">k = ${f(P)} mm</text>`;return h}
-function stopAnim(){cancelAnimationFrame(anim);anim=0;timer=null}go=function(i){stopAnim();tab=i;render()};advance=function(d){stopAnim();phase=Math.max(0,Math.min(9,phase+d));frac=1;render()};play=function(){if(anim){stopAnim();render();return}if(phase===9)phase=0;frac=0;let start=performance.now();timer=true;render();function tick(t){frac=Math.min(1,(t-start)/speed);let v=$('sim17');if(v)v.innerHTML=simTop();if(frac>=1){if(phase===9){stopAnim();render();return}phase++;frac=0;start=t;render()}anim=requestAnimationFrame(tick)}anim=requestAnimationFrame(tick)};
-render=function(){let q=phase;phase=Math.min(6,phase);oldRender();phase=q;if(tab!==2)return;$('content').innerHTML=`<h2>${phase+1}/10 · ${cycleNames[phase]}</h2><svg id="sim17" viewBox="0 0 650 270">${simTop()}</svg><div class="row controls"><button onclick="advance(-1)">◀ Zpět</button><button class="primary" onclick="play()">${timer?'Ⅱ Pauza':'▶ Přehrát'}</button><button onclick="advance(1)">Další ▶</button><button onclick="stopAnim();phase=0;frac=1;render()">↺ Začátek</button><select onchange="speed=+this.value"><option value="1200">Normálně</option><option value="2600" ${speed===2600?'selected':''}>Pomalu</option></select></div><p>${phase===5||phase===9?'Obě stanice pracují současně: nový díl se děruje, předchozí se odděluje.':'Pevné stanice, pás se pohybuje zleva doprava.'}</p><small>Modelová animace dvou stanic; dorazy jsou demonstrační, nikoli ověřený návrh.</small>`;$('tree').innerHTML='<h3>Technologický postup</h3>'+cycleNames.map((n,i)=>`<button class="${phase===i?'primary':''}" onclick="stopAnim();phase=${i};frac=1;render()">${i+1} · ${n}</button>`).join('')};render();
+<!doctype html>
+<html lang="cs">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>TECHNOLOG – výukový simulátor</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e8edf2;
+      color: #25394b;
+      font: 14px system-ui;
+    }
+    header {
+      background: #20384e;
+      color: white;
+      padding: 16px 26px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    h1 {
+      font-size: 21px;
+      letter-spacing: 2px;
+      margin: 0;
+    }
+    header span {
+      color: #b9cddd;
+      font-size: 12px;
+    }
+    main {
+      max-width: 1500px;
+      margin: auto;
+      padding: 16px 22px;
+    }
+    nav,
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    nav {
+      padding: 0 0 14px;
+      border-bottom: 1px solid #c1ced9;
+      margin-bottom: 16px;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      padding: 9px 13px;
+      border: 1px solid #bac9d5;
+      border-radius: 5px;
+      background: white;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #3576a7;
+      background: #f0f7fc;
+    }
+    button.primary {
+      background: #28618e;
+      color: white;
+      border-color: #28618e;
+    }
+    section {
+      background: white;
+      border: 1px solid #c8d4de;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 12px;
+      min-width: 0;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 0 0 16px;
+    }
+    p {
+      line-height: 1.55;
+    }
+    label {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+    input[type="number"] {
+      width: 90px;
+    }
+    svg {
+      width: 100%;
+      display: block;
+      background: #f9fbfd;
+      border: 1px solid #d6e0e8;
+      border-radius: 4px;
+    }
+    small {
+      color: #536b7d;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    td,
+    th {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #dce5ed;
+    }
+    th {
+      background: #eef3f7;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr) 220px;
+      gap: 12px;
+    }
+    .rail {
+      background: #f7f9fb;
+      border: 1px solid #c8d4de;
+      border-radius: 8px;
+      padding: 12px;
+      align-self: start;
+    }
+    .rail h3 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #62788a;
+      margin: 5px 0 14px;
+    }
+    .rail button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin: 6px 0;
+      font-size: 12px;
+    }
+    .rail p {
+      font-size: 12px;
+    }
+    .moving {
+      transition: transform 0.65s ease;
+    }
+    .controls {
+      margin-top: 14px;
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 12px;
+      font-size: 11px;
+      color: #62788a;
+    }
+    @media (max-width: 850px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .rail {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .rail h3 {
+        width: 100%;
+        margin: 2px;
+      }
+      .rail button {
+        width: auto;
+      }
+      .rail p {
+        margin: 4px;
+      }
+      main {
+        padding: 10px;
+      }
+      section {
+        padding: 12px;
+      }
+    }
+    @media print {
+      nav,
+      button,
+      .controls,
+      .rail {
+        display: none;
+      }
+      .workspace {
+        display: block;
+      }
+    }
+  </style>
+  <header>
+    <h1>TECHNOLOG</h1>
+    <span>STROJÍRENSKÁ TECHNOLOGIE / STŘÍHÁNÍ</span>
+  </header>
+  <main>
+    <nav id="nav"></nav>
+    <div class="workspace">
+      <aside class="rail" id="tree"></aside>
+      <section id="content"></section>
+      <aside class="rail" id="properties"></aside>
+    </div>
+    <small
+      >TECHNOLOG / 0.29 · vývojový prototyp · neověřený výrobní návrh</small
+    >
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      names = ["Projekt", "Nástřih", "Animace", "Dorazy", "Výpočty", "Výstupy"];
+    let tab = 2,
+      phase = 0,
+      timer = null,
+      speed = 1200;
+    let c = {
+      t: 3,
+      rm: 500,
+      k: 1.4,
+      m: 3,
+      b: 3,
+      trim: 3,
+      cutter: 0,
+      L: 2000,
+      W: 1000,
+      mode: "single",
+      a: 0,
+      material: "11 525",
+      stops: [],
+    };
+    let G = {
+      outer: [
+        [0, 0],
+        [90, 0],
+        [90, 25],
+        [60, 25],
+        [60, 60],
+        [15, 60],
+        [0, 45],
+      ],
+      holes: [
+        { x: 18, y: 18, r: 6 },
+        { x: 44, y: 44, r: 5 },
+      ],
+    };
+    const edges = (p) => p.map((v, i) => [v, p[(i + 1) % p.length]]),
+      len = (p) =>
+        edges(p).reduce(
+          (s, [a, b]) => s + Math.hypot(a[0] - b[0], a[1] - b[1]),
+          0,
+        ),
+      area = (p) =>
+        Math.abs(
+          edges(p).reduce((s, [a, b]) => s + a[0] * b[1] - a[1] * b[0], 0),
+        ) / 2;
+    const net = () =>
+      area(G.outer) - G.holes.reduce((s, h) => s + Math.PI * h.r * h.r, 0);
+    function rotate(p, a) {
+      let r = (a * Math.PI) / 180;
+      return [
+        p[0] * Math.cos(r) - p[1] * Math.sin(r),
+        p[0] * Math.sin(r) + p[1] * Math.cos(r),
+      ];
+    }
+    function layout(a = c.a, mode = c.mode) {
+      let p = G.outer.map((v) => rotate(v, a)),
+        xs = p.map((v) => v[0]),
+        ys = p.map((v) => v[1]),
+        x = Math.min(...xs),
+        y = Math.min(...ys),
+        w = Math.max(...xs) - x,
+        h = Math.max(...ys) - y,
+        n = mode === "double" ? 2 : 1,
+        rows = mode === "single" ? 1 : 2,
+        B = rows * h + (rows - 1) * c.m + 2 * c.b + c.cutter * c.trim,
+        P = w + c.m;
+      return {
+        a,
+        p: p.map((v) => [v[0] - x, v[1] - y]),
+        holes: G.holes.map((v) => {
+          let q = rotate([v.x, v.y], a);
+          return { x: q[0] - x, y: q[1] - y, r: v.r };
+        }),
+        w,
+        h,
+        B,
+        P,
+        n,
+        rows,
+        mode,
+        count: Math.floor(c.L / P) * rows,
+        eta:
+          (100 * net() * Math.floor(c.L / P) * rows * Math.floor(c.W / B)) /
+          (c.L * c.W),
+      };
+    }
+    function best() {
+      let a = [];
+      for (let mode of ["single", "double"]) {
+        let v = [];
+        for (let angle = 0; angle < 180; angle += 5)
+          v.push(layout(angle, mode));
+        a.push(v.sort((a, b) => b.eta - a.eta)[0]);
+      }
+      return a;
+    }
+    const f = (x) => Number(x.toFixed(2)).toLocaleString("cs-CZ");
+    function propose() {
+      let l = layout(),
+        h = l.holes[0];
+      c.stops = [{ type: "Čelo pásu", x: l.P + 4, y: c.b + 5, d: 8 }];
+      if (c.cutter)
+        c.stops.push({
+          type: "Ostřižená hrana",
+          x: l.P + c.trim / 2,
+          y: l.B - c.trim / 2,
+          d: c.trim,
+        });
+      else if (h) {
+        let d = Math.min(8, h.r * 2 - 1);
+        c.stops.push({
+          type: "Stěna otvoru",
+          x: l.P + h.x + c.m / 2 - h.r + d / 2,
+          y: c.b + h.y,
+          d,
+        });
+      }
+    }
+    propose();
+    const stages = [
+      "Ustavení čistého pásu",
+      "Děrování všech otvorů",
+      "Uvolnění dorazu",
+      "Posuv o jeden krok",
+      "Ustavení na další doraz",
+      "Vystřižení obrysu",
+      "Oddělení výrobku",
+    ];
+    function drawing(l, sim = false) {
+      let s = Math.min(330 / (l.P * (sim ? 2 : 1)), 150 / l.B),
+        ox = 45,
+        oy = 205,
+        base = c.b + (c.cutter === 2 ? c.trim : 0),
+        shift = sim && phase >= 3 ? l.P : 0;
+      let h = `<rect x="${ox}" y="${oy - l.B * s}" width="${l.P * (sim ? 2 : 1) * s}" height="${l.B * s}" fill="#e2e8ee" stroke="#8194a4"/>`;
+      function part(x, y, rev = false) {
+        let map = (v) => [
+          ox + (x + (rev ? l.w - v[0] : v[0])) * s,
+          oy - (y + (rev ? l.h - v[1] : v[1])) * s,
+        ];
+        let cut = sim && phase >= 5,
+          holes = !sim || phase >= 1;
+        return (
+          `<polygon points="${l.p
+            .map(map)
+            .map((v) => v.join(","))
+            .join(
+              " ",
+            )}" fill="${cut ? "white" : sim ? "none" : "#c5dced"}" stroke="${cut ? "#b66b24" : "#126b68"}" stroke-dasharray="${sim && !cut ? "5 4" : "none"}"/>` +
+          l.holes
+            .map((v) => {
+              let p = map([v.x, v.y]);
+              return `<circle cx="${p[0]}" cy="${p[1]}" r="${v.r * s}" fill="${holes ? "white" : "none"}" stroke="${sim && phase === 1 ? "#b66b24" : "#126b68"}" stroke-dasharray="${holes ? "none" : "3 3"}"/>`;
+            })
+            .join("")
+        );
+      }
+      h += `<g class="moving" transform="translate(${shift * s} 0)">`;
+      for (let i = 0; i < (sim ? l.n : l.rows); i++)
+        h += part(
+          c.m / 2,
+          base + i * (l.h + c.m),
+          l.mode === "reverse" && i === 1,
+        );
+      if (c.cutter && (!sim || phase >= 1))
+        h += `<rect x="${ox}" y="${oy - l.B * s}" width="${l.P * s}" height="${c.trim * s}" fill="${sim ? "white" : "#e5b16f"}" stroke="#a56b31"/>`;
+      if (c.cutter === 2 && (!sim || phase >= 1))
+        h += `<rect x="${ox}" y="${oy - c.trim * s}" width="${l.P * s}" height="${c.trim * s}" fill="${sim ? "white" : "#e5b16f"}"/>`;
+      h += "</g>";
+      if (sim)
+        c.stops.forEach((d, i) => {
+          let active = (phase === 0 && i === 0) || (phase === 4 && i === 1);
+          h += `<circle cx="${ox + d.x * s}" cy="${oy - d.y * s}" r="${Math.max(3, (d.d * s) / 2)}" fill="${active ? "#52976c" : "#aab8c5"}" opacity="${active ? 1 : 0.5}"/><text x="${ox + d.x * s}" y="${oy - d.y * s - 9}" font-size="11">D${i + 1}</text>`;
+        });
+      h += `<path d="M${ox} 225H${ox + l.P * s}M${ox} 220V230M${ox + l.P * s} 220V230" stroke="#52697c"/><text x="${ox + (l.P * s) / 2}" y="244" text-anchor="middle" font-size="12">k = ${f(l.P)} mm</text><text x="10" y="30" font-size="12">B = ${f(l.B)} mm</text>`;
+      return `<svg viewBox="0 0 420 255">${h}</svg>`;
+    }
+    function side() {
+      let down = phase === 1 || phase === 5,
+        stop = phase === 0 || phase === 4;
+      return `<svg viewBox="0 0 420 105"><rect x="25" y="70" width="370" height="20" fill="#9aabb9"/><rect x="25" y="61" width="370" height="7" fill="#c4d9ea"/><g class="moving" transform="translate(0 ${down ? 26 : 0})"><rect x="110" y="8" width="200" height="13" fill="#7890a3"/><rect x="145" y="21" width="14" height="32" fill="#b66b24"/><rect x="260" y="21" width="24" height="32" fill="#b66b24"/></g><rect x="345" y="${stop ? 52 : 72}" width="10" height="18" fill="#52976c"/><text x="26" y="14" font-size="11">Boční řez – princip</text></svg>`;
+    }
+    function set(k, v) {
+      c[k] = v;
+      propose();
+      resetCycle();
+      render();
+    }
+    function go(i) {
+      clearInterval(timer);
+      timer = null;
+      tab = i;
+      render();
+    }
+    function advance(d) {
+      phase = Math.max(0, Math.min(6, phase + d));
+      render();
+    }
+    function play() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+        render();
+        return;
+      }
+      if (phase === 6) phase = 0;
+      timer = setInterval(() => {
+        if (phase === 6) {
+          clearInterval(timer);
+          timer = null;
+          render();
+        } else advance(1);
+      }, speed);
+      render();
+    }
+    function field(k, label) {
+      return `<label>${label}<input type="number" min="0.01" step="any" value="${c[k]}" onchange="if(+this.value>0)set('${k}',+this.value)"></label>`;
+    }
+    function render() {
+      let l = layout();
+      $("nav").innerHTML = names
+        .map(
+          (n, i) =>
+            `<button class="${tab === i ? "primary" : ""}" onclick="go(${i})">${i + 1}. ${n}</button>`,
+        )
+        .join("");
+      let h = "";
+      if (tab === 0) h = "";
+      if (tab === 1)
+        h = `<h2>Nástřih – zvol strategii</h2><div class="row">${field("m", "Můstek")}${field("b", "Boční odpad")}</div><table><tr><th>Strategie</th><th>Kusů / zdvih</th><th>Využití tabule</th><th></th></tr>${best()
+          .map(
+            (v) =>
+              `<tr><td>${{ single: "Jedna řada", double: "Dvě řady", reverse: "Otočení pásu" }[v.mode]}</td><td>${v.n}</td><td>${f(v.eta)} %</td><td><button onclick="choose('${v.mode}',${v.a})">Zvolit</button></td></tr>`,
+          )
+          .join(
+            "",
+          )}</table>${drawing(l)}<label>Natočení <input type="range" min="0" max="179" value="${c.a}" oninput="set('a',+this.value)"></label><p>${c.a}° · ${f(l.eta)} %</p><small>Hledání po 5° v obdélníkových obálkách. Otočení pásu je pouze kandidát; registrace druhého průchodu není ověřena.</small>`;
+      if (tab === 2)
+        h = `<h2>${phase + 1}/7 · ${stages[phase]}</h2>${drawing(l, true)}${side()}<div class="row controls"><button onclick="advance(-1)">◀ Zpět</button><button class="primary" onclick="play()">${timer ? "Ⅱ Pauza" : "▶ Přehrát"}</button><button onclick="advance(1)">Další ▶</button><button onclick="phase=0;render()">↺ Začátek</button><select onchange="speed=+this.value;if(timer){clearInterval(timer);timer=null;play()}"><option value="1200" ${speed === 1200 ? "selected" : ""}>Normálně</option><option value="2400" ${speed === 2400 ? "selected" : ""}>Pomalu</option></select></div><p>${["Pás se opře o počáteční doraz.", "Všechny otvory vznikají současně.", "Doraz ustoupí před posuvem.", "Skupina se přesune do druhé stanice.", "Doraz ustaví pás podle dostupné hrany.", "Vnější obrys se oddělí od pásu.", "Hotový díl je oddělen."][phase]}</p>`;
+      if (tab === 3)
+        h = `<h2>Ostřihovače a dorazy</h2><select onchange="set('cutter',+this.value)">${["Bez ostřihovače", "Jednostranný", "Oboustranný"].map((v, i) => `<option value="${i}" ${c.cutter === i ? "selected" : ""}>${v}</option>`).join("")}</select> ${field("trim", "Šířka ostřihu")}<button onclick="propose();render()">Navrhnout dorazy</button>${c.stops.map((d, i) => `<p>D${i + 1} <select onchange="c.stops[${i}].type=this.value;render()">${["Čelo pásu", "Stěna otvoru", "Ostřižená hrana", "Boční doraz"].map((v) => `<option ${d.type === v ? "selected" : ""}>${v}</option>`).join("")}</select> ${["x", "y", "d"].map((k) => `<label>${k}<input type="number" step=".1" value="${d[k]}" onchange="c.stops[${i}].${k}=+this.value;render()"></label>`).join("")} <button onclick="c.stops.splice(${i},1);render()">Odebrat</button></p>`).join("")}<button onclick="c.stops.push({type:'Boční doraz',x:10,y:10,d:8});render()">+ Doraz</button><small> Kandidátní polohy bez úplné kolizní kontroly.</small>`;
+      if (tab === 4) {
+        let holes = G.holes.reduce((s, v) => s + 2 * Math.PI * v.r, 0) * l.n,
+          outer = len(G.outer) * l.n,
+          cut = c.cutter * (l.P + 2 * c.trim),
+          factor = (c.k * c.t * 0.8 * c.rm) / 1000;
+        h = `<h2>Střižné síly</h2><table><tr><th>Prvek</th><th>Délka [mm]</th><th>Síla [kN]</th></tr>${[
+          ["Otvory", holes],
+          ["Obrysy", outer],
+          ["Ostřihovače", cut],
+          ["Celkem", holes + outer + cut],
+        ]
+          .map(
+            ([n, v]) =>
+              `<tr><td>${n}</td><td>${f(v)}</td><td>${f(v * factor)}</td></tr>`,
+          )
+          .join(
+            "",
+          )}</table><p>F = k · l · t · 0,8 Rm</p><small>Ostřihovač: model tří aktivních hran, nikoli ověřená historie řezu.</small><p><button onclick="print()">Tisk / PDF</button></p>`;
+      }
+      $("content").innerHTML = h;
+      $("tree").innerHTML =
+        "<h3>Technologický postup</h3>" +
+        stages
+          .map(
+            (n, i) =>
+              `<button class="${tab === 2 && phase === i ? "primary" : ""}" onclick="go(2);phase=${i};render()">${String(i + 1).padStart(2, "0")} · ${n}</button>`,
+          )
+          .join("");
+      $("properties").innerHTML =
+        "<h3>Parametry projektu</h3>" +
+        `<p>Materiál <b>${c.material}</b></p><p>Tloušťka <b>${f(c.t)} mm</b></p><p>Krok <b>${f(l.P)} mm</b></p><p>Šířka pásu <b>${f(l.B)} mm</b></p><hr><h3>Podávání</h3><button onclick="go(3)">Nastavit dorazy</button><button onclick="go(1)">Upravit nástřih</button><button onclick="go(4)">Výpočty sil</button>`;
+    }
+    function choose(mode, a) {
+      c.mode = mode;
+      c.a = a;
+      propose();
+      resetCycle();
+      render();
+    }
+    function save() {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            JSON.stringify({
+              version: 10,
+              c,
+              G,
+              actions,
+              stops,
+              selectedSections,
+              detail,
+            }),
+          ],
+          { type: "application/json" },
+        ),
+      );
+      a.download = "projekt.tech";
+      a.click();
+    }
+    async function load(file) {
+      try {
+        let o = JSON.parse(await file.text());
+        if (o.version !== 10 || !o.c || !o.G.outer.length) throw Error();
+        c = o.c;
+        G = o.G;
+        actions = o.actions || [];
+        stops = o.stops || [];
+        selectedSections = o.selectedSections || sections.slice();
+        detail = o.detail || "full";
+        phase = 0;
+        render();
+      } catch (e) {
+        alert("Neplatný projekt");
+      }
+    } // Continuous feed animation, fixed tool coordinates.
+    const oldRender = render;
+    let anim = 0,
+      frac = 1;
+    const cycleNames = [
+      "Ustavení čistého pásu",
+      "První zdvih – děrování",
+      "Uvolnění počátečního dorazu",
+      "Posuv pásu o krok",
+      "Ustavení pásu",
+      "Druhý zdvih – děrování a obstřižení",
+      "Uvolnění pásu",
+      "Další posuv",
+      "Ustavení pásu",
+      "Třetí zdvih – děrování a obstřižení",
+    ];
+    function simTop() {
+      let l = layout(),
+        P = l.P,
+        B = l.B,
+        S = Math.min(570 / (3.5 * P), 160 / B),
+        x0 = 35 + 1.25 * P * S,
+        y0 = 215,
+        base = c.b + (c.cutter === 2 ? c.trim : 0),
+        shift =
+          (phase < 3
+            ? 0
+            : phase === 3
+              ? frac
+              : phase < 7
+                ? 1
+                : phase === 7
+                  ? 1 + frac
+                  : 2) * P,
+        front = P + shift,
+        stroke = [1, 5, 9].includes(phase),
+        done = phase >= 1 ? 1 : 0;
+      if (phase >= 5) done = 2;
+      if (phase >= 9) done = 3;
+      let X = (x) => x0 + x * S,
+        Y = (y) => y0 - y * S;
+      let h = `<defs><clipPath id="feedclip"><rect x="12" y="35" width="626" height="190"/></clipPath></defs><rect x="12" y="${Y(B) - 12}" width="626" height="12" fill="#9aafbf"/><rect x="12" y="${Y(0)}" width="626" height="12" fill="#9aafbf"/><g clip-path="url(#feedclip)"><rect x="${X(-6 * P + shift)}" y="${Y(B)}" width="${7 * P * S}" height="${B * S}" fill="#d5e0e9" stroke="#718596"/>`;
+      function part(x, y, cut, holes, active) {
+        let pts = l.p
+          .map((v) => [X(x + v[0]), Y(y + v[1])].join(","))
+          .join(" ");
+        return (
+          `<polygon points="${pts}" fill="${cut ? "#f9fbfd" : "none"}" stroke="${active ? "#b66b24" : "#126b68"}" stroke-width="${active ? 2 : 1}" stroke-dasharray="${cut ? "none" : "5 3"}"/>` +
+          (!cut
+            ? l.holes
+                .map(
+                  (v) =>
+                    `<circle cx="${X(x + v.x)}" cy="${Y(y + v.y)}" r="${v.r * S}" fill="${holes ? "#f9fbfd" : "none"}" stroke="${active ? "#b66b24" : "#126b68"}" stroke-dasharray="${holes ? "none" : "3 3"}"/>`,
+                )
+                .join("")
+            : "")
+        );
+      }
+      for (let j = -4; j <= 0; j++)
+        for (let r = 0; r < l.n; r++) {
+          let n = -j,
+            cut = n < done - 1,
+            holes = n < done;
+          h += part(
+            j * P + shift + c.m / 2,
+            base + r * (l.h + c.m),
+            cut,
+            holes,
+            stroke && (n === done - 1 || n === done - 2),
+          );
+        }
+      h += "</g>";
+      for (let i = 0; i < 2; i++) {
+        let x = X(i * P + P / 2);
+        h += `<path d="M${x} 30V230" stroke="#66849a" stroke-dasharray="8 4 2 4"/><text x="${x}" y="20" text-anchor="middle" font-size="12" font-weight="bold">S${i + 1} · ${i ? "Obstřižení" : "Děrování"}</text>`;
+      }
+      let dX = X(P) + 5,
+        e = phase < 2 ? 1 : phase === 2 ? 1 - frac : 0,
+        tip = Y(B) + 22 * e;
+      h += `<rect x="${dX - 9}" y="${Y(B) - 35}" width="18" height="27" fill="#9aafbf" stroke="#52697c"/><rect x="${dX - 5}" y="${tip - 40}" width="10" height="40" fill="#d9aa62" stroke="#8a602b"/><text x="${dX + 12}" y="${Y(B) - 17}" font-size="11">D1</text>`;
+      if (l.holes.length) {
+        let a = l.holes[0],
+          r = Math.max(0.2, a.r - 0.5),
+          x = X(P + c.m / 2 + a.x - a.r + r),
+          y = Y(base + a.y),
+          up = [4, 5, 8, 9].includes(phase);
+        h += `<circle cx="${x}" cy="${y}" r="${r * S}" fill="${up ? "#d9aa62" : "none"}" stroke="#8a602b" stroke-dasharray="${up ? "none" : "3 3"}"/><text x="${x + 8}" y="${y - 8}" font-size="11">D2</text>`;
+      }
+      h += `<path d="M35 251H120l-8 -5m8 5l-8 5" fill="none" stroke="#28618e" stroke-width="2"/><text x="130" y="255" font-size="12">Posuv ${f(shift)} mm</text><text x="440" y="255" font-size="12">k = ${f(P)} mm</text>`;
+      return h;
+    }
+    function stopAnim() {
+      cancelAnimationFrame(anim);
+      anim = 0;
+      timer = null;
+    }
+    go = function (i) {
+      stopAnim();
+      tab = i;
+      render();
+    };
+    advance = function (d) {
+      stopAnim();
+      phase = Math.max(0, Math.min(9, phase + d));
+      frac = 1;
+      render();
+    };
+    play = function () {
+      if (anim) {
+        stopAnim();
+        render();
+        return;
+      }
+      if (phase === 9) phase = 0;
+      frac = 0;
+      let start = performance.now();
+      timer = true;
+      render();
+      function tick(t) {
+        frac = Math.min(1, (t - start) / speed);
+        let v = $("sim17");
+        if (v) v.innerHTML = simTop();
+        if (frac >= 1) {
+          if (phase === 9) {
+            stopAnim();
+            render();
+            return;
+          }
+          phase++;
+          frac = 0;
+          start = t;
+          render();
+        }
+        anim = requestAnimationFrame(tick);
+      }
+      anim = requestAnimationFrame(tick);
+    };
+    render = function () {
+      let q = phase;
+      phase = Math.min(6, phase);
+      oldRender();
+      phase = q;
+      if (tab !== 2) return;
+      $("content").innerHTML =
+        `<h2>${phase + 1}/10 · ${cycleNames[phase]}</h2><svg id="sim17" viewBox="0 0 650 270">${simTop()}</svg><div class="row controls"><button onclick="advance(-1)">◀ Zpět</button><button class="primary" onclick="play()">${timer ? "Ⅱ Pauza" : "▶ Přehrát"}</button><button onclick="advance(1)">Další ▶</button><button onclick="stopAnim();phase=0;frac=1;render()">↺ Začátek</button><select onchange="speed=+this.value"><option value="1200">Normálně</option><option value="2600" ${speed === 2600 ? "selected" : ""}>Pomalu</option></select></div><p>${phase === 5 || phase === 9 ? "Obě stanice pracují současně: nový díl se děruje, předchozí se odděluje." : "Pevné stanice, pás se pohybuje zleva doprava."}</p><small>Modelová animace dvou stanic; dorazy jsou demonstrační, nikoli ověřený návrh.</small>`;
+      $("tree").innerHTML =
+        "<h3>Technologický postup</h3>" +
+        cycleNames
+          .map(
+            (n, i) =>
+              `<button class="${phase === i ? "primary" : ""}" onclick="stopAnim();phase=${i};frac=1;render()">${i + 1} · ${n}</button>`,
+          )
+          .join("");
+    };
+    render();
 
+    const sections = [
+      "Zadání a výstřižek",
+      "Nástřihový plán",
+      "Pracovní cyklus a dorazy",
+      "Výpočty",
+      "Konstrukční parametry a omezení",
+    ];
+    let selectedSections = sections.slice(),
+      detail = "full",
+      actions = [],
+      stops = [],
+      cursor = 0,
+      playing = 0,
+      placing = "",
+      sel = 1;
+    function resetCycle() {
+      let P = layout().P;
+      stops = [0, 1, 2].map((j) => ({
+        id: j + 1,
+        type: "side",
+        x: P * (j + 1),
+        y: layout().B * 0.15,
+        r: 2,
+      }));
+      actions = [
+        ["out", 1],
+        ["cut"],
+        ["in", 1],
+        ["out", 2],
+        ["feed"],
+        ["cut"],
+        ["in", 2],
+        ["out", 3],
+        ["feed"],
+        ["cut"],
+      ];
+      cursor = 0;
+    }
+    resetCycle();
+    const esc = (s) =>
+      String(s).replace(
+        /[&<>"']/g,
+        (x) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[x],
+      );
+    function labelA(a) {
+      return {
+        out: "Vysunout D" + a[1],
+        in: "Zasunout D" + a[1],
+        feed: "Posun o " + f(layout().P) + " mm",
+        cut: "Pracovní zdvih",
+      }[a[0]];
+    }
+    function geom() {
+      let l = layout(),
+        base = c.b + (c.cutter === 2 ? c.trim : 0),
+        parts = [];
+      for (let j = 0; j < l.rows; j++)
+        parts.push({
+          p: l.p.map(([x, y]) => [x + c.m / 2, y + base + j * (l.h + c.m)]),
+          h: l.holes.map((h) => ({
+            ...h,
+            x: h.x + c.m / 2,
+            y: h.y + base + j * (l.h + c.m),
+          })),
+        });
+      return parts;
+    }
+    function dist(p, a, b) {
+      let x = b[0] - a[0],
+        y = b[1] - a[1],
+        q = Math.max(
+          0,
+          Math.min(
+            1,
+            ((p.x - a[0]) * x + (p.y - a[1]) * y) / (x * x + y * y || 1),
+          ),
+        );
+      return Math.hypot(p.x - a[0] - q * x, p.y - a[1] - q * y);
+    }
+    function hit(d, p) {
+      let inside = false;
+      for (let [a, b] of edges(p)) {
+        if (dist(d, a, b) <= d.r) return true;
+        if (
+          a[1] > d.y != b[1] > d.y &&
+          d.x < ((b[0] - a[0]) * (d.y - a[1])) / (b[1] - a[1]) + a[0]
+        )
+          inside = !inside;
+      }
+      return inside;
+    }
+    function collision(d) {
+      let P = layout().P;
+      return geom().some(
+        (g) =>
+          g.h.some((h) => Math.hypot(h.x - d.x, h.y - d.y) <= h.r + d.r) ||
+          hit(
+            d,
+            g.p.map(([x, y]) => [x + P, y]),
+          ),
+      );
+    }
+    function sim(n) {
+      let P = layout().P,
+        v = { shift: 0, up: {}, cuts: [], error: "", at: 0 };
+      for (let i = 0; i < Math.ceil(n) && i < actions.length; i++) {
+        let [a, id] = actions[i],
+          q = Math.min(1, n - i),
+          d = stops.find((s) => s.id === id);
+        if (a === "out" || a === "in") {
+          if (d) v.up[id] = a === "out" ? q : 1 - q;
+          if (a === "out" && d?.type === "side" && d.x < P + v.shift - 0.001)
+            v.error = "Doraz zasahuje do pásu";
+        }
+        if (a === "feed") {
+          let end = v.shift + P * q;
+          for (let d of stops)
+            if (
+              v.up[d.id] > 0.01 &&
+              d.type === "side" &&
+              d.x < P + end - 0.001
+            ) {
+              end = Math.max(v.shift, d.x - P);
+              v.error = "D" + d.id + " blokuje posuv";
+            }
+          v.shift = end;
+        }
+        if (a === "cut") {
+          for (let d of stops)
+            if ((d.type === "spring" || v.up[d.id] > 0.01) && collision(d))
+              v.error = "D" + d.id + " koliduje se střižníkem";
+          if (
+            !stops.some(
+              (d) =>
+                d.type === "side" &&
+                v.up[d.id] > 0.99 &&
+                Math.abs(d.x - P - v.shift) < 0.01,
+            )
+          )
+            v.error = v.error || "Pás není ustaven bočním dorazem";
+          if (q >= 0.6 && !v.error) v.cuts.push(Math.round(v.shift / P));
+        }
+        if (v.error) {
+          v.at = i + 1;
+          break;
+        }
+      }
+      return v;
+    }
+    function picture(n, interactive = false) {
+      let l = layout(),
+        P = l.P,
+        B = l.B,
+        v = sim(n),
+        s = Math.min(590 / (4 * P), 150 / B),
+        X = (x) => 160 + x * s,
+        Y = (y) => 200 - y * s,
+        parts = geom();
+      let h = `<rect x="10" y="${Y(B) - 12}" width="630" height="12" fill="#9aafbf"/><rect x="10" y="200" width="630" height="12" fill="#9aafbf"/><rect x="10" y="${Y(B)}" width="${Math.min(630, X(P + v.shift) - 10)}" height="${B * s}" fill="#d5e0e9" stroke="#718596"/>`;
+      for (let j = 0; j < 9; j++) {
+        let off = v.shift - j * P;
+        if (X(off) < 10 || X(off + P) > 640) continue;
+        for (let g of parts) {
+          let blank = v.cuts.includes(j + 1),
+            cut = v.cuts.includes(j);
+          h += `<polygon points="${g.p.map(([x, y]) => [X(x + off), Y(y)].join(",")).join(" ")}" fill="${blank ? "white" : "none"}" stroke="#126b68" stroke-dasharray="${blank ? "none" : "5 3"}"/>`;
+          if (!blank)
+            for (let a of g.h)
+              h += `<circle cx="${X(a.x + off)}" cy="${Y(a.y)}" r="${a.r * s}" fill="${cut ? "white" : "none"}" stroke="#126b68"/>`;
+        }
+      }
+      for (let j = 0; j < 2; j++)
+        h += `<path d="M${X(j * P)} 25V220" stroke="#8194a4" stroke-dasharray="8 4"/><text x="${X((j + 0.5) * P)}" y="18" text-anchor="middle" font-size="12">S${j + 1} ${j ? "Obstřižení" : "Děrování"}</text>`;
+      for (let d of stops) {
+        let up = v.up[d.id] || 0;
+        h +=
+          d.type === "side"
+            ? `<rect x="${X(d.x)}" y="${Y(B) - 30}" width="7" height="${30 + up * (B - d.y) * s}" fill="#d9aa62" stroke="#8a602b"/>`
+            : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="none" stroke="#8a602b" stroke-dasharray="3 2"/>`;
+        h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>`;
+      }
+      if (placing && interactive)
+        h += `<path d="M${X(P + v.shift)} ${Y(B)}V200" stroke="green" stroke-width="3"/>`;
+      h += `<text x="15" y="245" font-size="12">Posuv → ${f(v.shift)} mm · krok ${f(P)} mm</text>`;
+      return `<svg ${interactive ? 'id="cycle" onclick="insertStop(event)"' : ""} viewBox="0 0 650 260">${h}</svg>`;
+    }
+    function insertStop(e) {
+      if (!placing) return;
+      let l = layout(),
+        s = Math.min(590 / (4 * l.P), 150 / l.B),
+        p = e.currentTarget.createSVGPoint();
+      p.x = e.clientX;
+      p.y = e.clientY;
+      p = p.matrixTransform(e.currentTarget.getScreenCTM().inverse());
+      let x = (p.x - 160) / s,
+        y = (200 - p.y) / s,
+        v = sim(cursor),
+        d = {
+          id: Math.max(0, ...stops.map((d) => d.id)) + 1,
+          type: placing,
+          x: l.P + v.shift,
+          y: Math.max(1, Math.min(l.B - 1, y)),
+          r: 2,
+        };
+      if (placing === "spring") {
+        let hs = geom().flatMap((g) =>
+          v.cuts
+            .filter((j) => !v.cuts.includes(j + 1))
+            .flatMap((j) =>
+              g.h.map((h) => ({ ...h, x: h.x + v.shift - j * l.P })),
+            ),
+        );
+        let h = hs.find((h) => Math.hypot(x - h.x, y - h.y) < h.r + 4);
+        if (h) d = { ...d, x: h.x - 0.5, y: h.y, r: h.r - 0.5 };
+        else if (Math.abs(x - d.x) < 8) d.x += d.r;
+        else return alert("Nevhodná hrana");
+      } else if (Math.abs(x - d.x) > 10) return alert("Vyber čelo pásu");
+      if (collision(d)) return alert("Kolize s pracovním prostorem střižníku");
+      if (stops.some((a) => Math.hypot(a.x - d.x, a.y - d.y) < a.r + d.r))
+        return alert("Obsazené místo");
+      stops.push(d);
+      sel = d.id;
+      placing = "";
+      render();
+    }
+    function addA() {
+      let a = $("actionType").value;
+      actions.splice(Math.ceil(cursor), 0, [a, sel]);
+      cursor = Math.ceil(cursor) + 1;
+      render();
+    }
+    function playCycle() {
+      if (playing) {
+        cancelAnimationFrame(playing);
+        playing = 0;
+        return render();
+      }
+      cursor = 0;
+      let start = performance.now();
+      function tick(now) {
+        cursor = Math.min(actions.length, (now - start) / 1000);
+        let v = sim(cursor);
+        if (v.error || cursor >= actions.length) {
+          playing = 0;
+          render();
+          return;
+        }
+        let el = $("cycle");
+        if (el) el.outerHTML = picture(cursor, true);
+        $("cycleStatus").textContent = labelA(
+          actions[Math.floor(cursor)] || ["cut"],
+        );
+        playing = requestAnimationFrame(tick);
+      }
+      playing = requestAnimationFrame(tick);
+    }
+    function calcRows() {
+      let l = layout(),
+        outer = len(G.outer) * l.rows,
+        inner = G.holes.reduce((s, h) => s + 2 * Math.PI * h.r, 0) * l.rows,
+        F = (c.k * c.t * 0.8 * c.rm * (outer + inner)) / 1000;
+      return [
+        ["Plocha výstřižku", "S = Sₒ − Sᵢ", net(), "mm²"],
+        ["Střižná délka", "l = lₒ + lᵢ", outer + inner, "mm"],
+        ["Střižná síla", "F = k·l·t·0,8Rm", F, "kN"],
+        ["Stírací síla (odhad 10 %)", "0,1F", F * 0.1, "kN"],
+        ["Vyhazovací síla (odhad 3 %)", "0,03F", F * 0.03, "kN"],
+        ["Střižná vůle celková (kv 0,05)", "v = 0,05t", 0.05 * c.t, "mm"],
+      ];
+    }
+    function calcTable() {
+      return `<table><tr><th>Veličina</th>${detail === "full" ? "<th>Vzorec</th>" : ""}<th>Výsledek</th></tr>${calcRows()
+        .map(
+          (r) =>
+            `<tr><td>${r[0]}</td>${detail === "full" ? `<td>${r[1]}</td>` : ""}<td>${f(r[2])} ${r[3]}</td></tr>`,
+        )
+        .join("")}</table>`;
+    }
+    function report() {
+      let l = layout();
+      return `<h2>Technologický návrh střihadla</h2>${selectedSections.map((n) => `<article><h3>${n}</h3>${n === sections[0] ? `<p>Materiál ${esc(c.material)} · t ${c.t} mm · Rm ${c.rm} MPa · tabule ${c.L} × ${c.W} mm</p>${drawing(l)}` : n === sections[1] ? `${drawing(l)}<p>B ${f(l.B)} mm · krok ${f(l.P)} mm · můstek ${c.m} mm · okraj ${c.b} mm · využití tabule ${f(l.eta)} %</p>` : n === sections[2] ? Array.from({ length: actions.length + 1 }, (_, i) => `<div class="figure"><b>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</b>${picture(i)}<p>${esc(sim(i).error || "Modelový stav")}</p></div>`).join("") : n === sections[3] ? calcTable() : "<p>Výukový prototyp: pevnost, tolerance, ostřihovače, pružinové mechanismy a úplné prostorové kontroly nejsou dokončeny. Výsledky nejsou výrobní dokumentací.</p>"}</article>`).join("")}`;
+    }
+    const baseRender = render;
+    render = function () {
+      baseRender();
+      let l = layout();
+      if (tab === 2 || tab === 3) {
+        let v = sim(cursor);
+        $("content").innerHTML =
+          `<h2>Pracovní cyklus · ${Math.ceil(cursor)} / ${actions.length}</h2><div class="row"><button onclick="cursor=Math.max(0,Math.ceil(cursor)-1);render()">◀</button><button onclick="cursor=Math.min(actions.length,Math.floor(cursor)+1);render()">▶</button><button class="primary" onclick="playCycle()">${playing ? "Pauza" : "Přehrát cyklus"}</button><button onclick="$('catalog').hidden=!$('catalog').hidden">+ Přidat doraz</button></div><div id="catalog" hidden><button onclick="placing='side';render()">Boční posuvný</button><button onclick="placing='spring';render()">Spodní pružinový</button></div><p>${placing ? "Vyber kontaktní hranu ve výkresu." : ""}</p>${picture(cursor, true)}<p id="cycleStatus" style="color:${v.error ? "#a33" : "#365e82"}">${esc(v.error || "Modelový stav")}</p><div class="row"><select onchange="sel=+this.value">${stops.map((d) => `<option value="${d.id}" ${sel === d.id ? "selected" : ""}>D${d.id} ${d.type === "side" ? "boční" : "pružinový"}</option>`).join("")}</select><select id="actionType"><option value="out">Vysunout</option><option value="in">Zasunout</option><option value="feed">Posun</option><option value="cut">Zdvih lisu</option></select><button onclick="addA()">+ Akce</button><button onclick="stops=stops.filter(d=>d.id!==sel);actions=actions.filter(a=>a[1]!==sel);cursor=0;render()">Odebrat doraz</button></div><h3>Animační podokno</h3>${actions.map((a, i) => `<div class="row"><button onclick="cursor=${i + 1};render()">${i + 1}. ${labelA(a)}</button><button onclick="moveA(${i},-1)">↑</button><button onclick="moveA(${i},1)">↓</button><button onclick="actions.splice(${i},1);cursor=0;render()">×</button></div>`).join("")}<p><button onclick="cursor=actions.length;render()">Prověřit celý cyklus</button></p><small>Pružinový doraz: pouze kontrola polohy vůči střižníkům, nikoli funkční simulace pružiny.</small>`;
+      }
+      if (tab === 4)
+        $("content").innerHTML =
+          "<h2>Výpočty</h2>" +
+          calcTable() +
+          "<p>Odhady součinitelů nejsou ověřené normové hodnoty. Ostřihovač není zahrnut.</p>";
+      if (tab === 5)
+        $("content").innerHTML =
+          `<h2>Výstupní dokumentace</h2>${sections.map((n, i) => `<p><label><input type="checkbox" ${selectedSections.includes(n) ? "checked" : ""} onchange="toggleSection(${i},this.checked)">${n}</label></p>`).join("")}<select onchange="detail=this.value"><option value="full" ${detail === "full" ? "selected" : ""}>Vzorce a výsledky</option><option value="summary" ${detail === "summary" ? "selected" : ""}>Souhrn</option></select> <button class="primary" onclick="$('report').innerHTML=report()">Náhled</button> <button onclick="$('report').innerHTML=report();window.print()">Tisk / PDF</button><div id="report"></div>`;
+    };
+    function toggleSection(i, v) {
+      selectedSections = v
+        ? [...new Set([...selectedSections, sections[i]])]
+        : selectedSections.filter((n) => n !== sections[i]);
+    }
+    function moveA(i, d) {
+      let j = i + d;
+      if (j >= 0 && j < actions.length)
+        [actions[i], actions[j]] = [actions[j], actions[i]];
+      cursor = 0;
+      render();
+    }
+    go = function (i) {
+      cancelAnimationFrame(playing);
+      playing = 0;
+      stopAnim();
+      tab = i;
+      render();
+    };
+    tab = 0;
 
-const sections=['Zadání a výstřižek','Nástřihový plán','Pracovní cyklus a dorazy','Výpočty','Konstrukční parametry a omezení'];let selectedSections=sections.slice(),detail='full',actions=[],stops=[],cursor=0,playing=0,placing='',sel=1;function resetCycle(){let P=layout().P;stops=[0,1,2].map((j)=>({id:j+1,type:'side',x:P*(j+1),y:layout().B*.15,r:2}));actions=[['out',1],['cut'],['in',1],['out',2],['feed'],['cut'],['in',2],['out',3],['feed'],['cut']];cursor=0}resetCycle();const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));function labelA(a){return ({out:'Vysunout D'+a[1],in:'Zasunout D'+a[1],feed:'Posun o '+f(layout().P)+' mm',cut:'Pracovní zdvih'})[a[0]]}function geom(){let l=layout(),base=c.b+(c.cutter===2?c.trim:0),parts=[];for(let j=0;j<l.rows;j++)parts.push({p:l.p.map(([x,y])=>[x+c.m/2,y+base+j*(l.h+c.m)]),h:l.holes.map(h=>({...h,x:h.x+c.m/2,y:h.y+base+j*(l.h+c.m)}))});return parts}function dist(p,a,b){let x=b[0]-a[0],y=b[1]-a[1],q=Math.max(0,Math.min(1,((p.x-a[0])*x+(p.y-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p.x-a[0]-q*x,p.y-a[1]-q*y)}function hit(d,p){let inside=false;for(let [a,b] of edges(p)){if(dist(d,a,b)<=d.r)return true;if((a[1]>d.y)!=(b[1]>d.y)&&d.x<(b[0]-a[0])*(d.y-a[1])/(b[1]-a[1])+a[0])inside=!inside}return inside}function collision(d){let P=layout().P;return geom().some(g=>g.h.some(h=>Math.hypot(h.x-d.x,h.y-d.y)<=h.r+d.r)||hit(d,g.p.map(([x,y])=>[x+P,y])))}function sim(n){let P=layout().P,v={shift:0,up:{},cuts:[],error:'',at:0};for(let i=0;i<Math.ceil(n)&&i<actions.length;i++){let [a,id]=actions[i],q=Math.min(1,n-i),d=stops.find(s=>s.id===id);if(a==='out'||a==='in'){if(d)v.up[id]=a==='out'?q:1-q;if(a==='out'&&d?.type==='side'&&d.x<P+v.shift-.001)v.error='Doraz zasahuje do pásu';}if(a==='feed'){let end=v.shift+P*q;for(let d of stops)if(v.up[d.id]>.01&&d.type==='side'&&d.x<P+end-.001){end=Math.max(v.shift,d.x-P);v.error='D'+d.id+' blokuje posuv'}v.shift=end}if(a==='cut'){for(let d of stops)if((d.type==='spring'||v.up[d.id]>.01)&&collision(d))v.error='D'+d.id+' koliduje se střižníkem';if(!stops.some(d=>d.type==='side'&&v.up[d.id]>.99&&Math.abs(d.x-P-v.shift)<.01))v.error=v.error||'Pás není ustaven bočním dorazem';if(q>=.6&&!v.error)v.cuts.push(Math.round(v.shift/P))}if(v.error){v.at=i+1;break}}return v}function picture(n,interactive=false){let l=layout(),P=l.P,B=l.B,v=sim(n),s=Math.min(590/(4*P),150/B),X=x=>160+x*s,Y=y=>200-y*s,parts=geom();let h=`<rect x="10" y="${Y(B)-12}" width="630" height="12" fill="#9aafbf"/><rect x="10" y="200" width="630" height="12" fill="#9aafbf"/><rect x="10" y="${Y(B)}" width="${Math.min(630,X(P+v.shift)-10)}" height="${B*s}" fill="#d5e0e9" stroke="#718596"/>`;for(let j=0;j<9;j++){let off=v.shift-j*P;if(X(off)<10||X(off+P)>640)continue;for(let g of parts){let blank=v.cuts.includes(j+1),cut=v.cuts.includes(j);h+=`<polygon points="${g.p.map(([x,y])=>[X(x+off),Y(y)].join(',')).join(' ')}" fill="${blank?'white':'none'}" stroke="#35536b" stroke-dasharray="${blank?'none':'5 3'}"/>`;if(!blank)for(let a of g.h)h+=`<circle cx="${X(a.x+off)}" cy="${Y(a.y)}" r="${a.r*s}" fill="${cut?'white':'none'}" stroke="#35536b"/>`}}for(let j=0;j<2;j++)h+=`<path d="M${X(j*P)} 25V220" stroke="#8194a4" stroke-dasharray="8 4"/><text x="${X((j+.5)*P)}" y="18" text-anchor="middle" font-size="12">S${j+1} ${j?'Obstřižení':'Děrování'}</text>`;for(let d of stops){let up=v.up[d.id]||0;h+=d.type==='side'?`<rect x="${X(d.x)}" y="${Y(B)-30}" width="7" height="${30+up*(B-d.y)*s}" fill="#d9aa62" stroke="#8a602b"/>`:`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r*s}" fill="none" stroke="#8a602b" stroke-dasharray="3 2"/>`;h+=`<text x="${X(d.x)+9}" y="${Y(B)-15}" font-size="11">D${d.id}</text>`}if(placing&&interactive)h+=`<path d="M${X(P+v.shift)} ${Y(B)}V200" stroke="green" stroke-width="3"/>`;h+=`<text x="15" y="245" font-size="12">Posuv → ${f(v.shift)} mm · krok ${f(P)} mm</text>`;return `<svg ${interactive?'id="cycle" onclick="insertStop(event)"':''} viewBox="0 0 650 260">${h}</svg>`}function insertStop(e){if(!placing)return;let l=layout(),s=Math.min(590/(4*l.P),150/l.B),p=e.currentTarget.createSVGPoint();p.x=e.clientX;p.y=e.clientY;p=p.matrixTransform(e.currentTarget.getScreenCTM().inverse());let x=(p.x-160)/s,y=(200-p.y)/s,v=sim(cursor),d={id:Math.max(0,...stops.map(d=>d.id))+1,type:placing,x:l.P+v.shift,y:Math.max(1,Math.min(l.B-1,y)),r:2};if(placing==='spring'){let hs=geom().flatMap(g=>v.cuts.filter(j=>!v.cuts.includes(j+1)).flatMap(j=>g.h.map(h=>({...h,x:h.x+v.shift-j*l.P}))));let h=hs.find(h=>Math.hypot(x-h.x,y-h.y)<h.r+4);if(h)d={...d,x:h.x-0.5,y:h.y,r:h.r-.5};else if(Math.abs(x-d.x)<8)d.x+=d.r;else return alert('Nevhodná hrana')}else if(Math.abs(x-d.x)>10)return alert('Vyber čelo pásu');if(collision(d))return alert('Kolize s pracovním prostorem střižníku');if(stops.some(a=>Math.hypot(a.x-d.x,a.y-d.y)<a.r+d.r))return alert('Obsazené místo');stops.push(d);sel=d.id;placing='';render()}
-function addA(){let a=$('actionType').value;actions.splice(Math.ceil(cursor),0,[a,sel]);cursor=Math.ceil(cursor)+1;render()}function playCycle(){if(playing){cancelAnimationFrame(playing);playing=0;return render()}cursor=0;let start=performance.now();function tick(now){cursor=Math.min(actions.length,(now-start)/1000);let v=sim(cursor);if(v.error||cursor>=actions.length){playing=0;render();return}let el=$('cycle');if(el)el.outerHTML=picture(cursor,true);$('cycleStatus').textContent=labelA(actions[Math.floor(cursor)]||['cut']);playing=requestAnimationFrame(tick)}playing=requestAnimationFrame(tick)}function calcRows(){let l=layout(),outer=len(G.outer)*l.rows,inner=G.holes.reduce((s,h)=>s+2*Math.PI*h.r,0)*l.rows,F=c.k*c.t*.8*c.rm*(outer+inner)/1000;return [['Plocha výstřižku','S = Sₒ − Sᵢ',net(),'mm²'],['Střižná délka','l = lₒ + lᵢ',outer+inner,'mm'],['Střižná síla','F = k·l·t·0,8Rm',F,'kN'],['Stírací síla (odhad 10 %)','0,1F',F*.1,'kN'],['Vyhazovací síla (odhad 3 %)','0,03F',F*.03,'kN'],['Střižná vůle celková (kv 0,05)','v = 0,05t',.05*c.t,'mm']]}function calcTable(){return `<table><tr><th>Veličina</th>${detail==='full'?'<th>Vzorec</th>':''}<th>Výsledek</th></tr>${calcRows().map(r=>`<tr><td>${r[0]}</td>${detail==='full'?`<td>${r[1]}</td>`:''}<td>${f(r[2])} ${r[3]}</td></tr>`).join('')}</table>`}function report(){let l=layout();return `<h2>Technologický návrh střihadla</h2>${selectedSections.map((n)=>`<article><h3>${n}</h3>${n===sections[0]?`<p>Materiál ${esc(c.material)} · t ${c.t} mm · Rm ${c.rm} MPa · tabule ${c.L} × ${c.W} mm</p>${drawing(l)}`:n===sections[1]?`${drawing(l)}<p>B ${f(l.B)} mm · krok ${f(l.P)} mm · můstek ${c.m} mm · okraj ${c.b} mm · využití tabule ${f(l.eta)} %</p>`:n===sections[2]?Array.from({length:actions.length+1},(_,i)=>`<div class="figure"><b>${i}. ${i?labelA(actions[i-1]):'Výchozí stav'}</b>${picture(i)}<p>${esc(sim(i).error||'Modelový stav')}</p></div>`).join(''):n===sections[3]?calcTable():'<p>Výukový prototyp: pevnost, tolerance, ostřihovače, pružinové mechanismy a úplné prostorové kontroly nejsou dokončeny. Výsledky nejsou výrobní dokumentací.</p>'}</article>`).join('')}`}
-const baseRender=render;render=function(){baseRender();let l=layout();if(tab===0){$('content').innerHTML+=`<p><label>Materiál <input value="${esc(c.material)}" onchange="c.material=this.value"></label></p><p><label>Import DXF (uzavřená přímková LWPOLYLINE a kružnice) <input type="file" accept=".dxf" onchange="importDXF(this.files[0])"></label></p>`}if(tab===2||tab===3){let v=sim(cursor);$('content').innerHTML=`<h2>Pracovní cyklus · ${Math.ceil(cursor)} / ${actions.length}</h2><div class="row"><button onclick="cursor=Math.max(0,Math.ceil(cursor)-1);render()">◀</button><button onclick="cursor=Math.min(actions.length,Math.floor(cursor)+1);render()">▶</button><button class="primary" onclick="playCycle()">${playing?'Pauza':'Přehrát cyklus'}</button><button onclick="$('catalog').hidden=!$('catalog').hidden">+ Přidat doraz</button></div><div id="catalog" hidden><button onclick="placing='side';render()">Boční posuvný</button><button onclick="placing='spring';render()">Spodní pružinový</button></div><p>${placing?'Vyber kontaktní hranu ve výkresu.':''}</p>${picture(cursor,true)}<p id="cycleStatus" style="color:${v.error?'#a33':'#365e82'}">${esc(v.error||'Modelový stav')}</p><div class="row"><select onchange="sel=+this.value">${stops.map(d=>`<option value="${d.id}" ${sel===d.id?'selected':''}>D${d.id} ${d.type==='side'?'boční':'pružinový'}</option>`).join('')}</select><select id="actionType"><option value="out">Vysunout</option><option value="in">Zasunout</option><option value="feed">Posun</option><option value="cut">Zdvih lisu</option></select><button onclick="addA()">+ Akce</button><button onclick="stops=stops.filter(d=>d.id!==sel);actions=actions.filter(a=>a[1]!==sel);cursor=0;render()">Odebrat doraz</button></div><h3>Animační podokno</h3>${actions.map((a,i)=>`<div class="row"><button onclick="cursor=${i+1};render()">${i+1}. ${labelA(a)}</button><button onclick="moveA(${i},-1)">↑</button><button onclick="moveA(${i},1)">↓</button><button onclick="actions.splice(${i},1);cursor=0;render()">×</button></div>`).join('')}<p><button onclick="cursor=actions.length;render()">Prověřit celý cyklus</button></p><small>Pružinový doraz: pouze kontrola polohy vůči střižníkům, nikoli funkční simulace pružiny.</small>`}if(tab===4)$('content').innerHTML='<h2>Výpočty</h2>'+calcTable()+'<p>Odhady součinitelů nejsou ověřené normové hodnoty. Ostřihovač není zahrnut.</p>';if(tab===5)$('content').innerHTML=`<h2>Výstupní dokumentace</h2>${sections.map((n,i)=>`<p><label><input type="checkbox" ${selectedSections.includes(n)?'checked':''} onchange="toggleSection(${i},this.checked)">${n}</label></p>`).join('')}<select onchange="detail=this.value"><option value="full" ${detail==='full'?'selected':''}>Vzorce a výsledky</option><option value="summary" ${detail==='summary'?'selected':''}>Souhrn</option></select> <button class="primary" onclick="$('report').innerHTML=report()">Náhled</button> <button onclick="$('report').innerHTML=report();window.print()">Tisk / PDF</button><div id="report"></div>`};function toggleSection(i,v){selectedSections=v?[...new Set([...selectedSections,sections[i]])]:selectedSections.filter(n=>n!==sections[i])}function moveA(i,d){let j=i+d;if(j>=0&&j<actions.length)[actions[i],actions[j]]=[actions[j],actions[i]];cursor=0;render()}async function importDXF(file){try{let lines=(await file.text()).split(/\r?\n/),pairs=[];for(let i=0;i+1<lines.length;i+=2)pairs.push([+lines[i].trim(),lines[i+1].trim()]);let ents=[],e=null;for(let [k,v] of pairs){if(k===0){if(e)ents.push(e);e={type:v,p:[],r:0,flag:0,bulge:false}}else if(e){if(k===10)e.p.push([+v,0]);if(k===20&&e.p.length)e.p.at(-1)[1]=+v;if(k===40)e.r=+v;if(k===70)e.flag=+v;if(k===42&&+v)e.bulge=true}}if(e)ents.push(e);let polys=ents.filter(e=>e.type==='LWPOLYLINE');if(polys.length!==1||!(polys[0].flag&1)||polys[0].bulge||ents.some(e=>['LINE','ARC','SPLINE','ELLIPSE','POLYLINE','INSERT'].includes(e.type)))throw Error('Podporována pouze jedna uzavřená přímková LWPOLYLINE a kružnice.');G={outer:polys[0].p,holes:ents.filter(e=>e.type==='CIRCLE').map(e=>({x:e.p[0][0],y:e.p[0][1],r:e.r}))};resetCycle();render()}catch(e){alert(e.message)}}go=function(i){cancelAnimationFrame(playing);playing=0;stopAnim();tab=i;render()};tab=0;render();
+    // Revision 026: independent nesting editor, shared cycle, output selection.
+    let manual = null,
+      variants = [],
+      chosenPart = 0,
+      angleStep = 5,
+      stockMode = "sheet";
+    const originalLayout = layout;
+    function bounds(p) {
+      return {
+        x: Math.min(...p.map((v) => v[0])),
+        y: Math.min(...p.map((v) => v[1])),
+        w: Math.max(...p.map((v) => v[0])) - Math.min(...p.map((v) => v[0])),
+        h: Math.max(...p.map((v) => v[1])) - Math.min(...p.map((v) => v[1])),
+      };
+    }
+    function partAt(a, x, y) {
+      let p = G.outer.map((v) => rotate(v, a)),
+        b = bounds(p);
+      return {
+        p: p.map((v) => [v[0] - b.x + x, v[1] - b.y + y]),
+        h: G.holes.map((h) => {
+          let q = rotate([h.x, h.y], a);
+          return { x: q[0] - b.x + x, y: q[1] - b.y + y, r: h.r };
+        }),
+        a,
+        x,
+        y,
+        w: b.w,
+        height: b.h,
+      };
+    }
+    function plan(mode, a) {
+      let q = partAt(a, 0, 0),
+        P = q.w + c.m,
+        B = q.height + 2 * c.b + c.cutter * c.trim,
+        base = c.b + (c.cutter === 2 ? c.trim : 0),
+        parts = [{ a, x: c.m / 2, y: base }];
+      if (mode === "double") {
+        parts.push({ a, x: c.m / 2, y: base + q.height + c.m });
+        B += q.height + c.m;
+      }
+      if (mode === "reverse") {
+        P *= 2;
+        parts.push({ a: a + 180, x: P / 2 + c.m / 2, y: base });
+      }
+      return { mode, P, B, parts };
+    }
+    function score(z) {
+      let n = z.parts.length,
+        count = Math.floor(c.L / z.P) * n,
+        strips = stockMode === "sheet" ? Math.floor(c.W / z.B) : 1;
+      return (
+        (100 * net() * count * strips) /
+        (c.L * (stockMode === "sheet" ? c.W : z.B))
+      );
+    }
+    function suggestPlans() {
+      variants = ["single", "double", "reverse"].map((mode) => {
+        let best = null;
+        for (let a = 0; a < 180; a += angleStep) {
+          let z = plan(mode, a);
+          if (!best || score(z) > score(best)) best = z;
+        }
+        return best;
+      });
+    }
+    function optimize() {
+      suggestPlans();
+      manual = structuredClone(
+        variants.reduce((a, b) => (score(a) >= score(b) ? a : b)),
+      );
+      applyPlan();
+    }
+    function applyPlan() {
+      c.mode = manual.mode;
+      c.a = manual.parts[0].a;
+      resetCycle();
+    }
+    function current() {
+      return manual || plan(c.mode, c.a);
+    }
+    layout = function (a, mode) {
+      if (arguments.length) return originalLayout(a, mode);
+      let z = current(),
+        q = partAt(z.parts[0].a, 0, 0);
+      return {
+        ...originalLayout(
+          z.parts[0].a,
+          z.mode === "double" ? "double" : "single",
+        ),
+        P: z.mode === "reverse" ? z.P / 2 : z.P,
+        B: z.B,
+        eta: score(z),
+        n: z.mode === "double" ? 2 : 1,
+        rows: z.mode === "double" ? 2 : 1,
+        mode: z.mode,
+        p: q.p,
+        holes: q.h,
+        w: q.w,
+        h: q.height,
+        count: Math.floor(c.L / z.P) * z.parts.length,
+      };
+    };
+    geom = function () {
+      let z = current();
+      return z.parts.slice(0, z.mode === "reverse" ? 1 : undefined).map((p) => {
+        let q = partAt(p.a, p.x, p.y);
+        return { p: q.p, h: q.h };
+      });
+    };
+    function validPlan() {
+      let z = current(),
+        parts = z.parts.map((p) => partAt(p.a, p.x, p.y)),
+        errors = [];
+      for (let q of parts)
+        if (
+          q.x < 0 ||
+          q.x + q.w > z.P ||
+          q.y < c.b + (c.cutter === 2 ? c.trim : 0) ||
+          q.y + q.height > z.B - c.b - (c.cutter ? c.trim : 0)
+        )
+          errors.push("Výstřižek mimo povolenou oblast");
+      for (let i = 0; i < parts.length; i++)
+        for (let j = 0; j < parts.length; j++)
+          for (let k of [-1, 0, 1]) {
+            if (i === j && !k) continue;
+            let a = parts[i],
+              b = parts[j],
+              dx = Math.max(
+                a.x - (b.x + b.w + k * z.P),
+                b.x + k * z.P - (a.x + a.w),
+                0,
+              ),
+              dy = Math.max(a.y - b.y - b.height, b.y - a.y - a.height, 0);
+            if (Math.hypot(dx, dy) < c.m - 1e-6)
+              errors.push(
+                "Nedostatečný můstek (konzervativní kontrola obálek)",
+              );
+          }
+      return [...new Set(errors)];
+    }
+    function nestSVG(full = false) {
+      let z = current(),
+        n = full ? Math.min(12, Math.floor(c.L / z.P)) : 1,
+        W = z.P * Math.max(1, n),
+        h = "";
+      for (let j = 0; j < Math.max(1, n); j++)
+        z.parts.forEach((p, i) => {
+          let q = partAt(p.a, p.x + j * z.P, p.y);
+          h += `<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map((v) => [v[0], z.B - v[1]].join(",")).join(" ")}" fill="${i === chosenPart ? "#81e0cc" : "#dce8f0"}" stroke="#126b68" stroke-width=".6"/>${q.h.map((a) => `<circle cx="${a.x}" cy="${z.B - a.y}" r="${a.r}" fill="white" stroke="#126b68" stroke-width=".5"/>`).join("")}</g>`;
+        });
+      return `<svg id="nestCanvas" viewBox="-5 -12 ${W + 10} ${z.B + 24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${h}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text></svg>`;
+    }
+    let fullNest = false;
+    const priorRender = render;
+    render = function () {
+      priorRender();
+      document
+        .querySelectorAll(".rail")
+        .forEach((e) => (e.style.display = "none"));
+      document
+        .querySelectorAll(".workspace")
+        .forEach((e) => (e.style.display = "block"));
+      $("nav").innerHTML = [
+        ["Projekt", 0],
+        ["Nástřih", 1],
+        ["Pracovní cyklus a dorazy", 2],
+        ["Výpočty", 4],
+        ["Výstupy", 5],
+      ]
+        .map(
+          ([n, i]) =>
+            `<button class="${tab === i ? "primary" : ""}" onclick="go(${i})">${n}</button>`,
+        )
+        .join("");
+      if (tab === 1) {
+        if (!manual) optimize();
+        nestRender();
+      }
+    };
+    const oldSave = save;
+    save = function () {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            JSON.stringify({
+              version: 26,
+              c,
+              G,
+              actions,
+              stops,
+              selectedSections,
+              detail,
+              manual,
+              stockMode,
+            }),
+          ],
+          { type: "application/json" },
+        ),
+      );
+      a.download = "projekt.tech";
+      a.click();
+    };
+    const oldLoad = load;
+    load = async function (file) {
+      let o = JSON.parse(await file.text());
+      if (o.version === 26) {
+        c = o.c;
+        G = o.G;
+        actions = o.actions;
+        stops = o.stops;
+        selectedSections = o.selectedSections;
+        detail = o.detail;
+        manual = o.manual;
+        stockMode = o.stockMode;
+        cursor = 0;
+        render();
+      } else {
+        manual = null;
+        await oldLoad(file);
+      }
+    };
+    set = function (k, v) {
+      c[k] = v;
+      suggestPlans();
+      render();
+    };
+    optimize();
 
-// Revision 026: independent nesting editor, shared cycle, output selection.
-let manual=null, variants=[], chosenPart=0, angleStep=5, stockMode='sheet';
-const originalLayout=layout;
-function bounds(p){return {x:Math.min(...p.map(v=>v[0])),y:Math.min(...p.map(v=>v[1])),w:Math.max(...p.map(v=>v[0]))-Math.min(...p.map(v=>v[0])),h:Math.max(...p.map(v=>v[1]))-Math.min(...p.map(v=>v[1]))}}
-function partAt(a,x,y){let p=G.outer.map(v=>rotate(v,a)),b=bounds(p);return {p:p.map(v=>[v[0]-b.x+x,v[1]-b.y+y]),h:G.holes.map(h=>{let q=rotate([h.x,h.y],a);return {x:q[0]-b.x+x,y:q[1]-b.y+y,r:h.r}}),a,x,y,w:b.w,height:b.h}}
-function plan(mode,a){let q=partAt(a,0,0),P=q.w+c.m,B=q.height+2*c.b+c.cutter*c.trim,base=c.b+(c.cutter===2?c.trim:0),parts=[{a,x:c.m/2,y:base}];if(mode==='double'){parts.push({a,x:c.m/2,y:base+q.height+c.m});B+=q.height+c.m}if(mode==='reverse'){P*=2;parts.push({a:a+180,x:P/2+c.m/2,y:base})}return {mode,P,B,parts}}
-function score(z){let n=z.parts.length, count=Math.floor(c.L/z.P)*n, strips=stockMode==='sheet'?Math.floor(c.W/z.B):1;return 100*net()*count*strips/(c.L*(stockMode==='sheet'?c.W:z.B))}
-function optimize(){variants=['single','double','reverse'].map(mode=>{let best=null;for(let a=0;a<180;a+=angleStep){let z=plan(mode,a);if(!best||score(z)>score(best))best=z}return best});manual=structuredClone(variants.reduce((a,b)=>score(a)>=score(b)?a:b));applyPlan()}
-function applyPlan(){c.mode=manual.mode;c.a=manual.parts[0].a;resetCycle()}
-function current(){return manual||plan(c.mode,c.a)}
-layout=function(a,mode){if(arguments.length)return originalLayout(a,mode);let z=current(),q=partAt(z.parts[0].a,0,0);return {...originalLayout(z.parts[0].a,z.mode==='double'?'double':'single'),P:z.mode==='reverse'?z.P/2:z.P,B:z.B,eta:score(z),n:z.mode==='double'?2:1,rows:z.mode==='double'?2:1,mode:z.mode,p:q.p,holes:q.h,w:q.w,h:q.height,count:Math.floor(c.L/z.P)*z.parts.length}}
-geom=function(){let z=current();return z.parts.slice(0,z.mode==='reverse'?1:undefined).map(p=>{let q=partAt(p.a,p.x,p.y);return {p:q.p,h:q.h}})};
-function validPlan(){let z=current(),parts=z.parts.map(p=>partAt(p.a,p.x,p.y)),errors=[];for(let q of parts)if(q.x<0||q.x+q.w>z.P||q.y<c.b+(c.cutter===2?c.trim:0)||q.y+q.height>z.B-c.b-(c.cutter?c.trim:0))errors.push('Výstřižek mimo povolenou oblast');for(let i=0;i<parts.length;i++)for(let j=0;j<parts.length;j++)for(let k of [-1,0,1]){if(i===j&&!k)continue;let a=parts[i],b=parts[j],dx=Math.max(a.x-(b.x+b.w+k*z.P),b.x+k*z.P-(a.x+a.w),0),dy=Math.max(a.y-b.y-b.height,b.y-a.y-a.height,0);if(Math.hypot(dx,dy)<c.m-1e-6)errors.push('Nedostatečný můstek (konzervativní kontrola obálek)')}return [...new Set(errors)]}
-function nestSVG(full=false){let z=current(),n=full?Math.min(12,Math.floor(c.L/z.P)):1,W=z.P*Math.max(1,n),h='';for(let j=0;j<Math.max(1,n);j++)z.parts.forEach((p,i)=>{let q=partAt(p.a,p.x+j*z.P,p.y);h+=`<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map(v=>[v[0],z.B-v[1]].join(',')).join(' ')}" fill="${i===chosenPart?'#a9cce6':'#dce8f0'}" stroke="#35536b" stroke-width=".6"/>${q.h.map(a=>`<circle cx="${a.x}" cy="${z.B-a.y}" r="${a.r}" fill="white" stroke="#35536b" stroke-width=".5"/>`).join('')}</g>`});return `<svg id="nestCanvas" viewBox="-5 -12 ${W+10} ${z.B+24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${h}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text></svg>`}
-let fullNest=false;
-function nestRender(){let z=current(),p=z.parts[chosenPart]||z.parts[0];$('content').innerHTML=`<h2>Nástřihový plán</h2><div class="row"><label>Můstek <input type="number" min="0" value="${c.m}" onchange="c.m=+this.value;optimize();render()"></label><label>Okraj <input type="number" min="0" value="${c.b}" onchange="c.b=+this.value;optimize();render()"></label><label>Úhlový krok <select onchange="angleStep=+this.value"><option>5</option><option>1</option><option>10</option><option>15</option></select></label><button class="primary" onclick="optimize();chosenPart=0;render()">Automaticky najít nejlepší</button></div><table><tr><th>Strategie</th><th>Využití</th><th></th></tr>${variants.map((v,i)=>`<tr><td>${['Jedna řada','Dvě řady','Druhý průchod – otočení pásu'][i]}${score(v)>=Math.max(...variants.map(score))?' ★':''}</td><td>${f(score(v))} %</td><td><button onclick="manual=structuredClone(variants[${i}]);chosenPart=0;applyPlan();render()">Zvolit</button></td></tr>`).join('')}</table><h3>Ruční editor opakující se skupiny</h3><button onclick="fullNest=!fullNest;render()">${fullNest?'Zobrazit skupinu':'Zobrazit celý pás (náhled)'}</button>${nestSVG(fullNest)}<div class="row"><label>Výstřižek <select onchange="chosenPart=+this.value;render()">${z.parts.map((_,i)=>`<option value="${i}" ${i===chosenPart?'selected':''}>${i+1}</option>`).join('')}</select></label>${['x','y','a'].map(k=>`<label>${k==='a'?'Úhel °':k.toUpperCase()+' mm'} <input type="number" step="0.1" value="${p[k]}" onchange="current().parts[chosenPart].${k}=+this.value;applyPlan();render()"></label>`).join('')}<label>Perioda <input type="number" min="1" value="${z.P}" onchange="manual.P=+this.value;applyPlan();render()"></label><label>Šířka <input type="number" min="1" value="${z.B}" onchange="manual.B=+this.value;applyPlan();render()"></label></div><p>Využití: <b>${f(score(z))} %</b> · ${validPlan().join('; ')||'Obálková kontrola bez chyby'}</p><small>Druhý průchod je předběžná geometrická varianta; registrace po otočení a kontinuita pásu nejsou ověřeny. Změna nástřihu obnoví pracovní cyklus.</small>`;let svg=$('nestCanvas'),drag=null;function pt(e){let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}svg.onpointerdown=e=>{let g=e.target.closest('[data-part]');if(!g||fullNest)return;chosenPart=+g.dataset.part;let q=pt(e),p=z.parts[chosenPart];drag={x:q.x,y:q.y,px:p.x,py:p.y};svg.setPointerCapture(e.pointerId)};svg.onpointermove=e=>{if(!drag)return;let q=pt(e),p=z.parts[chosenPart];p.x=drag.px+q.x-drag.x;p.y=drag.py-q.y+drag.y;let tmp=document.createElement('div');tmp.innerHTML=nestSVG(false);svg.innerHTML=tmp.firstChild.innerHTML};svg.onpointerup=()=>{if(drag){drag=null;applyPlan();render()}}}
-const priorRender=render;render=function(){priorRender();document.querySelectorAll('.rail').forEach(e=>e.style.display='none');document.querySelectorAll('.workspace').forEach(e=>e.style.display='block');$('nav').innerHTML=[['Projekt',0],['Nástřih',1],['Pracovní cyklus a dorazy',2],['Výpočty',4],['Výstupy',5]].map(([n,i])=>`<button class="${tab===i?'primary':''}" onclick="go(${i})">${n}</button>`).join('');if(tab===1){if(!manual)optimize();nestRender()}if(tab===0)$('content').innerHTML+=`<p><label>Polotovar <select onchange="stockMode=this.value;optimize();render()"><option value="sheet" ${stockMode==='sheet'?'selected':''}>Tabule</option><option value="strip" ${stockMode==='strip'?'selected':''}>Pás konečné délky</option></select></label></p>`};
-const oldSave=save;save=function(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:26,c,G,actions,stops,selectedSections,detail,manual,stockMode})],{type:'application/json'}));a.download='projekt.tech';a.click()};
-const oldLoad=load;load=async function(file){let o=JSON.parse(await file.text());if(o.version===26){c=o.c;G=o.G;actions=o.actions;stops=o.stops;selectedSections=o.selectedSections;detail=o.detail;manual=o.manual;stockMode=o.stockMode;cursor=0;render()}else{manual=null;await oldLoad(file)}};
-const oldImport=importDXF;importDXF=async function(file){manual=null;await oldImport(file);optimize();render()};
-const oldSet=set;set=function(k,v){manual=null;oldSet(k,v);optimize();render()};
-optimize();render();
+    // 027: shared report, geometric distance and additional project settings.
+    let opts = {
+      student: "",
+      guide: 1,
+      kv: 0.05,
+      stripWidth: 1000,
+      role: "teacher",
+      formula: "auto",
+      library: [],
+      reportItems: null,
+    };
+    function cross(a, b, c) {
+      return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    }
+    function inside(p, poly) {
+      let v = false;
+      for (let [a, b] of edges(poly))
+        if (
+          a[1] > p[1] !== b[1] > p[1] &&
+          p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
+        )
+          v = !v;
+      return v;
+    }
+    function separation(a, b) {
+      if (inside(a[0], b) || inside(b[0], a)) return 0;
+      let m = Infinity;
+      for (let [p, q] of edges(a))
+        for (let [r, t] of edges(b)) {
+          if (
+            cross(p, q, r) * cross(p, q, t) < 0 &&
+            cross(r, t, p) * cross(r, t, q) < 0
+          )
+            return 0;
+          m = Math.min(
+            m,
+            dist({ x: p[0], y: p[1] }, r, t),
+            dist({ x: q[0], y: q[1] }, r, t),
+            dist({ x: r[0], y: r[1] }, p, q),
+            dist({ x: t[0], y: t[1] }, p, q),
+          );
+        }
+      return m;
+    }
+    validPlan = function () {
+      let z = current(),
+        a = z.parts.map((p) => partAt(p.a, p.x, p.y)),
+        err = [];
+      if (!(z.P > 0 && z.B > 0)) return ["Neplatné rozměry"];
+      for (let p of a)
+        if (
+          p.x < 0 ||
+          p.x + p.w > z.P + 1e-7 ||
+          p.y < c.b + (c.cutter === 2 ? c.trim : 0) - 1e-7 ||
+          p.y + p.height > z.B - c.b - (c.cutter ? c.trim : 0) + 1e-7
+        )
+          err.push("Nedostatečný okraj");
+      for (let i = 0; i < a.length; i++)
+        for (let j = 0; j < a.length; j++)
+          for (let k of [-1, 0, 1])
+            if (i !== j || k)
+              if (
+                separation(
+                  a[i].p,
+                  a[j].p.map(([x, y]) => [x + k * z.P, y]),
+                ) <
+                Math.max(c.m, 1e-7) - 1e-8
+              )
+                err.push("Kolize nebo nedostatečný můstek");
+      return [...new Set(err)];
+    };
+    const oldScore27 = score;
+    score = function (z) {
+      if (stockMode === "coil")
+        return (100 * net() * z.parts.length) / (z.P * z.B);
+      if (stockMode === "strip" && z.B > opts.stripWidth) return 0;
+      return oldScore27(z);
+    };
+    const oldPlan27 = plan;
+    plan = function (mode, a) {
+      let z = oldPlan27(mode, a);
+      if (mode === "reverse") {
+        let q = partAt(a, 0, 0),
+          r = partAt(a + 180, 0, 0);
+        z.parts[1].y = z.B - z.parts[0].y - r.height;
+        z.parts[1].x = z.P - z.parts[0].x - q.w;
+      }
+      return z;
+    };
+    const oldCalc27 = calcRows;
+    calcRows = function () {
+      let r = oldCalc27(),
+        F = r[2][2],
+        l = layout(),
+        v = opts.kv * c.t;
+      r[5] = ["Celková střižná vůle", "v = kv·t", v, "mm"];
+      r.push(
+        ["Střižná práce (odhad)", "W = 0,6·F·t", 0.6 * F * c.t, "J"],
+        ["Mezera vodicích lišt", "B + vůle", l.B + opts.guide, "mm"],
+        ["Využití materiálu", "η = S výrobků / S polotovaru", l.eta, "%"],
+      );
+      let sx = 0,
+        sy = 0,
+        L = 0;
+      for (let g of geom()) {
+        for (let [a, b] of edges(g.p)) {
+          let w = Math.hypot(a[0] - b[0], a[1] - b[1]);
+          L += w;
+          sx += w * ((a[0] + b[0]) / 2 + l.P);
+          sy += (w * (a[1] + b[1])) / 2;
+        }
+        for (let h of g.h) {
+          let w = 2 * Math.PI * h.r;
+          L += w;
+          sx += w * h.x;
+          sy += w * h.y;
+        }
+      }
+      if (L) {
+        r.push(
+          ["Těžiště sil X (bez ostřihu)", "Σ(li·xi)/Σli", sx / L, "mm"],
+          ["Těžiště sil Y (bez ostřihu)", "Σ(li·yi)/Σli", sy / L, "mm"],
+        );
+      }
+      return r;
+    };
+    let reportNames = [
+      "Identifikace a materiál",
+      "Výkres výstřižku",
+      "Zvolený nástřih a parametry",
+      "Porovnání variant",
+      "Pracovní cyklus – všechny obrázky",
+      "Tabulka dorazů",
+      "Výpočty",
+      "Rozměry kruhových střižníků",
+      "Kontroly a omezení",
+      "Použité podklady",
+    ];
+    opts.reportItems = [...reportNames];
+    function partView() {
+      let q = partAt(0, 0, 0);
+      return `<svg viewBox="-8 -8 ${q.w + 16} ${q.height + 20}"><polygon points="${q.p.map(([x, y]) => [x, q.height - y].join(",")).join(" ")}" fill="#c9f4ed" stroke="#087e75" stroke-width=".5"/>${q.h.map((h) => `<circle cx="${h.x}" cy="${q.height - h.y}" r="${h.r}" fill="white" stroke="#087e75" stroke-width=".5"/><text x="${h.x}" y="${q.height - h.y}" font-size="3">Ø${f(2 * h.r)}</text>`).join("")}<text x="0" y="${q.height + 6}" font-size="4">Obálka ${f(q.w)} × ${f(q.height)} mm</text></svg>`;
+    }
+    function reportBody(n) {
+      let z = current(),
+        l = layout();
+      switch (n) {
+        case reportNames[0]:
+          return `<p>${esc(opts.student)} · ${esc(c.material)} · t=${c.t} mm · Rm=${c.rm} MPa · ${stockMode} · ${c.L} × ${c.W} mm</p>`;
+        case reportNames[1]:
+          return partView();
+        case reportNames[2]:
+          return (
+            nestSVG(true) +
+            `<p>B=${f(z.B)} mm; perioda=${f(z.P)} mm; můstek=${c.m} mm; okraj=${c.b} mm; využití=${planIssues().length ? planIssues().join(", ") : f(score(z)) + " %"}</p>`
+          );
+        case reportNames[3]:
+          return variants
+            .map((v) => `<p>${v.mode}: ${f(score(v))} %</p>`)
+            .join("");
+        case reportNames[4]:
+          return Array.from(
+            { length: actions.length + 1 },
+            (_, i) =>
+              `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${picture(i)}<p>${esc(sim(i).error || "Modelový stav")}</p></div>`,
+          ).join("");
+        case reportNames[5]:
+          return stops
+            .map(
+              (d) =>
+                `<p>D${d.id} · ${d.type} · X=${f(d.x)} Y=${f(d.y)} mm · Ø=${f(2 * d.r)} mm</p>`,
+            )
+            .join("");
+        case reportNames[6]:
+          return calcTable();
+        case reportNames[7]:
+          return G.holes
+            .map(
+              (h) =>
+                `<p>Jmenovitý otvor Ø${f(2 * h.r)}: střižník Ø${f(2 * h.r)}, střižnice Ø${f(2 * h.r + opts.kv * c.t)} mm (bez tolerancí)</p>`,
+            )
+            .join("");
+        case reportNames[8]:
+          return `<p>${esc(validPlan().join("; ") || "Geometrická kontrola nástřihu bez zjištěné chyby")} · ${esc(sim(actions.length).error || "Modelový cyklus bez zjištěné chyby")}</p><p>Prostorové kolize, registrace druhého průchodu, ostřihovače a pevnost nejsou ověřeny.</p>`;
+        default:
+          return (
+            opts.library.map((x) => `<p>${esc(x.name)}</p>`).join("") ||
+            "<p>Žádné připojené podklady.</p>"
+          );
+      }
+    }
+    report = function () {
+      return (
+        "<h2>Technologický návrh střihadla</h2>" +
+        opts.reportItems
+          .map((n) => `<article><h3>${n}</h3>${reportBody(n)}</article>`)
+          .join("")
+      );
+    };
+    const render27 = render;
+    render = function () {
+      render27();
+      if (tab === 0) {
+        $("content").innerHTML = `
+<div class="bar"><h2>Projekt</h2><div class="row"><label class="file">Otevřít projekt<input hidden type="file" accept=".tech,.json" onchange="load(this.files[0])"></label><button onclick="save()">Uložit projekt</button><button class="primary" onclick="go(1)">Nástřihový plán →</button></div></div>
+<div class="editor"><div><div class="bar"><b>${esc(G.name || "Ukázkový díl")}</b><span>${f(net())} mm² · ${G.holes.length} otvorů</span></div>${partView()}
+<label class="upload">＋ Importovat výstřižek<input hidden type="file" accept=".dxf,.step,.stp,.iges,.igs,.sldprt" onchange="importPart(this.files[0]);this.value=''"><small>DXF · STEP · IGES · SolidWorks SLDPRT jako příloha</small></label><p id="cadStatus" role="status"></p>
+<small>DXF přijímá úsečky, rovné uzavřené polyčáry a kružnice. STEP a IGES použijí největší rovinnou plochu. Ze SolidWorks exportujte rozvin. Po importu ověřte rozměry a tloušťku.</small></div>
+<aside><h3>Materiál a polotovar</h3><div class="fields"><label>Materiál<input value="${esc(c.material)}" onchange="c.material=this.value"></label>${field("t", "Tloušťka [mm]")}${field("rm", "Rm [MPa]")}${field("L", "Délka [mm]")}${field("W", "Tabule [mm]")}<label>Student <input value="${esc(opts.student)}" onchange="opts.student=this.value"></label><label>Vůle lišt [mm] <input type="number" value="${opts.guide}" onchange="opts.guide=+this.value"></label><label>kv <input type="number" step=".01" value="${opts.kv}" onchange="opts.kv=+this.value"></label><label>Režim polotovaru <select onchange="stockMode=this.value;suggestPlans();render()"><option value="sheet" ${stockMode === "sheet" ? "selected" : ""}>Tabule</option><option value="strip" ${stockMode === "strip" ? "selected" : ""}>Pás</option><option value="coil" ${stockMode === "coil" ? "selected" : ""}>Svitek</option></select></label><label>Šířka pásu <input type="number" value="${opts.stripWidth}" onchange="if(+this.value>0)opts.stripWidth=+this.value;suggestPlans();render()"></label></div></aside></div><p>Podklady projektu <input type="file" multiple onchange="addDocs(this.files)"></p>${opts.library.map((x) => `<p>${esc(x.name)} <button onclick="downloadDoc(${opts.library.indexOf(x)})">Otevřít kopii</button></p>`).join("")}`;
+      }
+      if (tab === 5) {
+        $("content").innerHTML =
+          `<h2>Závěrečná dokumentace</h2><div class="row"><button onclick="opts.reportItems=[...reportNames];render()">Vše</button><button onclick="opts.reportItems=[];render()">Nic</button></div>${reportNames.map((n) => `<p><label><input type="checkbox" ${opts.reportItems.includes(n) ? "checked" : ""} onchange="toggle27('${n}',this.checked)">${n}</label></p>`).join("")}<label>Výpočty <select onchange="detail=this.value"><option value="full" ${detail === "full" ? "selected" : ""}>Vzorce a výsledky</option><option value="summary" ${detail === "summary" ? "selected" : ""}>Souhrn</option></select></label><div class="row"><button onclick="document.getElementById('report').innerHTML=report()">Náhled</button><button onclick="document.getElementById('report').innerHTML=report();window.print()">Tisk / PDF</button></div><div id="report"></div>`;
+      }
+    };
+    function toggle27(n, v) {
+      opts.reportItems = v
+        ? [...new Set([...opts.reportItems, n])]
+        : opts.reportItems.filter((x) => x !== n);
+    }
+    async function addDocs(files) {
+      for (let file of files) {
+        let data = await new Promise((ok, no) => {
+          let r = new FileReader();
+          r.onload = () => ok(r.result);
+          r.onerror = no;
+          r.readAsDataURL(file);
+        });
+        opts.library.push({ name: file.name, data });
+      }
+      render();
+    }
+    function downloadDoc(i) {
+      let a = document.createElement("a");
+      a.href = opts.library[i].data;
+      a.download = opts.library[i].name;
+      a.click();
+    }
+    save = function () {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            JSON.stringify({
+              version: 27,
+              c,
+              G,
+              actions,
+              stops,
+              selectedSections,
+              detail,
+              manual,
+              stockMode,
+              opts,
+            }),
+          ],
+          { type: "application/json" },
+        ),
+      );
+      a.download = "projekt.tech";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    const load27 = load;
+    load = async function (file) {
+      try {
+        let o = JSON.parse(await file.text());
+        if (o.version !== 27) {
+          if (![10, 26].includes(o.version))
+            throw Error("Neznámá verze projektu");
+          chosenPart = 0;
+          clearHistory();
+          await load27(file);
+          suggestPlans();
+          render();
+          return;
+        }
+        c = o.c;
+        G = o.G;
+        actions = o.actions;
+        stops = o.stops;
+        selectedSections = o.selectedSections;
+        detail = o.detail;
+        manual = o.manual;
+        stockMode = o.stockMode;
+        opts = o.opts;
+        clearHistory();
+        suggestPlans();
+        cursor = 0;
+        chosenPart = 0;
+        render();
+      } catch (e) {
+        alert("Projekt nelze načíst: " + e.message);
+      }
+    };
+    optimize();
 
-// 027: shared report, geometric distance and additional project settings.
-let opts={student:'',guide:1,kv:.05,stripWidth:1000,role:'teacher',formula:'auto',library:[],reportItems:null};
-function cross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])}
-function inside(p,poly){let v=false;for(let [a,b] of edges(poly))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}
-function separation(a,b){if(inside(a[0],b)||inside(b[0],a))return 0;let m=Infinity;for(let [p,q] of edges(a))for(let [r,t] of edges(b)){if(cross(p,q,r)*cross(p,q,t)<0&&cross(r,t,p)*cross(r,t,q)<0)return 0;m=Math.min(m,dist({x:p[0],y:p[1]},r,t),dist({x:q[0],y:q[1]},r,t),dist({x:r[0],y:r[1]},p,q),dist({x:t[0],y:t[1]},p,q))}return m}
-validPlan=function(){let z=current(),a=z.parts.map(p=>partAt(p.a,p.x,p.y)),err=[];if(!(z.P>0&&z.B>0))return ['Neplatné rozměry'];for(let p of a)if(p.x<0||p.x+p.w>z.P+1e-7||p.y<c.b+(c.cutter===2?c.trim:0)-1e-7||p.y+p.height>z.B-c.b-(c.cutter?c.trim:0)+1e-7)err.push('Nedostatečný okraj');for(let i=0;i<a.length;i++)for(let j=0;j<a.length;j++)for(let k of [-1,0,1])if(i!==j||k)if(separation(a[i].p,a[j].p.map(([x,y])=>[x+k*z.P,y]))<Math.max(c.m,1e-7)-1e-8)err.push('Kolize nebo nedostatečný můstek');return [...new Set(err)]};
-const oldScore27=score;score=function(z){if(stockMode==='coil')return 100*net()*z.parts.length/(z.P*z.B);if(stockMode==='strip'&&z.B>opts.stripWidth)return 0;return oldScore27(z)};
-const oldPlan27=plan;plan=function(mode,a){let z=oldPlan27(mode,a);if(mode==='reverse'){let q=partAt(a,0,0),r=partAt(a+180,0,0);z.parts[1].y=z.B-z.parts[0].y-r.height;z.parts[1].x=z.P-z.parts[0].x-q.w;}return z};
-const oldCalc27=calcRows;calcRows=function(){let r=oldCalc27(),F=r[2][2],l=layout(),v=opts.kv*c.t; r[5]=['Celková střižná vůle','v = kv·t',v,'mm'];r.push(['Střižná práce (odhad)','W = 0,6·F·t',.6*F*c.t,'J'],['Mezera vodicích lišt','B + vůle',l.B+opts.guide,'mm'],['Využití materiálu','η = S výrobků / S polotovaru',l.eta,'%']);let sx=0,sy=0,L=0;for(let g of geom()){for(let [a,b] of edges(g.p)){let w=Math.hypot(a[0]-b[0],a[1]-b[1]);L+=w;sx+=w*((a[0]+b[0])/2+l.P);sy+=w*(a[1]+b[1])/2}for(let h of g.h){let w=2*Math.PI*h.r;L+=w;sx+=w*h.x;sy+=w*h.y}}if(L){r.push(['Těžiště sil X (bez ostřihu)','Σ(li·xi)/Σli',sx/L,'mm'],['Těžiště sil Y (bez ostřihu)','Σ(li·yi)/Σli',sy/L,'mm'])}return r};
-let reportNames=['Identifikace a materiál','Výkres výstřižku','Zvolený nástřih a parametry','Porovnání variant','Pracovní cyklus – všechny obrázky','Tabulka dorazů','Výpočty','Rozměry kruhových střižníků','Kontroly a omezení','Použité podklady'];opts.reportItems=[...reportNames];
-function partView(){let q=partAt(0,0,0);return `<svg viewBox="-8 -8 ${q.w+16} ${q.height+20}"><polygon points="${q.p.map(([x,y])=>[x,q.height-y].join(',')).join(' ')}" fill="none" stroke="black" stroke-width=".5"/>${q.h.map(h=>`<circle cx="${h.x}" cy="${q.height-h.y}" r="${h.r}" fill="none" stroke="black" stroke-width=".5"/><text x="${h.x}" y="${q.height-h.y}" font-size="3">Ø${f(2*h.r)}</text>`).join('')}<text x="0" y="${q.height+6}" font-size="4">Obálka ${f(q.w)} × ${f(q.height)} mm</text></svg>`}
-function reportBody(n){let z=current(),l=layout();switch(n){case reportNames[0]:return `<p>${esc(opts.student)} · ${esc(c.material)} · t=${c.t} mm · Rm=${c.rm} MPa · ${stockMode} · ${c.L} × ${c.W} mm</p>`;case reportNames[1]:return partView();case reportNames[2]:return nestSVG(true)+`<p>B=${f(z.B)} mm; perioda=${f(z.P)} mm; můstek=${c.m} mm; okraj=${c.b} mm; využití=${f(score(z))} %</p>`;case reportNames[3]:return variants.map(v=>`<p>${v.mode}: ${f(score(v))} %</p>`).join('');case reportNames[4]:return Array.from({length:actions.length+1},(_,i)=>`<div class="figure"><h4>${i}. ${i?labelA(actions[i-1]):'Výchozí stav'}</h4>${picture(i)}<p>${esc(sim(i).error||'Modelový stav')}</p></div>`).join('');case reportNames[5]:return stops.map(d=>`<p>D${d.id} · ${d.type} · X=${f(d.x)} Y=${f(d.y)} mm · Ø=${f(2*d.r)} mm</p>`).join('');case reportNames[6]:return calcTable();case reportNames[7]:return G.holes.map(h=>`<p>Jmenovitý otvor Ø${f(2*h.r)}: střižník Ø${f(2*h.r)}, střižnice Ø${f(2*h.r+opts.kv*c.t)} mm (bez tolerancí)</p>`).join('');case reportNames[8]:return `<p>${esc(validPlan().join('; ')||'Geometrická kontrola nástřihu bez zjištěné chyby')} · ${esc(sim(actions.length).error||'Modelový cyklus bez zjištěné chyby')}</p><p>Prostorové kolize, registrace druhého průchodu, ostřihovače a pevnost nejsou ověřeny.</p>`;default:return opts.library.map(x=>`<p>${esc(x.name)}</p>`).join('')||'<p>Žádné připojené podklady.</p>'}}
-report=function(){return '<h2>Technologický návrh střihadla</h2>'+opts.reportItems.map(n=>`<article><h3>${n}</h3>${reportBody(n)}</article>`).join('')};
-const render27=render;render=function(){render27();if(tab===0){$('content').innerHTML+=`<section><h3>Vstupní údaje a podklady</h3>${partView()}<label>Student <input value="${esc(opts.student)}" onchange="opts.student=this.value"></label><label>Vůle lišt [mm] <input type="number" value="${opts.guide}" onchange="opts.guide=+this.value"></label><label>kv <input type="number" step=".01" value="${opts.kv}" onchange="opts.kv=+this.value"></label><label>Režim polotovaru <select onchange="stockMode=this.value;optimize();render()"><option value="sheet" ${stockMode==='sheet'?'selected':''}>Tabule</option><option value="strip" ${stockMode==='strip'?'selected':''}>Pás</option><option value="coil" ${stockMode==='coil'?'selected':''}>Svitek</option></select></label><label>Šířka pásu <input type="number" value="${opts.stripWidth}" onchange="opts.stripWidth=+this.value;optimize();render()"></label><p>Podklady projektu <input type="file" multiple onchange="addDocs(this.files)"></p>${opts.library.map(x=>`<p>${esc(x.name)} <button onclick="downloadDoc(${opts.library.indexOf(x)})">Otevřít kopii</button></p>`).join('')}</section>`}if(tab===1){$('content').innerHTML+=`<div class="row"><button onclick="let z=current();z.parts.push({...z.parts[chosenPart],x:z.parts[chosenPart].x+10});chosenPart=z.parts.length-1;applyPlan();render()">+ Výstřižek</button><button onclick="if(current().parts.length>1){current().parts.splice(chosenPart,1);chosenPart=0;applyPlan();render()}">Odebrat výstřižek</button><button onclick="current().parts[chosenPart].a+=90;applyPlan();render()">Otočit 90°</button></div>`}if(tab===5){$('content').innerHTML=`<h2>Závěrečná dokumentace</h2><div class="row"><button onclick="opts.reportItems=[...reportNames];render()">Vše</button><button onclick="opts.reportItems=[];render()">Nic</button></div>${reportNames.map(n=>`<p><label><input type="checkbox" ${opts.reportItems.includes(n)?'checked':''} onchange="toggle27('${n}',this.checked)">${n}</label></p>`).join('')}<label>Výpočty <select onchange="detail=this.value"><option value="full" ${detail==='full'?'selected':''}>Vzorce a výsledky</option><option value="summary" ${detail==='summary'?'selected':''}>Souhrn</option></select></label><div class="row"><button onclick="document.getElementById('report').innerHTML=report()">Náhled</button><button onclick="document.getElementById('report').innerHTML=report();window.print()">Tisk / PDF</button></div><div id="report"></div>`}};
-function toggle27(n,v){opts.reportItems=v?[...new Set([...opts.reportItems,n])]:opts.reportItems.filter(x=>x!==n)}
-async function addDocs(files){for(let file of files){let data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)});opts.library.push({name:file.name,data})}render()}
-function downloadDoc(i){let a=document.createElement('a');a.href=opts.library[i].data;a.download=opts.library[i].name;a.click()}
-save=function(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:27,c,G,actions,stops,selectedSections,detail,manual,stockMode,opts})],{type:'application/json'}));a.download='projekt.tech';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-const load27=load;load=async function(file){try{let o=JSON.parse(await file.text());if(o.version!==27)return load27(file);c=o.c;G=o.G;actions=o.actions;stops=o.stops;selectedSections=o.selectedSections;detail=o.detail;manual=o.manual;stockMode=o.stockMode;opts=o.opts;cursor=0;chosenPart=0;render()}catch(e){alert('Projekt nelze načíst: '+e.message)}};
-optimize();render();
-
-// 028: calculation detail and consistent selected layout for supported strategies.
-opts.strength={E:210000,L:20,n:2,allow:800};opts.tolerances={};opts.constraints=[];
-const baseLayout28=layout;
-layout=function(...args){let l=baseLayout28(...args);if(!args.length&&manual){l.B=manual.B;l.P=manual.P;l.rows=manual.parts.length;l.n=manual.mode==='reverse'?1:l.rows;l.eta=score(manual)}return l};
-geom=function(){let z=current();return z.parts.filter((p,i)=>z.mode!=='reverse'||i===0).map(p=>{let q=partAt(p.a,p.x,p.y);return {p:q.p,h:q.h}})};
-const oldRows28=calcRows;calcRows=function(){let r=oldRows28(),g=geom(),L=g.reduce((s,p)=>s+len(p.p)+p.h.reduce((a,h)=>a+2*Math.PI*h.r,0),0),F=c.k*c.t*.8*c.rm*L/1000;r[1][2]=L;r[2][2]=F;r[3][2]=F*.1;r[4][2]=F*.03;r[6][2]=.6*F*c.t;return r};
-calcTable=function(){let rows=calcRows();return `<table><tr><th>Veličina</th>${detail==='full'?'<th>Vzorec / dosazení</th>':''}<th>Výsledek</th></tr>${rows.map((r,i)=>`<tr><td>${r[0]}</td>${detail==='full'?`<td>${r[1]}${i===2?`<br>${c.k} × ${f(rows[1][2])} × ${c.t} × 0,8 × ${c.rm} / 1000`:i===5?`<br>${opts.kv} × ${c.t}`:i===3?`<br>0,1 × ${f(rows[2][2])}`:i===4?`<br>0,03 × ${f(rows[2][2])}`:''}</td>`:''}<td>${f(r[2])} ${r[3]}</td></tr>`).join('')}</table>`};
-function strength28(){let a=opts.strength||{E:210000,L:20,n:2,allow:800};return `<p>Model: kruhový střižník, kloubové uložení na obou koncích (účinná délka L). Vstupy musí ověřit konstruktér.</p><table><tr><th>Otvor</th><th>Tlak MPa</th><th>Eulerova síla / n [kN]</th><th>Kontrola</th></tr>${G.holes.map(h=>{let d=2*h.r,F=c.k*c.t*.8*c.rm*Math.PI*d,p=F/(Math.PI*d*d/4),crit=Math.PI**2*a.E*Math.PI*d**4/64/a.L**2/a.n;return `<tr><td>Ø${f(d)}</td><td>${f(p)}</td><td>${f(crit/1000)}</td><td>${p<=a.allow&&F<=crit?'Vyhovuje modelu':'Nevyhovuje'}</td></tr>`}).join('')}</table>`}
-reportNames.push('Pevnostní kontrola kruhových střižníků');opts.reportItems.push(reportNames.at(-1));const rb28=reportBody;reportBody=function(n){return n===reportNames.at(-1)?strength28():rb28(n)};
-const render28=render;render=function(){render28();if(tab===4){let a=opts.strength||{E:210000,L:20,n:2,allow:800};opts.strength=a;$('content').innerHTML+=`<section><h3>Pevnostní kontrola</h3>${Object.entries(a).map(([k,v])=>`<label>${({E:'E [MPa]',L:'Účinná délka [mm]',n:'Bezpečnost',allow:'Dovolený tlak [MPa]'})[k]} <input type="number" min="0.01" value="${v}" onchange="if(+this.value>0){opts.strength.${k}=+this.value;render()}"></label>`).join('')}${strength28()}</section>`}if(tab===1){$('content').innerHTML+=`<p><b>Vazba vybraného dílu</b> <button onclick="let p=current().parts[chosenPart];p.a=Math.round(p.a/90)*90;applyPlan();render()">Zarovnat na osy</button> <button onclick="let p=current().parts[chosenPart];p.y=c.b+(c.cutter===2?c.trim:0);applyPlan();render()">Přisunout k okraji</button></p>`}};
-render();
-</script><style>@media print{body:has(#report) header,body:has(#report) nav,body:has(#report) .rail,body:has(#report) #content>*:not(#report),body:has(#report) main>small{display:none!important}#report{display:block}#content{border:0;padding:0}.figure,article svg{break-inside:avoid}body{background:white;color:black}}</style></html>
+    // 028: calculation detail and consistent selected layout for supported strategies.
+    opts.strength = { E: 210000, L: 20, n: 2, allow: 800 };
+    opts.tolerances = {};
+    opts.constraints = [];
+    const baseLayout28 = layout;
+    layout = function (...args) {
+      let l = baseLayout28(...args);
+      if (!args.length && manual) {
+        l.B = manual.B;
+        l.P = manual.P;
+        l.rows = manual.parts.length;
+        l.n = manual.mode === "reverse" ? 1 : l.rows;
+        l.eta = score(manual);
+      }
+      return l;
+    };
+    geom = function () {
+      let z = current();
+      return z.parts
+        .filter((p, i) => z.mode !== "reverse" || i === 0)
+        .map((p) => {
+          let q = partAt(p.a, p.x, p.y);
+          return { p: q.p, h: q.h };
+        });
+    };
+    const oldRows28 = calcRows;
+    calcRows = function () {
+      let r = oldRows28(),
+        g = geom(),
+        L = g.reduce(
+          (s, p) =>
+            s + len(p.p) + p.h.reduce((a, h) => a + 2 * Math.PI * h.r, 0),
+          0,
+        ),
+        F = (c.k * c.t * 0.8 * c.rm * L) / 1000;
+      r[1][2] = L;
+      r[2][2] = F;
+      r[3][2] = F * 0.1;
+      r[4][2] = F * 0.03;
+      r[6][2] = 0.6 * F * c.t;
+      return r;
+    };
+    calcTable = function () {
+      let rows = calcRows();
+      return `<table><tr><th>Veličina</th>${detail === "full" ? "<th>Vzorec / dosazení</th>" : ""}<th>Výsledek</th></tr>${rows.map((r, i) => `<tr><td>${r[0]}</td>${detail === "full" ? `<td>${r[1]}${i === 2 ? `<br>${c.k} × ${f(rows[1][2])} × ${c.t} × 0,8 × ${c.rm} / 1000` : i === 5 ? `<br>${opts.kv} × ${c.t}` : i === 3 ? `<br>0,1 × ${f(rows[2][2])}` : i === 4 ? `<br>0,03 × ${f(rows[2][2])}` : ""}</td>` : ""}<td>${f(r[2])} ${r[3]}</td></tr>`).join("")}</table>`;
+    };
+    function strength28() {
+      let a = opts.strength || { E: 210000, L: 20, n: 2, allow: 800 };
+      return `<p>Model: kruhový střižník, kloubové uložení na obou koncích (účinná délka L). Vstupy musí ověřit konstruktér.</p><table><tr><th>Otvor</th><th>Tlak MPa</th><th>Eulerova síla / n [kN]</th><th>Kontrola</th></tr>${G.holes
+        .map((h) => {
+          let d = 2 * h.r,
+            F = c.k * c.t * 0.8 * c.rm * Math.PI * d,
+            p = F / ((Math.PI * d * d) / 4),
+            crit =
+              (Math.PI ** 2 * a.E * Math.PI * d ** 4) / 64 / a.L ** 2 / a.n;
+          return `<tr><td>Ø${f(d)}</td><td>${f(p)}</td><td>${f(crit / 1000)}</td><td>${p <= a.allow && F <= crit ? "Vyhovuje modelu" : "Nevyhovuje"}</td></tr>`;
+        })
+        .join("")}</table>`;
+    }
+    reportNames.push("Pevnostní kontrola kruhových střižníků");
+    opts.reportItems.push(reportNames.at(-1));
+    const rb28 = reportBody;
+    reportBody = function (n) {
+      return n === reportNames.at(-1) ? strength28() : rb28(n);
+    };
+    const render28 = render;
+    render = function () {
+      render28();
+      if (tab === 4) {
+        let a = opts.strength || { E: 210000, L: 20, n: 2, allow: 800 };
+        opts.strength = a;
+        $("content").innerHTML +=
+          `<section><h3>Pevnostní kontrola</h3>${Object.entries(a)
+            .map(
+              ([k, v]) =>
+                `<label>${{ E: "E [MPa]", L: "Účinná délka [mm]", n: "Bezpečnost", allow: "Dovolený tlak [MPa]" }[k]} <input type="number" min="0.01" value="${v}" onchange="if(+this.value>0){opts.strength.${k}=+this.value;render()}"></label>`,
+            )
+            .join("")}${strength28()}</section>`;
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <script src="vendor/occt-import-js.js"></script>
+  <script src="vendor/bytes.js"></script>
+  <script src="cad.js"></script>
+  <script src="editor.js"></script>
+  <script>
+    render();
+  </script>
+  <style>
+    @media print {
+      body:has(#report) header,
+      body:has(#report) nav,
+      body:has(#report) .rail,
+      body:has(#report) #content > *:not(#report),
+      body:has(#report) main > small {
+        display: none !important;
+      }
+      #report {
+        display: block;
+      }
+      #content {
+        border: 0;
+        padding: 0;
+      }
+      .figure,
+      article svg {
+        break-inside: avoid;
+      }
+      body {
+        background: white;
+        color: black;
+      }
+    }
+  </style>
+</html>

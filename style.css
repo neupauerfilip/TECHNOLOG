@@ -1,0 +1,181 @@
+@media screen {
+  body {
+    background: #f1f5f8;
+    color: #182f42;
+    font: 15px/1.45 system-ui;
+  }
+  header {
+    background: #10283a;
+    padding: 20px max(5%, calc(50% - 622px));
+    gap: 18px;
+  }
+  h1:before {
+    content: "◩";
+    color: #51dfc4;
+    margin-right: 12px;
+  }
+  main {
+    max-width: 1290px;
+  }
+  nav {
+    border: 0;
+    margin: 0;
+    padding: 4px 0 20px;
+  }
+  button,
+  .file,
+  input,
+  select {
+    border: 1px solid #d5dfe6;
+    border-radius: 9px;
+    font-weight: 550;
+    max-width: 100%;
+    padding: 10px 14px;
+    background: white;
+  }
+  .file,
+  .upload {
+    cursor: pointer;
+  }
+  nav button {
+    background: transparent;
+    border-color: transparent;
+  }
+  button.primary {
+    background: #007970;
+    border-color: #007970;
+  }
+  button.primary:hover {
+    background: #055856;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  section {
+    border: 1px solid #dce5eb;
+    box-shadow: 0 6px 22px #27476309;
+    border-radius: 18px;
+    padding: 26px;
+    overflow: auto;
+  }
+  .bar,
+  .feedback {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    overflow-wrap: anywhere;
+  }
+  h2 {
+    font-size: 26px;
+    letter-spacing: -0.7px;
+    margin: 0;
+  }
+  h3 {
+    font-size: 16px;
+    margin: 22px 0 12px;
+  }
+  aside h3:first-child {
+    margin-top: 0;
+  }
+  .editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 335px;
+    gap: 24px;
+    margin-top: 24px;
+  }
+  .editor aside {
+    background: #f4f7fa;
+    padding: 18px;
+    border-radius: 14px;
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+    margin: 12px 0;
+  }
+  .fields label,
+  .upload {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    color: #466076;
+    font-size: 13px;
+    font-weight: 550;
+  }
+  .fields input,
+  .fields select {
+    width: 100%;
+    color: #122e42;
+    font-size: 15px;
+    padding: 9px;
+  }
+  .editor svg {
+    background:
+      radial-gradient(#d5dfe6 0.8px, transparent 1px) 0 0/16px 16px,
+      #f9fbfd;
+    border-radius: 12px;
+    height: 370px;
+    padding: 12px;
+  }
+  .upload,
+  .feedback {
+    background: #e5f7f2;
+    color: #00665b;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 14px 0;
+  }
+  .upload {
+    border: 1px dashed #52b1a3;
+    text-align: center;
+    font-size: 16px;
+  }
+  .bad {
+    background: #fff0eb;
+    color: #ad3929;
+  }
+  small {
+    font-size: 13px;
+  }
+  @media (max-width: 900px) {
+    .editor {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    main,
+    section {
+      padding: 12px;
+    }
+    header span {
+      display: none;
+    }
+    nav {
+      flex-wrap: nowrap;
+      overflow: auto;
+    }
+    nav button {
+      white-space: nowrap;
+    }
+    .editor svg {
+      height: 260px;
+    }
+    .editor aside {
+      padding: 10px;
+    }
+    .fields button,
+    button,
+    .file {
+      padding: 9px;
+      font-size: 14px;
+    }
+    label {
+      max-width: 100%;
+      flex-wrap: wrap;
+    }
+  }
+}
