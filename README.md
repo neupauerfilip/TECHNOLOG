@@ -1,4 +1,4 @@
-# TECHNOLOG 0.33
+# TECHNOLOG 0.34
 
 Český výukový prototyp technologické přípravy stříhání. Rozbalte celý archiv a otevřete index.html v aktuálním prohlížeči. Všechny běhové knihovny jsou přiložené. Jeden vstup využívá běžné skripty, aby šlo pracovat offline bez sestavení a webového serveru.
 
@@ -32,3 +32,8 @@ Importujte fixtures/nastrojar_test_01.dxf. Pro porovnání s [výpočtem](CALCUL
 ## Průvodce 0.33
 
 Vyberte Střižník a vlastní DXF nebo Zkusit ukázku. V materiálech vyberte školní příklad nebo vlastní údaje. V nástřihu nastavte limit kusů na zdvih a stiskněte Najít nejlepší řadu. Změna nástřihu obnoví výchozí dorazy. Pro nastavení jednotlivých akcí vyberte krok a vpravo doraz. Další akce se vloží za vybraný krok. Přepínač Všechny nástroje otevře podrobné ovládání.
+
+## Editory 0.34
+Po volbě materiálu přepínejte mezi ikonami nahoře. V nástřihu přidejte díl vedle nebo nad výběr. Modrý bod otáčí výběr. Přepnutí záložky zachová cyklus, změna geometrie nástřihu znovu navrhne dorazy.
+
+V Dorazech klikněte na doraz ve schématu nebo v tabulce. Zelená znamená vysunutý doraz. Kliknutí mění stav pro jediný posun nebo střih a upravuje posloupnost pro animaci a protokol. Při chybě klikněte na varování. Přesné pořadí příkazů zkontrolujte ve Všech pohybech.

@@ -1,4 +1,4 @@
-# Evidence požadavků TECHNOLOG 0.33
+# Evidence požadavků TECHNOLOG 0.34
 
 Čísla navazují na [REQUIREMENTS.md](REQUIREMENTS.md). „rozpracováno“ znamená, že zbývá implementace nebo akceptační test. Sloupec ověření rozlišuje čtení kódu od scénářů automatické regrese v test.cjs. Testy příkladů nedokládají výrobní bezpečnost.
 
@@ -75,3 +75,6 @@
 - §10–15. Automatická šířka polotovaru podle skupiny, náhledy a hledání pro jeden průchod s limitem kusů. Otočení pásu zůstává samostatný orientační návrh.
 - §22–30. Volba ostřihovače v plánu, pravý panel, zvýraznění čela a otvorů. Otestované přetažení bočního dorazu a odstranění. Pevný doraz je odvozen z ostřihovače.
 - §45, 50–53. Souhrn, rozbalení vzorců a tisk obrázků. Chybí prezentace pro ověření školních výpočtů.
+
+## 0.34 · §5, 14, 25, 28–30 · rozpracováno
+Regrese v Chromiu pokrývá obě polohy vložení, otočení, návrat, výběr dorazu, změnu časování, blokovaný posuv, opravu a zachování polohy po přepnutí záložky. Kontroly zůstávají půdorysné.

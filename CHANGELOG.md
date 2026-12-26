@@ -11,3 +11,6 @@ Výchozí modulární webová aplikace s lokálními projekty, nástřihem a pra
 
 ## 0.33
 Výchozí studentský průvodce, výpočet využití při proměnné šířce, přetahování dorazů a souhrn výsledků.
+
+## 0.34
+Horní záložky, vložení vedle a nad díl, grafický výběr dorazu a tabulka časování.
