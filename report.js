@@ -20,14 +20,14 @@ function reportBody(n) {
     case reportNames[2]:
       return (
         nestSVG(true) +
-        stockSummary() +
+        (planIssues().length ? "" : stockSummary() + registrationText(z)) +
         `<p>B=${f(z.B)} mm; perioda=${f(z.P)} mm; můstek=${c.m} mm; okraj=${c.b} mm; využití=${practice() ? "vlastní výpočet" : planIssues().length ? planIssues().join(", ") : f(score(z)) + " %"}</p>`
       );
     case reportNames[3]:
       return variants
         .map(
           (v) =>
-            `<p>${{ single: "Jedna řada", double: "Dvě řady", reverse: "Otočení pásu" }[v.mode]} · ${f(score(v))} %</p>`,
+            `<p>${{ single: "Jedna řada", double: "Dvě řady", reverse: "Otočení pásu" }[v.mode]} · ${v.mode === "reverse" && reverseRegistration(v).error ? reverseRegistration(v).error : f(score(v)) + " %"}</p>`,
         )
         .join("");
     case reportNames[4]:
@@ -72,7 +72,8 @@ function report() {
         (n) =>
           reportNames.includes(n) &&
           (G.holes.length || ![7, 10].includes(reportNames.indexOf(n))) &&
-          (!planIssues().length || ![7, 10].includes(reportNames.indexOf(n))) &&
+          ((!planIssues().length && !toolingIssue()) ||
+            ![7, 10].includes(reportNames.indexOf(n))) &&
           (!practice() || ![3, 7, 10].includes(reportNames.indexOf(n))),
       )
       .map((n) => `<article><h3>${n}</h3>${reportBody(n)}</article>`)

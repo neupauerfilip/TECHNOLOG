@@ -213,3 +213,55 @@ async function refineRows() {
   render();
   queueDraft();
 }
+
+// Transform the actual finite strip, including unused length, back to first-pass coordinates.
+function reverseRegistration(z) {
+  const s = stock(z);
+  if (s.continuous)
+    return { error: "Před otočením oddělte konečný pás a zadejte jeho délku." };
+  if (c.cutter) return { error: "Druhý průchod s ostřihem není podporován." };
+  if (!s.groups || !s.strips)
+    return { error: "Na polotovar se nevejde úplná perioda." };
+  if (c.b <= 0 || c.m <= 0)
+    return { error: "Pro druhý průchod chybí souvislý okraj nebo můstek." };
+  if (stockMode === "strip" && Math.abs(z.B - s.width) > 1e-6)
+    return {
+      error: "Pro otočení zadejte skutečnou šířku pásu jako šířku skupiny.",
+    };
+  if (z.parts.length !== 2)
+    return { error: "Pro dva průchody je nutná dvojice poloh." };
+  const length = s.length - 2 * s.trim,
+    start = opts.startWaste || 0;
+  const second = length - start - s.groups * z.P;
+  const [a, b] = z.parts,
+    first = partAt(a.a, a.x, a.y),
+    other = partAt(b.a, b.x, b.y);
+  // Translational periodicity makes the coordinate error identical at every interior group.
+  for (const j of [0, s.groups - 1]) {
+    const front = second + j * z.P;
+    const back = start + (s.groups - 1 - j) * z.P;
+    const match = ([x, y], target) =>
+      gap([length - front - x - back, z.B - y], target) < 1e-5;
+    if (
+      first.p.some((p, i) => !match(p, other.p[i])) ||
+      first.h.some((h, i) => !match([h.x, h.y], [other.h[i].x, other.h[i].y]))
+    )
+      return {
+        error:
+          "Po otočení pásu nesouhlasí poloha obrysu nebo otvorů stejného nástroje.",
+      };
+  }
+  return {
+    start,
+    second,
+    length,
+    phase: (((second - start) % z.P) + z.P) % z.P,
+    groups: s.groups,
+  };
+}
+function registrationText(z) {
+  if (z.mode !== "reverse") return "";
+  const r = reverseRegistration(z);
+  if (r.error) return "<p>" + r.error + "</p>";
+  return `<p>Otočení pásu délky ${f(r.length)} mm o 180° · ustavení od čela v prvním průchodu ${f(r.start)} mm, od opačného čela ve druhém ${f(r.second)} mm · rozdíl modulo perioda ${f(r.phase)} mm · ${r.groups} poloh na průchod. Geometrický předpoklad bez ověření fyzických dorazů.</p>`;
+}

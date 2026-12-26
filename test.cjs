@@ -57,6 +57,17 @@ const server = require("http")
         Math.abs(force - calcRows()[2][2]) < 1e-6,
       "translation step",
     );
+    const flipped = plan("reverse", 35);
+    opts.startWaste = 4;
+    opts.endWaste = 7;
+    const registration = reverseRegistration(flipped);
+    check(
+      !registration.error && registration.second >= 7 - 1e-5,
+      "finite strip registration",
+    );
+    flipped.parts[1].x += 0.2;
+    check(!!reverseRegistration(flipped).error, "misregistered second pass");
+    opts.startWaste = opts.endWaste = 0;
     const linkedPlan = structuredClone(manual);
     const [base, child] = linkedPlan.parts;
     for (const kind of [

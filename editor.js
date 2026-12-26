@@ -113,16 +113,8 @@ function planIssues() {
   if (!available.groups) errors.push("Po odečtení odpadu se skupina nevejde");
   if (!c.material?.trim()) errors.push("Doplňte materiál");
   if (z.mode === "reverse") {
-    if (c.cutter) errors.push("Druhý průchod s ostřihem není podporován");
-    const [a, b] = z.parts,
-      q = partAt(a.a, 0, 0);
-    if (
-      !b ||
-      Math.abs(a.x + b.x + q.w - z.P) > 1e-5 ||
-      Math.abs(a.y + b.y + q.height - z.B) > 1e-5 ||
-      Math.abs(Math.cos(((a.a - b.a) * Math.PI) / 180) + 1) > 1e-8
-    )
-      errors.push("Druhý díl neodpovídá otočení pásu o 180°");
+    const r = reverseRegistration(z);
+    if (r.error) errors.push(r.error);
   }
   if ((opts.minT && c.t < opts.minT) || (opts.maxT && c.t > opts.maxT))
     errors.push("Tloušťka je mimo rozsah materiálu");
@@ -131,7 +123,7 @@ function planIssues() {
 function feedback() {
   const errors = planIssues(),
     z = current();
-  return `${errors.length ? "" : stockSummary()}<p>${patternSummary(z)}</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
+  return `${errors.length ? "" : stockSummary() + registrationText(z)}<p>${patternSummary(z)}</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
 }
 function nestRender() {
   const z = current(),
@@ -148,7 +140,7 @@ function nestRender() {
  <small>Táhněte díl myší nebo prstem. Souřadnice určují levý dolní roh obálky v mm. Změna geometrie obnoví cyklus a dorazy.</small>
  <p class="row"><label><input type="checkbox" ${opts.snap ? "checked" : ""} onchange="opts.snap=this.checked"> Přichytit obálky do 1 mm</label>
  <button ${z.mode === "reverse" || z.parts.every((t) => t.locked) ? "disabled" : ""} onclick="compact()">Přerovnat odemčené díly</button></p><h3>Automatické varianty</h3>${planOptions()}
- <div class="row">${variants.map((v, i) => `<button ${fixed ? "disabled" : ""} onclick="selectPlan(${i})">${["Jedna řada", "Dvě řady", "Druhý průchod 180°"][i]} ${practice() ? "" : "· " + f(score(v)) + " %"}</button>`).join("")}<button ${fixed ? "disabled" : ""} onclick="edit(()=>{chosenPart=0;optimize()})">Nejlepší využití</button></div>
+ <div class="row">${variants.map((v, i) => `<button ${fixed ? "disabled" : ""} onclick="selectPlan(${i})">${["Jedna řada", "Dvě řady", "Druhý průchod 180°"][i]} ${practice() ? "" : "· " + f(score(v)) + " %"}</button>`).join("")}<button ${fixed ? "disabled" : ""} onclick="edit(()=>{chosenPart=0;optimize()})">Doporučit podle limitu</button></div>
  <p><small>${fixed ? "Pro nahrazení skupiny odemkněte díly a zrušte vazby. " : ""}Druhý průchod je orientační. Registrace po otočení není ověřená.</small></p></div>
  <aside><div class="bar"><select aria-label="Výstřižek" onchange="chosenPart=+this.value;render()">${z.parts.map((t, i) => `<option value="${i}" ${i === chosenPart ? "selected" : ""}>Díl ${i + 1}${t.locked ? " · zámek" : ""}</option>`).join("")}</select><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${locked ? "Odemknout" : "Zamknout"}</button></div>
  <div class="fields">${num("x", "X [mm]", p.x, locked)}${num("y", "Y [mm]", p.y, locked)}${num("a", "Úhel [°]", p.a, locked)}<button ${locked} onclick="changeNumber('a',String(${p.a}+90))">↻ 90°</button>
