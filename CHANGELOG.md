@@ -1,0 +1,10 @@
+# Změny
+
+## 0.32
+- Skupinový přesun, automatická perioda a šířka, kontrola mezery mezi opakováními.
+- Přímé drážky v DXF, kontakty čepu a opakovaná kontrola dřívějších zdvihů.
+- Síly jednotlivých zdvihů, graf těžiště a poloha stopky. Samostatná dráha pro práci.
+- Dva tiskové výstupy, DXF, SVG, CSV a metadata knihovny ve formátu 32.
+
+## 0.31
+Výchozí modulární webová aplikace s lokálními projekty, nástřihem a pracovním cyklem. Starší požadavky uchovává PRIOR_REQUIREMENTS.md.

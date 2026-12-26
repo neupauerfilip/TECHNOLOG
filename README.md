@@ -1,4 +1,4 @@
-# TECHNOLOG 0.31
+# TECHNOLOG 0.32
 
 Český výukový prototyp technologické přípravy stříhání. Rozbalte celý archiv a otevřete index.html v aktuálním prohlížeči. Všechny běhové knihovny jsou přiložené. Jeden vstup využívá běžné skripty, aby šlo pracovat offline bez sestavení a webového serveru.
 
@@ -6,7 +6,7 @@
 
 ## Pracovní postup
 
-1. V Projektu otevřete důvěryhodný soubor .tech nebo vyberte výstřižek. DXF bez jednotek se chápe v mm. Oblouky jsou aproximované. STEP a IGES převádí jednu zvolenou rovinnou plochu jednoho dílu. Zkontrolujte orientaci, otvory a tloušťku. Ohyby se nerozvíjejí. SLDPRT je pouze příloha.
+1. V Projektu otevřete důvěryhodný soubor .tech nebo vyberte výstřižek. DXF bez jednotek se chápe v mm. Obecné obvodové oblouky jsou aproximované. STEP a IGES převádí jednu zvolenou rovinnou plochu jednoho dílu. Zkontrolujte orientaci, otvory a tloušťku. Ohyby se nerozvíjejí. SLDPRT je pouze příloha.
 2. V Materiálu ověřte označení, stav, tloušťku, součinitele, zdroj, polotovar a ztráty. Úvodní hodnoty jsou příkladem, žádná zabudovaná hodnota není vydávána za ověřenou normu.
 3. V Nástřihu začněte vlastní skupinou nebo zvolte návrh. Zpřesnění dvou řad zkouší polygonové vzdálenosti, posuny a otočení. Počet současných dílů omezuje volba maxima. Při shodných posunutých kopiích se krok může zkrátit. Otočený pás je pouze geometrický kandidát.
 4. V Operacích přiřaďte jednotlivé otvory a volitelné volné stanice před obrysem. Ostřih se modeluje jako obdélník délky jednoho kroku. Změny obnoví dorazy a akce.
@@ -15,10 +15,16 @@
 
 ## Struktura
 
-Společné funkce obsahují state.js, geometry.js, cad.js, projects.js, materials.js a report.js. Stříhání využívá nesting.js, editor.js, constraints.js, operations.js, cycle.js, locating.js, trimming.js a calculations.js. process.js obsahuje ověřování projektu, měření, graf a výuku. app.js sestavuje obrazovky. Závislosti se načítají v pořadí v index.html. Nové moduly mají používat společnou geometrii v mm a vlastní identifikátor ve formátu projektu.
+Společné funkce obsahují state.js, geometry.js, cad.js, projects.js, materials.js, library.js, exports.js a report.js. Stříhání využívá nesting.js, editor.js, constraints.js, operations.js, cycle.js, locating.js, trimming.js, forces.js a calculations.js. process.js obsahuje ověřování projektu, měření a výuku. app.js sestavuje obrazovky. Závislosti se načítají v pořadí v index.html. Nové moduly mají používat společnou geometrii v mm a vlastní identifikátor ve formátu projektu.
 
 ## Testy a licence
 
 Vývojové prostředí vyžaduje Node.js, Chromium a balíčky z příkazu `npm install --no-save playwright occt-import-js@0.0.23`. Spusťte `node test.cjs`. Cestu k Chromiu nastavuje proměnná CHROMIUM, výchozí je /usr/bin/chromium. Test používá lokální server na portu 8412 a testovací modely z occt-import-js.
 
 Lokálně přiložené knihovny zahrnují [occt-import-js 0.0.23](https://www.npmjs.com/package/occt-import-js/v/0.0.23), Open CASCADE a [fflate 0.8.2](https://www.npmjs.com/package/fflate/v/0.8.2). Licence jsou ve vendor. bytes.js obsahuje nezměněný occt-import-js.wasm zakódovaný v Base64. Školní podklady a normy uchovávejte místně. Nezveřejňujte je bez oprávnění.
+
+## Kontrolní příklad 0.32
+
+Importujte fixtures/nastrojar_test_01.dxf. Pro porovnání s [výpočtem](CALCULATIONS.md) zvolte jednu řadu bez natočení a dvě stanice. Ve výpočtech přepněte první zdvih na ustálený chod. Pro vlastní návrh vyberte díly zaškrtávátky nebo s Ctrl či Shift a táhněte skupinu. Automatickou periodu a šířku lze zapnout nezávisle.
+
+[Architektura](ARCHITECTURE.md) · [Ověření](TESTING.md) · [Změny](CHANGELOG.md)
