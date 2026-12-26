@@ -1,4 +1,4 @@
-# Evidence požadavků TECHNOLOG 0.32
+# Evidence požadavků TECHNOLOG 0.33
 
 Čísla navazují na [REQUIREMENTS.md](REQUIREMENTS.md). „rozpracováno“ znamená, že zbývá implementace nebo akceptační test. Sloupec ověření rozlišuje čtení kódu od scénářů automatické regrese v test.cjs. Testy příkladů nedokládají výrobní bezpečnost.
 
@@ -68,3 +68,10 @@
 | 62 | rozpracováno | Proběhl audit a dílčí práce v etapách 1–7 | Uzavřít etapy dle akceptace |
 | 63 | rozpracováno | Referenční průchod v Chromiu | Úplná přejímka učitelem a studentem |
 | 64 | rozpracováno | Změny editoru a těžiště v Gitu | Dokončení otevřených funkcí |
+
+## Zjednodušení pro studenty 0.33
+
+- §5, 7 a 9. Sedm kroků s kontrolou vstupů. Test výběru souboru a ukázkového materiálu. Schází ověřené karty dalších materiálů.
+- §10–15. Automatická šířka polotovaru podle skupiny, náhledy a hledání pro jeden průchod s limitem kusů. Otočení pásu zůstává samostatný orientační návrh.
+- §22–30. Volba ostřihovače v plánu, pravý panel, zvýraznění čela a otvorů. Otestované přetažení bočního dorazu a odstranění. Pevný doraz je odvozen z ostřihovače.
+- §45, 50–53. Souhrn, rozbalení vzorců a tisk obrázků. Chybí prezentace pro ověření školních výpočtů.

@@ -8,3 +8,6 @@
 
 ## 0.31
 Výchozí modulární webová aplikace s lokálními projekty, nástřihem a pracovním cyklem. Starší požadavky uchovává PRIOR_REQUIREMENTS.md.
+
+## 0.33
+Výchozí studentský průvodce, výpočet využití při proměnné šířce, přetahování dorazů a souhrn výsledků.

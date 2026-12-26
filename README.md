@@ -1,4 +1,4 @@
-# TECHNOLOG 0.32
+# TECHNOLOG 0.33
 
 Český výukový prototyp technologické přípravy stříhání. Rozbalte celý archiv a otevřete index.html v aktuálním prohlížeči. Všechny běhové knihovny jsou přiložené. Jeden vstup využívá běžné skripty, aby šlo pracovat offline bez sestavení a webového serveru.
 
@@ -28,3 +28,7 @@ Lokálně přiložené knihovny zahrnují [occt-import-js 0.0.23](https://www.np
 Importujte fixtures/nastrojar_test_01.dxf. Pro porovnání s [výpočtem](CALCULATIONS.md) zvolte jednu řadu bez natočení a dvě stanice. Ve výpočtech přepněte první zdvih na ustálený chod. Pro vlastní návrh vyberte díly zaškrtávátky nebo s Ctrl či Shift a táhněte skupinu. Automatickou periodu a šířku lze zapnout nezávisle.
 
 [Architektura](ARCHITECTURE.md) · [Ověření](TESTING.md) · [Změny](CHANGELOG.md)
+
+## Průvodce 0.33
+
+Vyberte Střižník a vlastní DXF nebo Zkusit ukázku. V materiálech vyberte školní příklad nebo vlastní údaje. V nástřihu nastavte limit kusů na zdvih a stiskněte Najít nejlepší řadu. Změna nástřihu obnoví výchozí dorazy. Pro nastavení jednotlivých akcí vyberte krok a vpravo doraz. Další akce se vloží za vybraný krok. Přepínač Všechny nástroje otevře podrobné ovládání.
