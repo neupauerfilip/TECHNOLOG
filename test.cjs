@@ -240,6 +240,19 @@ const server = require("http")
     return [area(G.outer),net(),len(G.outer),G.holes.reduce((n,h)=>n+holeLength(h),0),rows[1][2],rows[2][2]/c.k,rows[2][2]]
   })
   console.log("DXF 59",reference)
+  await p.evaluate(()=>{
+    const near=(a,b)=>{if(Math.abs(a-b)>1e-6||!Number.isFinite(a))throw Error(a+" != "+b)}
+    const a=resultant(activeLoads(0)),b=resultant(activeLoads())
+    near(a.F,242.812021057);near(a.x,37.15282894);near(a.y,26.129683897)
+    near(b.F,732.050202829);near(b.x,104.157403043);near(b.y,27.599637794)
+    go(4)
+  })
+  await p.locator('#forceStroke').selectOption('0')
+  assert.match(await p.locator('#resultant').innerText(),/242,81/)
+  await p.locator('#forceStroke').selectOption('1')
+  assert.match(await p.locator('#resultant').innerText(),/732,05/)
+  await p.locator('#content').screenshot({path:'/tmp/forces032.png'})
+  await p.evaluate(()=>go(0))
   ;[4237.5,3747.323,291.213,144.531,435.744,522.893,732.050].forEach((value,i)=>assert(Math.abs(reference[i]-value)<.00051))
   const dxf =
     "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n70\n1\n10\n0\n20\n0\n10\n60\n20\n0\n10\n60\n20\n40\n10\n0\n20\n40\n0\nCIRCLE\n10\n10\n20\n10\n40\n4\n0\nENDSEC\n0\nEOF";

@@ -261,3 +261,7 @@ dialog select {
 dialog svg {
   height: 36vh;
 }
+.scrollTable{overflow-x:auto;font-variant-numeric:tabular-nums}
+.scrollTable td:not(:first-child){text-align:right;white-space:nowrap}
+#loadPlot{max-height:380px;margin:12px auto}
+@media print{.scrollTable{overflow:visible;font-size:9pt}.scrollTable tr{break-inside:avoid}}

@@ -1,9 +1,7 @@
 function calcRows() {
   const l = layout(),
     loads = activeLoads();
-  const F = loads.reduce((sum, t) => sum + t.F, 0),
-    length = loads.reduce((sum, t) => sum + t.length, 0);
-  const centre = (key) => loads.reduce((sum, t) => sum + t.F * t[key], 0) / F;
+  const {F,Ft,length,x,y}=resultant(loads)
   const r = [
     ["Plocha výstřižku", "S = Sₒ − Sᵢ", net(), "mm²"],
     ["Střižná délka", "l = lₒ + lᵢ + l ostřihu", length, "mm"],
@@ -18,9 +16,10 @@ function calcRows() {
     ["Využití materiálu", "η = S výrobků / S polotovaru", l.eta, "%"],
   );
   r.push(
-    ["Těžiště sil X", "Σ(Fi·xi)/ΣFi", centre("x"), "mm"],
-    ["Těžiště sil Y", "Σ(Fi·yi)/ΣFi", centre("y"), "mm"],
+    ["Těžiště sil X", "Σ(Fi·xi)/ΣFi", x, "mm"],
+    ["Těžiště sil Y", "Σ(Fi·yi)/ΣFi", y, "mm"],
   );
+  r.push(["Teoretická síla Ft","Ft = l·t·τ / 1000",Ft,"kN"],["Radiální vůle","v / 2",opts.kv*c.t/2,"mm"])
   if (c.cutter)
     r.push([
       "Síla ostřihu zahrnutá v součtu",

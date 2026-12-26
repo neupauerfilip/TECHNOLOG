@@ -50,52 +50,6 @@ function paperControls() {
   const format = opts.paper === "A3" ? "A3" : "A4";
   return `<style>@page{size:${format};margin:12mm}</style><label>Formát tisku<select onchange="opts.paper=this.value;render()"><option>A4</option><option ${format === "A3" ? "selected" : ""}>A3</option></select></label>`;
 }
-function activeLoads() {
-  const step = layout().P,
-    offset = contourStation() * step;
-  const loads = [];
-  const add = (name, length, x, y) =>
-    loads.push({
-      name,
-      length,
-      x,
-      y,
-      F: (c.k * c.t * shearStress() * length) / 1000,
-    });
-  geom().forEach((g, i) => {
-    g.h.forEach((h, j) =>
-      add(
-        "D" + (i + 1) + " · otvor " + (j + 1),
-        holeLength(h),
-        h.x + stationOf(j) * step,
-        h.y,
-      ),
-    );
-    edges(g.p).forEach(([a, b], j) =>
-      add(
-        "D" + (i + 1) + " · hrana " + (j + 1),
-        gap(a, b),
-        offset + (a[0] + b[0]) / 2,
-        (a[1] + b[1]) / 2,
-      ),
-    );
-  });
-  for (const t of trimEdges()) add(t.name, t.length, t.x, t.y);
-  return loads;
-}
-function forcePlot() {
-  const loads = activeLoads(),
-    step = layout().P,
-    offset = contourStation() * step;
-  const rows = calcRows(),
-    x = rows[9][2],
-    y = rows[10][2],
-    w = step + offset,
-    h = layout().B,
-    r = Math.max(w, h) / 80;
-  return `<h3>Těžiště střižných sil · ustálený zdvih</h3><svg style="max-height:230px" viewBox="${-3 * r} ${-3 * r} ${w + 6 * r} ${h + 6 * r}"><rect width="${w}" height="${h}" fill="#eff6f8"/>${loads.map((t) => `<circle cx="${t.x}" cy="${h - t.y}" r="${r * 0.6}" fill="#007970"/>`).join("")}<circle cx="${x}" cy="${h - y}" r="${r * 1.6}" fill="#bf4930"/></svg><p>Výslednice (červeně) · X = ${f(x)} mm · Y = ${f(y)} mm. Počátek vlevo dole v první stanici.</p>
- <details ${tab === 5 && detail === "full" ? "open" : ""}><summary>Souřadnice aktivních hran a síly</summary><table><tr><th>Úsek</th><th>X [mm]</th><th>Y [mm]</th><th>F [kN]</th></tr>${loads.map((t) => `<tr><td>${t.name}</td><td>${f(t.x)}</td><td>${f(t.y)}</td><td>${f(t.F)}</td></tr>`).join("")}</table></details><p><small>Společný materiál a tloušťka. Síla je úměrná délce hrany. Odhady koeficientů nejsou ověřené normy.</small></p>`;
-}
 function checkProject(o) {
   const positive = (n) => Number.isFinite(n) && n > 0;
   const nonnegative = (n) => Number.isFinite(n) && n >= 0;
