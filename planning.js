@@ -139,8 +139,8 @@ function buildArray(rows, columns) {
 function arrayControls(z) {
   const step = feedPattern(z).step;
   return `<details><summary>Řady, kopie a posuv</summary>
- <div class="fields"><label>Počet řad<input id="rows" type="number" step="1" min="1" value="1"></label><label>Dílů na řadu<input id="cols" type="number" step="1" min="1" value="${z.parts.length}"></label></div>
- <button onclick="buildArray(+$('rows').value,+$('cols').value)">Vytvořit pole</button>
+ <div class="fields"><label>Počet řad<input id="rows" type="number" step="1" min="1" value="${rowCount(z)}"></label><label>Dílů na řadu<input id="cols" type="number" step="1" min="1" value="${Math.ceil(z.parts.length/rowCount(z))}"></label></div>
+ <button onclick="buildArray(+$('rows').value,+$('cols').value)">Srovnat do řad pro 1 průchod</button>
  <label>Krok podávání (mm)<input type="number" min=".01" step="any" value="${step}" onchange="setBite(+this.value)"></label>
  <small>Krok platí pro shodné posunuté díly. Změní i délku skupiny.</small></details>`;
 }
@@ -167,4 +167,53 @@ function restoreLayout(i) {
 }
 function savedLayouts() {
   return `<details><summary>Moje varianty (${opts.savedPlans?.length || 0})</summary><button onclick="saveLayout()">Uložit rozložení</button>${(opts.savedPlans || []).map((z, i) => `<button onclick="restoreLayout(${i})">V${i + 1} · ${z.parts.length} ks · ${f(z.B)} mm ${practice() ? "" : canUse(z) ? f(score(z)) + " %" : "Nevyhovuje"}</button>`).join("")}</details>`;
+}
+
+// Rows are counted across the strip. A second pass may use the same row.
+function rowCount(z){
+  if(z.mode==="reverse")return acrossRows(z)?2:1;
+  let end=-Infinity,rows=0;
+  for(const p of [...z.parts].sort((a,b)=>a.y-b.y)){
+    if(p.y>=end-1e-6)rows++;
+    end=Math.max(end,p.y+box(p).h);
+  }
+  return rows;
+}
+function choosePattern(rows,passes){
+  if(protectedGroup(manual))return alert("Nejdřív uvolni zámky a vazby.");
+  if(passes===2&&(stockMode==="coil"||c.cutter))return alert("Pro otočení zvol konečný pás bez ostřihovače.");
+  const mode=passes===2?(rows===2?"across":"reverse"):(rows===2?"double":"single");
+  const next=plan(mode,manual.parts[0].a);
+  if(manual.parts.length>2&&!confirm("Rozmístit díly znovu? Původní skupinu obnovíš tlačítkem Zpět o úpravu."))return;
+  edit(()=>{
+    manual=next;
+    manual.autoP=manual.autoB=passes===1;
+    chosenPart=0;
+    selectedParts.clear();
+    edgePick=null;
+    fullNest=false;
+  });
+}
+function patternPicker(z){
+  const n=rowCount(z),p=feedPattern(z),k=p.passes;
+  function choices(title,kind,current){
+    return `<div><strong>${title}</strong><div class="segments">${[1,2].map(i=>{
+      const rows=kind==="rows"?i:n,passes=kind==="passes"?i:k;
+      return `<button id="${kind}${i}" aria-pressed="${i===current}" ${i===current||rows>2||passes===2&&(stockMode==="coil"||c.cutter)?"disabled":""} onclick="choosePattern(${rows},${passes})">${kind==="rows"?(i===1?"1 řada":"2 řady"):(i===1?"1 průchod":"2 průchody")}</button>`;
+    }).join("")}</div></div>`;
+  }
+  const msg=k===2?(n===2?"Nejdřív spodní řada. Po otočení pásu druhá řada stejným nástrojem.":"Nejdřív každý druhý díl. Po otočení pásu se vystřihnou mezery."):n===1?"Díly jdou za sebou v jedné řadě.":n+" řady se stříhají současně.";
+  const tools=p.tools.length;
+  return `<div class="patternPicker">${choices("Kolik řad?","rows",n)}${choices("Kolik průchodů?","passes",k)}
+  <div><b>${tools} ks na zdvih</b><br>${msg}
+  ${stockMode==="coil"||c.cutter?"<br>Otočit lze jen konečný pás bez ostřihovače.":""}
+  ${toolingIssue(z)?`<button onclick="opts.limit=${tools};render()">Povolit ${tools} ks na zdvih</button>`:""}</div></div>`;
+}
+function groupStrip(z){
+  if(fullNest)return "";
+  const parts=z.parts.map(t=>partAt(t.a,t.x,t.y));
+  const drawings=Array.from({length:3},(_,j)=>`<g transform="translate(${j*z.P} 0)" opacity="${j?0.48:1}">
+    <rect width="${z.P}" height="${z.B}" fill="${j?'#e7edf5':'#e0f6f1'}" stroke="#718fad" vector-effect="non-scaling-stroke" />
+    ${parts.map((p,i)=>`<polygon points="${p.p.map(([x,y])=>x+','+(z.B-y)).join(' ')}" fill="${z.mode==="reverse"&&i?'#3775bf':'#148474'}" stroke="white" vector-effect="non-scaling-stroke"/>`).join("")}</g>`).join("");
+  return `<div class="repeatStrip"><svg viewBox="0 0 ${3*z.P} ${z.B}" aria-label="Skupina a dvě ukázkové kopie">${drawings}</svg><small>Táhni díl ve velkém výkresu. Modrým bodem ho otočíš. Světlé kopie se mění s ním. Skupina se opakuje po ${f(z.P)} mm.</small></div>`;
 }

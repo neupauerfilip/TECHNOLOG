@@ -46,8 +46,8 @@ function addBlank(above) {
 }
 function blankTools(z, p) {
   const lock = p.locked ? "disabled" : "";
-  return `<div class="row tools"><button class="primary" id="addBlank" onclick="addBlank(false)">＋ Vložit vedle</button><button onclick="addBlank(true)">＋ Nad díl</button><button ${lock} onclick="changeNumber('a',String(${p.a}-90))">↶ 90°</button><button ${lock} onclick="changeNumber('a',String(${p.a}+90))">↷ 90°</button>
- <button ${lock || z.parts.length === 1 ? "disabled" : ""} onclick="edit(removePart)">Odebrat</button>
+  return `<div class="row tools">${z.mode==="reverse"?"":`<button class="primary" id="addBlank" onclick="addBlank(false)">＋ Vložit vedle</button><button onclick="addBlank(true)">＋ Nad díl</button>`}<button ${lock} onclick="changeNumber('a',String(${p.a}-90))">↶ 90°</button><button ${lock} onclick="changeNumber('a',String(${p.a}+90))">↷ 90°</button>
+ <button ${lock || z.parts.length === 1 || z.mode==="reverse" ? "disabled" : ""} onclick="edit(removePart)">Odebrat</button>
  <button ${past.length ? "" : "disabled"} onclick="restore(past,future)">Zpět o úpravu</button><button ${future.length ? "" : "disabled"} onclick="restore(future,past)">Znovu</button></div>
  <div class="row parts">${edgeTools(z, p)}${z.parts.map((t, i) => `<button class="${i === chosenPart ? "primary" : ""}" onclick="selectedParts.clear();chosenPart=${i};render()">Díl ${i + 1} · ${f(t.a)}°</button>`).join("")}</div>`;
 }
@@ -189,14 +189,15 @@ function stopSetup(auto) {
 function feedStrip() {
   let number = 0;
   const shift=sim(cursor).shift;
-  return `<div class="row"><button id="proposeStops" class="primary" onclick="stopSetup(true)">Navrhnout dorazy</button>${!c.cutter&&stock(current()).groups?'<button id="guidedStops" onclick="beginStops()">Rozmístit krok za krokem</button>':""}<button id="manualStops" onclick="stopSetup(false)">Pokročilé ruční nastavení</button></div>
+  return `<div class="stopChoices">${!c.cutter&&stock(current()).groups?'<button id="guidedStops" class="primary" onclick="beginStops()">Umístit dorazy krok za krokem</button>':""}<button id="proposeStops" onclick="stopSetup(true)">Navrhnout automaticky</button>
+ <small>${c.cutter?"Ostřihovač vytvoří zářez pro pevný doraz.":"Vyber místo na pásu. Vysunutí a zasunutí doplní aplikace."}</small></div><details id="feedDetails"><summary>Přejít na konkrétní posun</summary>
  <div class="row parts" style="flex-wrap:nowrap;overflow-x:auto;max-width:100%"><button class="${cursor === 0 ? "primary" : ""}" onclick="seekCycle(0)">Začátek</button>${phases()
    .filter((t) => actions[t.at][0] === "feed")
    .map(
      (t) =>
        `<button class="${Math.abs(shift - layout().P * (number + 1)) < 0.001 ? "primary" : ""}" onclick="seekCycle(${t.at + 1})">${++number}. posun · ${f(number * layout().P)} mm</button>`,
    )
-   .join("")}</div>`;
+   .join("")}</div></details>`;
 }
 
 let edgePick = null;

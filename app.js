@@ -109,7 +109,7 @@ optimize();
 render();
 
 const exampleView=new URLSearchParams(location.search).get("ukazka");
-if (["otoceni","3d","doraz","vedeni"].includes(exampleView)) {
+if (["otoceni","3d","doraz","vedeni","plan"].includes(exampleView)) {
   welcome=false;
   partReady=true;
   materialReady=true;
@@ -120,8 +120,9 @@ if (["otoceni","3d","doraz","vedeni"].includes(exampleView)) {
   manual=plan("across",0);
   applyPlan();
   spatial=exampleView==="3d";
-  go(2);
+  if(exampleView==="plan"){manual=plan("single",0);manual.autoB=manual.autoP=true;applyPlan();go(1)}
+  else {go(2);
   if(exampleView==="vedeni")beginStops();
   else if(exampleView==="doraz")seekCycle(actions.findIndex(a=>a[0]==="out"&&a[1]===sel)+1);
-  else if(spatial){opts.speed=1;playCycle()}else showTurn();
+  else if(spatial){opts.speed=1;playCycle()}else showTurn();}
 }

@@ -1,3 +1,10 @@
+## 0.45
+
+- Nástřih se volí samostatně podle řad a průchodů. Změna rozložení použije úhel prvního dílu a lze ji vrátit. Dva průchody vyžadují konečný pás bez ostřihovače.
+- Pod skupinou je schéma dvou opakování. Skutečný počet závisí na délce pásu.
+- Dorazy lze umístit krok za krokem nebo automaticky. Časování a pokročilá paleta jsou rozbalovací.
+- Testy v Chromiu spustíš pomocí `node test-guided.cjs` a `node test.cjs`. Dotyk se zkouší emulací.
+
 ## 0.44
 
 Rozmístění dorazů krok za krokem. Zelené značky lze vybrat přetažením nebo klepnutím. Nástroj doplňuje časování a změny použije až po potvrzení. Pro ostřihovač zůstává pevný doraz. Při zadané vůli se navrhují i čepy v dříve vyražených otvorech. Rozšíření hledání kontaktu na šikmé hrany vyžaduje ověřit boční vedení.
