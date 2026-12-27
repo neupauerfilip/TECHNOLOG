@@ -427,7 +427,7 @@ function seekCycle(n) {
   render();
 }
 function cycleButtons() {
-  return `<button onclick="restartStrip()">Na začátek</button><button onclick="seekCycle(Math.ceil(cursor)-1)">◀ Předchozí</button><button onclick="seekCycle(Math.floor(cursor)+1)">Další ▶</button>
+  return `${acrossRows(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=039&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button onclick="seekCycle(Math.ceil(cursor)-1)">◀ Předchozí</button><button onclick="seekCycle(Math.floor(cursor)+1)">Další ▶</button>
  <button class="primary" onclick="playCycle()">${playing ? "Pauza" : stripOverview?.done ? "Přehrát znovu" : stripOverview || cursor && cursor < actions.length ? "Pokračovat" : acrossRows(current()) && stripPass===1 ? "Přehrát oba průchody" : "Přehrát cyklus"}</button>
  <button onclick="restartStrip()">Stop</button>${stripOverview?'<button onclick="seekCycle(0)">Zpět k dorazům</button>':''}
  <label>Rychlost<select onchange="changeSpeed(+this.value)">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;
@@ -566,4 +566,26 @@ function changeSpeed(speed){
   opts.speed=speed;
   if(wasPlaying)playCycle();
   else render();
+}
+
+function showTurn() {
+  const v = sim(actions.length);
+  if (v.error) {
+    seekCycle(v.at || 0);
+    return alert(v.error);
+  }
+  cancelAnimationFrame(playing);
+  playing = 0;
+  stripPass = 1;
+  stripOverview = null;
+  cursor = actions.length;
+  placing = "";
+  if (!startOverview(v)) {
+    render();
+    return alert("Zkontroluj nástřih a ustavení druhého průchodu.");
+  }
+  stripOverview.sweep = 0;
+  stripOverview.completed = stripOverview.r.groups;
+  playOverview();
+  document.getElementById("cycle")?.scrollIntoView?.({block:"center"});
 }
