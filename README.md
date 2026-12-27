@@ -37,3 +37,9 @@ Vyberte Střižník a vlastní DXF nebo Zkusit ukázku. V materiálech vyberte �
 Po volbě materiálu přepínejte mezi ikonami nahoře. V nástřihu přidejte díl vedle nebo nad výběr. Modrý bod otáčí výběr. Přepnutí záložky zachová cyklus, změna geometrie nástřihu znovu navrhne dorazy.
 
 V Dorazech klikněte na doraz ve schématu nebo v tabulce. Zelená znamená vysunutý doraz. Kliknutí mění stav pro jediný posun nebo střih a upravuje posloupnost pro animaci a protokol. Při chybě klikněte na varování. Přesné pořadí příkazů zkontrolujte ve Všech pohybech.
+
+## Práce ve verzi 0.36
+
+Po výběru materiálu otevřete Nástřihový plán. Pro vlastní rozložení použijte Vlastní plán a Vložit vedle. Tažením modrého bodu díl otočíte. Vazba hran čeká na dvě hrany různých dílů. Návrhy porovnáte v nabídce Porovnat rozložení. Uložte vlastní uspořádání v Moje varianty a celý projekt jako .tech.
+
+V Cyklu a dorazech zvolte Navrhnout dorazy nebo Rozmístit ručně. Přidejte doraz, přetáhněte jej do schématu a kliknutím v tabulce upravte okamžik vysunutí. Pro pružinový čep vyplňte průměrovou vůli a vyberte již vyražený otvor. Po změně rozložení zkontrolujte ruční dorazy tlačítkem Ověřit celý cyklus. Zobrazené kontroly platí pro 2D výukový model. Omezení eviduje STATUS.md.

@@ -194,3 +194,29 @@ Neodpovídej dalším návrhem nebo seznamem funkcí. Implementuj v existující
 
 
 [Dřívější doplňující kritéria](PRIOR_REQUIREMENTS.md) · [Evidence stavu](STATUS.md)
+
+## Závazné doplnění pro sjednocené editory (0.36)
+
+Původních 64 oddílů zůstává v platnosti. Vývoj pokračuje v jednom vstupu index.html. Uspořádání podle popisu verzí 0.23, 0.24 a 0.26 vyžaduje následující společná akceptační kritéria.
+
+1. Přebrat chování editorů, doložit původ a odlišit novou implementaci.
+2. Osm technických sekcí, kontextové vlastnosti, české dotykové ovládání. Dorazy, pás a časování na téže ploše.
+3. Porovnat skutečné obrysy ve třech strategiích včetně otočení celého pásu, stejného nástroje a vysvětlení neproveditelnosti. Uvést všechna měřítka dle §13.
+4. Od prázdného návrhu přes kopie, přesná čísla, otáčení, přichytávání, zámky a historii.
+5. Oddělit krok a periodu, skupinu a celý pás, automatické i vlastní rozměry.
+6. Vazby dle §16 včetně úprav, potlačení a odstranění výběrem geometrie.
+7. Živé výsledky, červené chyby, archiv původních variant.
+8. Editovatelné stanice a přiřazení obrysů, jeden výrobek na zdvih jako výchozí.
+9. Umístění a výběr bočního, spodního a pevného dorazu ve výkresu, číselné a časové vlastnosti dle §25.
+10. Půdorys, vedení, řez se zkoseným čepem a pružinou.
+11. Odvodit typ a počet dorazů ze skutečných operací a rozběhu.
+12. Přichytit čep dle §26, zachovat tolerance a skutečný kontakt.
+13. Ověřit i historii, půdorysy, střižnici, vodicí lišty, vedení, pružiny, propad, odpad a zdvih. Barevně rozlišit chybu, neověřené a ověřené stavy.
+14. Animovat historii pásu při pevných stanicích, aktivní nástroje, odpad a oddělené výrobky.
+15. Samostatně editovat akce, typ, cíl, trvání, dráhu a pořadí včetně ustavení a návratu. Krokování, rychlost, pauza a zastavení.
+16. Ostřih bez, jedno- či oboustranný. Vlastní A × B, normové až s doloženým zdrojem. Přenos zářezu, síly a odpadu.
+17. Délkové těžiště a momenty současných sil po stanicích, rozběh, graf a poloha stopky.
+18. Zachovat ruční práci při změnách geometrie nebo výslovně upozornit před náhradou.
+19. Obnova z .tech včetně všech variant, dokumentace s kótami a export výhradně ve Výstupech.
+20. Praktická regrese dle §60 včetně dotyku a zastavení při kolizi.
+21. Commity ve stávajícím repozitáři, průběžná evidence omezení.

@@ -14,3 +14,6 @@ Výchozí studentský průvodce, výpočet využití při proměnné šířce, p
 
 ## 0.34
 Horní záložky, vložení vedle a nad díl, grafický výběr dorazu a tabulka časování.
+
+## 0.36
+Osm pracovních sekcí, přichytávání a výběr hran, pole, uživatelské varianty, schéma otočeného pásu, rozměry ostřihu, editace stanic, čepů a časování, kontrola překryvu dorazů a dotykový test.

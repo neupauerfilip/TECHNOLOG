@@ -7,3 +7,7 @@ Instalaci popisuje README.md. Příkaz node test.cjs spouští Chromium nad lok�
 - Integrační průchod obsahuje STEP a IGES na krychlích, archiv projektu, tisk dvou PDF a zpětné čtení DXF. Šířka 390 px simuluje úzký displej.
 
 Při přejímce na Windows a Androidu ověřte dotykový přesun a rotaci, obnovu po restartu, vlastní výrobní soubory a pravítkem měřítko vytištěného výkresu. Tyto kontroly a přejímka učitelem čekají na provedení. Otevřené body uvádí STATUS.md.
+
+## Regrese 0.36
+
+Spusťte node test.cjs ze složky aplikace. Test vystaví dočasný lokální server a skončí s PASS. Nové scénáře zahrnují skutečný výběr dvou hran myší, změnu polohy dorazu, vložení pružinového čepu kliknutím do dříve vyraženého otvoru, obnovu parametrů a trvání akce z archivu, dokončení přehrávání i zastavení po překrytí dorazů. V Chromiu přes CDP emuluje tažení prstem při šířce 390 px a ověří zvětšení šířky pásu. Kontrola druhého průchodu ověřuje transformaci a vykreslení, nikoliv fyzický nástroj. Číselné testy délkového těžiště viz CALCULATIONS.md.

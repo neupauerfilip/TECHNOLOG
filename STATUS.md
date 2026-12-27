@@ -78,3 +78,25 @@
 
 ## 0.34 · §5, 14, 25, 28–30 · rozpracováno
 Regrese v Chromiu pokrývá obě polohy vložení, otočení, návrat, výběr dorazu, změnu časování, blokovaný posuv, opravu a zachování polohy po přepnutí záložky. Kontroly zůstávají půdorysné.
+
+## Sjednocené editory 0.36
+
+Tato aktualizace má v případě změny přednost před historickými záznamy. Čísla D odpovídají doplnění za §64.
+
+| ID | Stav | Ověřený rozsah a zbývající práce |
+|---|---|---|
+| D1 | rozpracováno | Výchozí zdroj 0.28. Starší verze nebyly v dostupné historii nalezeny. Nové ovládání vzniklo podle popisu. |
+| D2 | rozpracováno | Osm ikon, materiál v projektu. Test emulovaného dotyku, fyzická zařízení čekají. |
+| D3 | rozpracováno | Porovnání, otočení skutečného pásu a geometrické přehrání obou průchodů. Druhé ustavení dorazy, nosnost zbytku a spojitý vícestaniční cyklus druhého průchodu nejsou ověřeny. Doporučení vybírá z jednoho průchodu podle limitu. |
+| D4–5 | rozpracováno | Myš, emulovaný dotyk, historie, pole do 100 prvků, zámek, souřadnice, krok a perioda. Přichycení hran používá obálky a osy, nikoli libovolné body křivek. Náhled do 500 skupin, u svitku 12. |
+| D6 | rozpracováno | Výběr hran pro úhel 0° a 90°, další vazby přes panel. Jedna řízená vazba na díl. Souosost a tečnost jen mezi kruhovými otvory, mohou vést k neplatnému překrytí. Můstek odmítá zakázaný pohyb. |
+| D7 | rozpracováno | Živá mezera, okraj, počet kusů a využití. Červeně celé neplatné díly, chybí přesné označení dvojice kritických bodů. Moje varianty ukládají rozložení se společným materiálem projektu. |
+| D8 | rozpracováno | Řazení děrovacích stanic, poslední odděluje obrys. Chybí obecné vnitřní kontury a rozdílné operace jednotlivých řad. |
+| D9–10 | rozpracováno | Ruční a automatické dorazy, přesun pohyblivých prvků, rozměry, řez pružiny. Pevný se váže na zářez, nelze ho volně táhnout. Směry, výchozí stav a ovládání určuje model. Délka čepu není ověřena ve 3D. |
+| D11–12 | rozpracováno | Boční podle stanic, pevný s ostřihem, hledání pružinového vyžaduje vůli. Kruhy, přímé drážky, náběžná svislá stěna již vystřiženého obrysu. Neřeší obecný nepravidelný otvor ani všechny systémy ustáleného podávání. |
+| D13–14 | rozpracováno | Půdorys dorazů, vzájemný překryv, střižníky, průchod pásu, ostřih, historie otvorů a blokace animace. Neověřeny otvory střižnice s vůlí, lišty, objem vedení a pružin, oddělený výrobek a odpad při pádu. Bez prostorového modelu a bez potvrzení bezpečnosti. |
+| D15 | rozpracováno | Časy akcí, rychlost, pořadí a doraz. Ustavení je podmínka střihu, návrat není samostatná akce. Posuv o technologický krok. |
+| D16 | rozpracováno | Vlastní obdélníkový ostřih A × B. A rovno kroku. Normalizované rozměry blokovány chybějící tabulkou. |
+| D17 | rozpracováno | Test hodnot §59 a změny grafu po přesunu střižníku. Výpočet vychází z pravidelného rozběhu, nezohledňuje libovolně upravenou historii zásahů. |
+| D18–19 | rozpracováno | Zachování ručního cyklu s výzvou k ověření, potvrzení změny typu ostřihu, ZIP s časy a vlastnostmi. SVG 1:1, PDF s obrázky. Úplné normové kótování chybí. |
+| D20–21 | rozpracováno | Testy v Chromiu na Linuxu, viz TESTING.md. Windows, skutečný telefon a školní přejímka čekají. |
