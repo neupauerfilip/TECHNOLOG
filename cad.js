@@ -326,6 +326,7 @@ async function importPart(file) {
     await addDocs([file], true);
     G = { ...shape, name: file.name };
     opts.customCycle=false;opts.review=false;
+    opts.savedPlans=[];
     if(guided) startPart();
     queueDraft();
     opts.answers = {};

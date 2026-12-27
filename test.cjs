@@ -50,8 +50,20 @@ const server = require("http")
   await p.getByText("Zpět o úpravu", { exact: true }).click();
   await p.click("#addBlank");
   await p.getByText("Vazba hran", { exact: true }).click();
-  await p.locator("#nestCanvas").evaluate(el=>el.scrollIntoView({block:"center"}));
-  for(const path of ["0-0","1-0"]){const {x,y}=await p.locator('[data-edge="'+path+'"]').evaluate(el=>{const pt=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:pt.x,y:pt.y}});await p.mouse.click(x,y)}
+  await p
+    .locator("#nestCanvas")
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  for (const path of ["0-0", "1-0"]) {
+    const { x, y } = await p
+      .locator('[data-edge="' + path + '"]')
+      .evaluate((el) => {
+        const pt = el
+          .getPointAtLength(el.getTotalLength() / 2)
+          .matrixTransform(el.getScreenCTM());
+        return { x: pt.x, y: pt.y };
+      });
+    await p.mouse.click(x, y);
+  }
   await p.getByText("⊥ Kolmo").click();
   await p.evaluate(() => {
     if (manual.parts[1].link?.kind !== "square") throw Error("edge click");
@@ -78,7 +90,7 @@ const server = require("http")
   )
     throw Error("rotate");
   await p.getByText("Zpět o úpravu", { exact: true }).click();
-  await p.screenshot({ path: "/tmp/plan034.png", fullPage: true });
+  await p.screenshot({ path: "/tmp/plan036.png", fullPage: true });
   await p.getByText("Odebrat", { exact: true }).click();
   await p.click('[data-page="2"]');
   await p.click('[data-stop="2"] circle');
@@ -101,7 +113,7 @@ const server = require("http")
   await cell.click();
   if (await p.evaluate(() => sim(actions.length).error))
     throw Error("correction");
-  await p.screenshot({ path: "/tmp/stops034.png", fullPage: true });
+  await p.screenshot({ path: "/tmp/stops036.png", fullPage: true });
   await p.click('[data-page="1"]');
   await p.click('[data-page="2"]');
   if (!(await p.evaluate(() => cursor > 0))) throw Error("lost cycle");
@@ -110,6 +122,7 @@ const server = require("http")
   await p.screenshot({ path: "/tmp/guide.png", fullPage: true });
   await p.click("#forward");
   await p.click("#forward");
+  await p.click("#manualStops");
   await p.locator(".pick").first().click();
   const origin = await p.locator(".pick").first().boundingBox();
   await p.mouse.move(origin.x + 20, origin.y + 16);
@@ -134,11 +147,24 @@ const server = require("http")
   await p.click("#verify");
   if (!(await p.innerText("#checked")).includes("✓")) throw Error("auto");
   await p.getByText("Na začátek", { exact: true }).click();
-  await p.locator("#cycle").evaluate(el=>el.scrollIntoView({block:"center"}));
-  Object.assign(dest,await p.evaluate(()=>{const l=layout(),s=Math.min(450/((contourStation()+2)*l.P),150/l.B);const {x,y}=new DOMPoint(160+s*l.P,200-s*(l.B-8)).matrixTransform($("cycle").getScreenCTM());return {x,y}}));
+  await p
+    .locator("#cycle")
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  Object.assign(
+    dest,
+    await p.evaluate(() => {
+      const l = layout(),
+        s = Math.min(450 / ((contourStation() + 2) * l.P), 150 / l.B);
+      const { x, y } = new DOMPoint(
+        160 + s * l.P,
+        200 - s * (l.B - 8),
+      ).matrixTransform($("cycle").getScreenCTM());
+      return { x, y };
+    }),
+  );
   const src = await p.locator('[data-stop="1"] circle').first().boundingBox();
   const preserved = await p.evaluate(() => JSON.stringify(actions));
-  await p.mouse.move(src.x + src.width/2, src.y + src.height/2);
+  await p.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
   await p.mouse.down();
   await p.mouse.move(dest.x, dest.y, { steps: 10 });
   await p.mouse.up();
@@ -182,6 +208,162 @@ const server = require("http")
     printReport(1);
     if (!$("report").querySelector("svg")) throw Error("report");
   });
+  await p.reload();
+  await p.evaluate(() => {
+    welcome = false;
+    partReady = true;
+    materialReady = true;
+    manual = plan("single", 0);
+    applyPlan();
+    changeStations(2, 1, 1);
+    opts.pinClearance = 0.4;
+    opts.pinTolerance = 0.1;
+    opts.tolerances[2] = 0.2;
+    go(2);
+    seekCycle(5);
+  });
+  await p.click("#partsMenu summary");
+  await p.locator(".pick").nth(1).click();
+  const pinPoint = await p.evaluate(() => {
+    const svg = $("cycle");
+    svg.scrollIntoView({ block: "center" });
+    const l = layout(),
+      s = Math.min(450 / ((contourStation() + 2) * l.P), 150 / l.B);
+    const hole = existingHoles(sim(cursor))[0];
+    const { x, y } = new DOMPoint(
+      160 + s * hole.x,
+      200 - s * hole.y,
+    ).matrixTransform(svg.getScreenCTM());
+    return { x, y };
+  });
+  await p.mouse.click(pinPoint.x, pinPoint.y);
+  await p.evaluate(async () => {
+    const d = stops.find((t) => t.id === sel);
+    if (d.type !== "spring" || !contactValid(d, sim(cursor)))
+      throw Error("pin click");
+    actions[0][2] = 1.75;
+    d.length = 22;
+    const saved = archive();
+    const previous = JSON.stringify([actions, stops, manual]);
+    resetCycle();
+    await load(new File([saved], "doraz.tech"));
+    if (previous !== JSON.stringify([actions, stops, manual]))
+      throw Error("reload pin, actions and layout");
+  });
+  await p.reload();
+  await p.evaluate(() => {
+    welcome = false;
+    partReady = true;
+    materialReady = true;
+    const fail = (m) => {
+      throw Error(m);
+    };
+    buildArray(2, 2);
+    if (manual.parts.length !== 4 || feedPattern().tools.length !== 2)
+      fail("array");
+    saveLayout();
+    manualStart();
+    restoreLayout(0);
+    if (manual.parts.length !== 4) fail("restore layout");
+    manualStart();
+    const z = plan("reverse", 0);
+    const r = reverseRegistration(z);
+    if (
+      r.error ||
+      !passFrame(z, r, r.groups + 1).includes("rotate(180)") ||
+      !passFrame(z, r, 2 * r.groups + 1).includes("2. průchod")
+    )
+      fail("reverse replay");
+    if (
+      !clash(
+        { type: "side", x: 12, y: 4, r: 2 },
+        { type: "side", x: 13, y: 14, r: 2 },
+      )
+    )
+      fail("body collision");
+    if (!springSection(1).includes("pružinovým")) fail("section");
+    if (!strategyCard(z, 2, 0, "").includes("průchody 2")) fail("card");
+    const base = { a: 0, x: 0, y: 0 },
+      t = { a: 0, x: 100, y: 0 };
+    const moved = { ...t };
+    axisLink(moved, t, base, "coax", 0, 0, 0);
+    if (moved.x !== 0) fail("axis");
+    Object.assign(moved, t);
+    axisLink(moved, t, base, "tangent", 0, 0, 0);
+    if (moved.x !== 12) fail("tangent");
+    let blocked = false;
+    try {
+      axisLink(moved, base, base, "bridge", 0, 0, 3);
+    } catch {
+      blocked = true;
+    }
+    if (!blocked) fail("bridge");
+    changeStations(2);
+    shiftStation(0, 1);
+    if (stationOf(0) !== 1) fail("station");
+    shiftStation(1, -1);
+    changeStations(1);
+    go(2);
+    editHardware(1, "length", 25);
+    const saved = JSON.stringify(stops);
+    downstream();
+    if (!opts.review || saved !== JSON.stringify(stops)) fail("preserve");
+    resetCycle();
+    actions[0][2] = 2;
+    if (advanceCycle(0, 1) !== 0.5) fail("duration");
+    actions.forEach((a) => (a[2] = 0.1));
+    opts.speed = 4;
+    playCycle();
+  });
+  await p.waitForFunction(() => !playing && cursor === actions.length);
+  await p.evaluate(() => {
+    stops[1].x = stops[0].x;
+    playCycle();
+  });
+  await p.waitForFunction(() => !playing && sim(cursor).error);
+  await p.reload();
+  await p.setViewportSize({ width: 390, height: 844 });
+  const touch = await p.context().newCDPSession(p);
+  await touch.send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 1,
+  });
+  await p.click("#start");
+  await p.getByText("Zkusit ukázku").click();
+  await p.click("#forward");
+  await p.selectOption("#metal", "example");
+  await p.click('[data-page="1"]');
+  await p.click("#addBlank");
+  const point = await p.evaluate(() => {
+    const svg = $("nestCanvas");
+    svg.scrollIntoView({ block: "center" });
+    const t = manual.parts[1],
+      q = box(t);
+    for (let i = 1; i < 9; i++)
+      for (let j = 1; j < 9; j++) {
+        const pt = new DOMPoint(
+          t.x + (q.w * i) / 10,
+          manual.B - t.y - (q.h * j) / 10,
+        ).matrixTransform(svg.getScreenCTM());
+        if (document.elementFromPoint(pt.x, pt.y)?.closest('[data-part="1"]'))
+          return { x: pt.x, y: pt.y, B: manual.B };
+      }
+    throw Error("touch target");
+  });
+  for (const [type, dy] of [
+    ["touchStart", 0],
+    ["touchMove", 15],
+    ["touchMove", 30],
+    ["touchEnd", 0],
+  ])
+    await touch.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x: point.x, y: point.y + dy }],
+    });
+  await p.waitForFunction((old) => manual.B > old, point.B);
+  await p.screenshot({ path: "/tmp/touch035.png", fullPage: true });
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await p.setViewportSize({ width: 1280, height: 840 });
   await p.reload();
   p.setDefaultTimeout(30000);
   await p.click("#mode");

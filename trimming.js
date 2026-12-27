@@ -43,7 +43,14 @@ function setTrim(count, depth) {
   const shift = (count === 2 ? depth : 0) - (c.cutter === 2 ? c.trim : 0);
   manual.B += count * depth - c.cutter * c.trim;
   for (const p of manual.parts) p.y += shift;
-  if(opts.customCycle&&count!==c.cutter){if(!confirm("Změna ostřihovače obnoví dorazy a časování. Pokračovat?")){manual.B-=count*depth-c.cutter*c.trim;for(const p of manual.parts)p.y-=shift;return render()}opts.customCycle=false}
+  if (opts.customCycle && count !== c.cutter) {
+    if (!confirm("Změna ostřihovače obnoví dorazy a časování. Pokračovat?")) {
+      manual.B -= count * depth - c.cutter * c.trim;
+      for (const p of manual.parts) p.y -= shift;
+      return render();
+    }
+    opts.customCycle = false;
+  }
   c.cutter = count;
   c.trim = depth;
   clearHistory();

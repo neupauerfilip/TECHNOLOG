@@ -272,4 +272,36 @@
     font-size: 12px;
   }
 }
-.attention{background:#fff1d2;color:#874800;padding:12px}.guided .replay input{width:100%}.replay svg{max-height:160px}.guided .choices small{font-weight:400}.guided .choices button{padding:10px}
+.attention {
+  background: #fff1d2;
+  color: #874800;
+  padding: 12px;
+}
+.guided .replay input {
+  width: 100%;
+}
+.replay svg {
+  max-height: 160px;
+}
+.guided .choices small {
+  font-weight: 400;
+}
+.guided .choices button {
+  padding: 10px;
+}
+.guided #checked.ok {
+  color: #006949;
+  background: #d3f6e5;
+  padding: 8px;
+}
+.guided small.attention {
+  display: block;
+  margin: 8px 0;
+}
+.guided .bad {
+  border: 1px solid #d86b5b;
+}
+.guided .worktabs button {
+  word-break: normal;
+  overflow-wrap: anywhere;
+}

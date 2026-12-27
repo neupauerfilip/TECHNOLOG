@@ -34,7 +34,7 @@ function reportBody(n) {
       return (
         nestSVG(true) +
         (planIssues().length ? "" : stockSummary() + registrationText(z)) +
-        `<p>B=${f(z.B)} mm; perioda=${f(z.P)} mm; můstek=${c.m} mm; okraj=${c.b} mm; využití=${practice() ? "vlastní výpočet" : planIssues().length ? planIssues().join(", ") : f(score(z)) + " %"}</p>`
+        `<p>B=${f(z.B)} mm; krok=${f(feedPattern(z).step)} mm · perioda=${f(z.P)} mm; můstek=${c.m} mm; okraj=${c.b} mm; využití=${practice() ? "vlastní výpočet" : planIssues().length ? planIssues().join(", ") : f(score(z)) + " %"}</p>`
       );
     case reportNames[3]:
       return variants
@@ -47,7 +47,7 @@ function reportBody(n) {
       return Array.from({ length: actions.length + 1 }, (_, i) =>
         opts.skipSteps?.includes(i)
           ? ""
-          : `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${picture(i)}<p>${esc(sim(i).error || "Modelový stav")}</p></div>`,
+          : `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${picture(i)}<p>${i?f(actionTime(i-1))+" s · ":""}${esc(sim(i).error || "Modelový stav")}</p></div>`,
       ).join("");
     case reportNames[5]:
       return stops

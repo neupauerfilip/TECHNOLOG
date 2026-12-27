@@ -18,17 +18,18 @@ function workspaceTabs(index) {
   const invalid = !issue && sim(actions.length).error;
   return `<div class="worktabs" aria-label="Části projektu">${names
     .map((label, j) => {
-      if(j===1)return "";
-      const disabled = j!==8 && (
-        (j > 0 && !partReady) ||
-        (j > 1 && needsMaterial) ||
-        (j > 2 && issue) ||
-        (j === 7 && invalid));
-      return `<button data-page="${pages[j]}" ${disabled ? "disabled" : ""} title="${esc(disabled ? issue || invalid : label)}" aria-current="${(index===1?0:index) === j ? "page" : "false"}" onclick="placing='';go(${pages[j]})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${j===8?"M3 4h5v16H3z M9 4h5v16H9z M15 5l4-1 3 15-4 1z":j===7?icons[6]:j===6?icons[1]:icons[j]}"/></svg>${label}</button>`;
+      if (j === 1) return "";
+      const disabled =
+        j !== 8 &&
+        ((j > 0 && !partReady) ||
+          (j > 1 && needsMaterial) ||
+          (j > 2 && issue) ||
+          (j === 7 && invalid));
+      return `<button data-page="${pages[j]}" ${disabled ? "disabled" : ""} title="${esc(disabled ? issue || invalid : label)}" aria-current="${(index === 1 ? 0 : index) === j ? "page" : "false"}" onclick="placing='';go(${pages[j]})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${j === 8 ? "M3 4h5v16H3z M9 4h5v16H9z M15 5l4-1 3 15-4 1z" : j === 7 ? icons[6] : j === 6 ? icons[1] : icons[j]}"/></svg>${label}</button>`;
     })
     .join(
       "",
-    )}</div><div class="bar"><h2>${names[index]}</h2><div class="row"><button onclick="go(7)" ${partReady?"":"disabled"}>Materiál</button>${partReady ? '<button onclick="save()">Uložit</button>' : ""}</div></div>`;
+    )}</div><div class="bar"><h2>${names[index]}</h2><div class="row"><button onclick="go(7)" ${partReady ? "" : "disabled"}>Materiál</button>${partReady ? '<button onclick="save()">Uložit</button>' : ""}</div></div>`;
 }
 function addBlank(above) {
   edit((z, p) => {
@@ -73,7 +74,7 @@ function phases() {
   return cols;
 }
 function changeTiming(id, at) {
-  flagCycle()
+  flagCycle();
   const d = stops.find((s) => s.id === id);
   const col = phases().find((t) => t.at === at);
   if (!col || !d || d.type === "fixed") return;
@@ -177,7 +178,7 @@ function stopSetup(auto) {
   seekCycle(0);
   resetCycle();
   if (!auto) {
-    flagCycle()
+    flagCycle();
     stops = stops.filter((d) => d.type === "fixed");
     actions = actions.filter((a) => ["feed", "cut"].includes(a[0]));
     sel = stops[0]?.id || 0;
@@ -281,8 +282,9 @@ function bindEdges(square) {
 }
 function checkPass() {
   const v = sim(actions.length);
-  if(!v.error)opts.review=false;
+  if (!v.error) opts.review = false;
   seekCycle(v.error ? v.at : actions.length);
+  $("checked").className = v.error ? "bad" : "ok";
   $("checked").textContent = v.error
     ? "Krok " + v.at + " · " + v.error
     : "✓ Všech " + actions.length + " akcí prošlo kontrolou v půdorysu.";

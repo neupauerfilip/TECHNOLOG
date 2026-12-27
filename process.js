@@ -110,6 +110,9 @@ function checkProject(o) {
         (["in", "out"].includes(a) && Number.isInteger(id)),
     ),
   );
+  requireValue(o.actions.every(a=>a[2]==null||(Number.isFinite(a[2])&&a[2]>=0.1&&a[2]<=60)))
+  requireValue(o.stops.every(d=>(d.length==null||positive(d.length))&&(d.stroke==null||positive(d.stroke))))
+  if(t.savedPlans!=null)requireValue(Array.isArray(t.savedPlans)&&t.savedPlans.every(v=>["single","double","reverse"].includes(v.mode)&&positive(v.B)&&positive(v.P)&&Array.isArray(v.parts)&&v.parts.length&&v.parts.every(p=>[p.x,p.y,p.a].every(Number.isFinite))))
   if (t.strength)
     requireValue(
       Object.keys(t.strength).sort().join() === "E,L,allow,n" &&
