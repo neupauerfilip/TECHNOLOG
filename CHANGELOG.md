@@ -1,3 +1,7 @@
+## 0.44
+
+Rozmístění dorazů krok za krokem. Zelené značky lze vybrat přetažením nebo klepnutím. Nástroj doplňuje časování a změny použije až po potvrzení. Pro ostřihovač zůstává pevný doraz. Při zadané vůli se navrhují i čepy v dříve vyražených otvorech. Rozšíření hledání kontaktu na šikmé hrany vyžaduje ověřit boční vedení.
+
 ## 0.43
 
 Po rozběhu používá automatický návrh spodní čep na náběžné kontaktní stěně předchozího výřezu. Před posuvem se čep zasune. U konečného pásu se opakuje nejvýše 60 poloh, u svitku čtyři. Ø čepu je geometrický návrh. Mechanismus uvolnění, náběh, tolerance a prostorové kolize vyžadují konstrukční ověření. Bez vhodné stěny se opakování neprohlásí za vyhovující. Protokol rozlišuje doběh.

@@ -2,6 +2,7 @@ function field(k, label) {
   return `<label>${label}<input type="number" min="0.01" step="any" value="${c[k]}" onchange="if(+this.value>0)set('${k}',+this.value)"></label>`;
 }
 function go(i) {
+  stopDraft=null;
   if(stripOverview){stripOverview=null;stripPass=1;cursor=0;}
   edgePick=null;
   cancelAnimationFrame(playing);
@@ -108,7 +109,7 @@ optimize();
 render();
 
 const exampleView=new URLSearchParams(location.search).get("ukazka");
-if (["otoceni","3d","doraz"].includes(exampleView)) {
+if (["otoceni","3d","doraz","vedeni"].includes(exampleView)) {
   welcome=false;
   partReady=true;
   materialReady=true;
@@ -120,6 +121,7 @@ if (["otoceni","3d","doraz"].includes(exampleView)) {
   applyPlan();
   spatial=exampleView==="3d";
   go(2);
-  if(exampleView==="doraz")seekCycle(actions.findIndex(a=>a[0]==="out"&&a[1]===sel)+1);
+  if(exampleView==="vedeni")beginStops();
+  else if(exampleView==="doraz")seekCycle(actions.findIndex(a=>a[0]==="out"&&a[1]===sel)+1);
   else if(spatial){opts.speed=1;playCycle()}else showTurn();
 }
