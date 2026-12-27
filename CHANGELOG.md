@@ -1,3 +1,7 @@
+## 0.40
+
+Krokování v obou směrech mezi průchody včetně vyjmutí, otočení a opětovného vložení. Platí pro dvě řady i pro střídání poloh v jedné řadě. Zbytek pásu po naprogramovaných zdvizích je geometrický náhled.
+
 ## 0.39
 
 Přímé přehrání otočení v editoru dvouřadého dvouprůchodového nástřihu. Odkaz na ukázku spouští stejný editor s příkladem. Verze skriptů v URL pro obnovu mezipaměti.

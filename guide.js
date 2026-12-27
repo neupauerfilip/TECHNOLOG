@@ -60,7 +60,7 @@ function render() {
     i = pages.indexOf(tab);
   if (welcome) {
     root.innerHTML = `<div class="welcome"><div><small>TECHNOLOG  /  DÍLNA</small><h2>Co chceš navrhnout?</h2><p>Začni výkresem a krok za krokem vytvoř protokol.</p>
- <button class="primary" id="start" onclick="welcome=false;go(0)">Střižník →</button> <a href="?v=039&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a> <label class="file">Otevřít projekt<input hidden type="file" accept=".tech" onchange="load(this.files[0])"></label></div><div class="drawing">${partView()}</div></div>`;
+ <button class="primary" id="start" onclick="welcome=false;go(0)">Střižník →</button> <a href="?v=040&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a> <label class="file">Otevřít projekt<input hidden type="file" accept=".tech" onchange="load(this.files[0])"></label></div><div class="drawing">${partView()}</div></div>`;
     return;
   }
   if (i < 0) {
@@ -200,7 +200,7 @@ function guideCycle() {
     n = Math.ceil(cursor);
   return `<div class="editor"><div>${passSelector()}${feedStrip()}<div class="row">${cycleButtons()}</div>${picture(cursor, true)}
  <div class="row"><button id="verify" onclick="checkPass()">Ověřit celý cyklus</button><span id="checked" role="status"></span></div>
- <small class="attention">Vedení, pružiny a odchod odpadu ověř v CAD.</small><p id="cycleStatus" role="status" class="${v.error ? "bad" : ""}">${stripOverview ? overviewFrame(stripOverview).title : n+" / "+actions.length+" · "+esc(v.error || (n ? labelA(actions[n - 1]) : "Čistý pás"))}</p>
+ <small class="attention">Vedení, pružiny a odchod odpadu ověř v CAD.</small><p id="cycleStatus" role="status" class="${v.error ? "bad" : ""}">${stripOverview ? overviewFrame(stripOverview).title : cycleCaption()+n+" / "+actions.length+" · "+esc(v.error || (n ? labelA(actions[n - 1]) : stripPass===2?"Otočený pás":"Čistý pás"))}</p>
  ${stripOverview?"":timingGrid()+timeline()}</div>
  <aside ${stripOverview?"inert":""}>${stopPanel(v)}<details id="partsMenu" ${placing || !stops.length ? "open" : ""}><summary>＋ Přidat doraz</summary><small>Chyť doraz a přetáhni ho na zelenou hranu či otvor.</small>
  ${["side", "spring", "pilot"].map((t, i) => `<button class="pick ${placing === t ? "primary" : ""}" style="touch-action:none" onpointerdown="stopDrag(event,'${t}')" onclick="placing='${t}';render()">${["▰  Boční doraz", "◉  Pružinový doraz", "◎  Hledáček"][i]}</button>`).join("")}

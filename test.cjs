@@ -25,6 +25,30 @@ const server = require("http")
   await p.click("#showTurn");
   await p.waitForFunction(()=>stripOverview && overviewFrame(stripOverview).angle > 60 && document.querySelector("#cycle"));
   await p.waitForFunction(()=>stripPass===2);
+  await p.evaluate(()=>seekCycle(0));
+  await p.click("#cyclePrev");
+  await p.waitForSelector('#cycle[aria-label*="180°"]');
+  await p.click("#cycleNext");
+  await p.waitForSelector("#cycle [data-prior-row]");
+  await p.evaluate(function steps(){
+for(const mode of ["reverse","across"]){
+  stockMode="strip";opts.fitStock=true;manual=plan(mode,0);applyPlan();tab=2;restartStrip();
+  const n=actions.length;
+  function check(v,msg){if(!v)throw Error(mode+" "+msg)}
+  for(let i=1;i<=n;i++){stepCycle(1);check(cursor===i,"action")}
+  for(const a of [0,90,180]){
+    stepCycle(1);check(Math.abs(overviewFrame(stripOverview).angle-a)<.001,"turn "+a)
+  }
+  stepCycle(1);check(stripPass===2&&!cursor&&picture(0,true).includes("data-prior-row"),"second")
+  for(let i=0;i<=n;i++)stepCycle(1);
+  check(stripOverview.done&&picture(n,true).includes('data-row="2"'),"end")
+  for(let i=0;i<=n;i++)stepCycle(-1);
+  for(const a of [180,90,0]){
+    stepCycle(-1);check(Math.abs(overviewFrame(stripOverview).angle-a)<.001,"back "+a)
+  }
+  stepCycle(-1);check(cursor===n&&!stripOverview&&stripPass===1,"first")
+}
+});
   await p.goto("http://127.0.0.1:8412/index.html");
   await p.evaluate(function verifyRows(){
  const check=(v,m)=>{if(!v)throw Error(m)}
