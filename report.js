@@ -47,7 +47,7 @@ function reportBody(n) {
       return Array.from({ length: actions.length + 1 }, (_, i) =>
         opts.skipSteps?.includes(i)
           ? ""
-          : `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${acrossRows(current())?"<b>1. průchod</b>":""}${picture(i)}${acrossRows(current())?"<b>2. průchod · otočený pás</b>"+picture(i,false,2):""}<p>${i?f(actionTime(i-1))+" s · ":""}${esc(sim(i).error || "Modelový stav")}</p></div>`,
+          : `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${twoPassCycle()?"<b>1. průchod</b>":""}${picture(i)}${twoPassCycle()?"<b>2. průchod · otočený pás</b>"+picture(i,false,2):""}<p>${i?f(actionTime(i-1))+" s · ":""}${esc(sim(i).error || "Modelový stav")}</p>${strokeProtocol(i)}</div>`,
       ).join("");
     case reportNames[5]:
       return stops
@@ -105,4 +105,18 @@ function toggle27(n, v) {
   opts.reportItems = v
     ? [...new Set([...opts.reportItems, n])]
     : opts.reportItems.filter((x) => x !== n);
+}
+
+function strokeProtocol(i){
+  if(!i||actions[i-1][0]!=="cut"||practice()||planIssues().length||toolingIssue(current()))return "";
+  const v=sim(i);
+  if(v.error||!v.cuts.length)return "";
+  const position=v.cuts.at(-1);
+  const loads=activeLoads(position);
+  const r=resultant(loads);
+  if(!(r.F>0)||![r.F,r.x,r.y].every(Number.isFinite))return "";
+  return `<div data-stroke-load=""><strong>${position<contourStation()?"Rozběh":"Ustálený zdvih"} · F = ${f(r.F)} kN</strong>
+    ${forceTable(groupedForces(loads,"station"))}
+    <p>Xₜ = ${f(r.Fx)} / ${f(r.F)} = ${f(r.x)} mm · Yₜ = ${f(r.Fy)} / ${f(r.F)} = ${f(r.y)} mm</p>
+    ${twoPassCycle()?"<small>Hodnoty platí pro jeden zdvih společné sady střižníků. Síly obou průchodů se nesčítají.</small>":""}</div>`;
 }

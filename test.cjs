@@ -55,6 +55,33 @@ const server = require("http")
   assert(before===JSON.stringify([stops,actions]),"mutation");
   placing="";
 });
+  await p.evaluate(function verify42(){
+  const check=(v,m)=>{if(!v)throw Error(m)};
+  spatial=true;
+  const start=picture(0,true);
+  check(start.includes('data-spatial')&&!picture(0,false).includes("data-spatial"),"view");
+  check(picture(1,true)!==start&&picture(1.6,true)!==picture(1,true),"motion");
+  check(strokeProtocol(2).includes("Rozběh")&&strokeProtocol(actions.length).includes("Ustálený")&&!strokeProtocol(1),"report");
+  for(const angle of [-180,-90,0,45,90,180]){
+    azimuth=angle;
+    for(let i=0;i<=actions.length*2;i++){
+      const svg=picture(i/2,true);
+      check(!/NaN|undefined|Infinity/.test(svg)&&svg.includes("data-solid"),"projection");
+    }
+  }
+  check(start!==picture(0,true),"rotation");
+  stripPass=2;
+  check(picture(0,true).includes('fill="black"'),"prior cuts");
+  stripPass=1;
+  const saved=stops[1].x;
+  stops[1].x=stops[0].x;
+  check(picture(0,true).includes("⚠"),"clash");
+  stops[1].x=saved;
+  spatial=false;azimuth=24;
+});
+  await p.click("#spatialView");
+  await p.waitForSelector("#cycle[data-spatial] [data-solid]");
+  await p.click("#spatialView");
   await p.click("#sectionView");
   await p.waitForSelector("#cycle [data-section]");
   await p.click("#sectionView");
