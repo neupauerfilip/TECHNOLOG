@@ -154,8 +154,9 @@ function forcePlot() {
     ...resultant(all.filter((t) => t.station <= i)),
   }));
   const full = tab === 5 && detail === "full";
-  return `<h3>Těžiště střižných sil</h3>
+  return `<h3>Těžiště střižných sil</h3>${rowSummary(current())}
  ${(tab === 4 || guided && tab === 6) ? `<label>Zobrazený stav<select id="forceStroke" onchange="opts.forceStroke=+this.value===${last}?null:+this.value;render()">${series.map((r, i) => `<option value="${i}" ${stroke === i ? "selected" : ""}>${r.name}</option>`).join("")}</select></label>` : "<b>Ustálený zdvih</b>"}
+ ${acrossRows(current()) && result.F ? `<table><tr><th>Průchod</th><th>F [kN]</th><th>Xₜ [mm]</th><th>Yₜ [mm]</th></tr>${[1,2].map(i=>`<tr><td>${i}. řada</td><td>${f(result.F)}</td><td>${f(result.x)}</td><td>${f(result.y)}</td></tr>`).join("")}</table>`:""}
  ${forceDiagram(stroke, result, steady)}
  <p id="resultant"><b>Výslednice ${f(result.F)} kN</b> · ${result.F ? "X = " + f(result.x) + " mm · Y = " + f(result.y) + " mm" : "Žádná aktivní hrana. Poloha není definována."}</p>
  <p><small>Červeně výslednice zvoleného zdvihu, zeleně působiště jednotlivých nástrojů. Fialový kruh označuje doporučenou osu stopky pro ustálený chod. Počátek je vlevo dole v první stanici.</small></p>

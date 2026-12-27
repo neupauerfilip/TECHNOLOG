@@ -298,17 +298,19 @@ async function load(file) {
     if (
       [31, 32].includes(o.version) &&
       Array.isArray(o.variants) &&
-      o.variants.length === 3 &&
+      [3,4].includes(o.variants.length) &&
       o.variants.every(
         (z, i) =>
           z.mode === variants[i].mode &&
+          (i!==3 || acrossRows(z)) &&
           [z.P, z.B].every((n) => Number.isFinite(n) && n > 0) &&
           z.parts.length === variants[i].parts.length &&
           z.parts.every((p) => [p.x, p.y, p.a].every(Number.isFinite)) &&
           !validPlan(z).length,
       )
     )
-      variants = o.variants;
+      variants = [...o.variants,...variants.slice(o.variants.length)];
+    stripPass=1;
     cursor = Math.min(actions.length, o.cursor || 0);
     partReady=true; materialReady=true; welcome=false;
     opts.customCycle=true;

@@ -8,8 +8,8 @@ function strategyCard(z, i, best, fixed) {
   const warning =
     issue ||
     toolingIssue(z) ||
-    (i === 2 ? "Ověř druhé ustavení" : i === best ? "✓ Doporučeno" : "");
-  return `<button ${fixed} onclick="pickRow(${i})">${nestSVG(false, z, true)}<span>${["Jedna řada", "Dvě řady", "Otočit pás o 180°"][i]}<br><b>${issue ? "Nevyhovuje" : practice() ? "" : f(s.eta) + " %"}</b><br><small>Šířka ${f(z.B)} · krok ${f(p.step)} mm<br>${issue ? "—" : s.pieces} ks${s.continuous ? " / skupinu" : ""} · průchody ${p.passes}<br>Obvodové střižníky ${p.tools.length}</small><br>${esc(warning)}</span></button>`;
+    (i === best ? "✓ Doporučeno podle využití" : i >= 2 ? "Ověř druhé ustavení" : "");
+  return `<button ${fixed} onclick="pickRow(${i})">${nestSVG(false, z, true)}<span>${["Jedna řada", "Dvě řady", "Jedna řada · dva průchody", "Dvě řady · dva průchody"][i]}<br><b>${issue ? "Nevyhovuje" : practice() ? "" : f(s.eta) + " %"}</b><br><small>Šířka ${f(z.B)} · krok ${f(p.step)} mm<br>${issue ? "—" : s.pieces} ks${s.continuous ? " / skupinu" : ""} · průchody ${p.passes}<br>Obvodové střižníky ${p.tools.length}</small><br>${esc(warning)}</span></button>`;
 }
 function reversePreview(z) {
   if (z.mode !== "reverse") return "";

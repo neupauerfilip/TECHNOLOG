@@ -4,6 +4,12 @@ function plan(mode, a) {
     B = q.height + 2 * c.b + c.cutter * c.trim,
     base = c.b + (c.cutter === 2 ? c.trim : 0),
     parts = [{ a, x: c.m / 2, y: base }];
+  if (mode === "across") {
+    const z=plan("double",a);
+    z.mode="reverse"; z.across=true;
+    mirrorRow(z,0);
+    return z;
+  }
   if (mode === "double") {
     parts.push({ a, x: c.m / 2, y: base + q.height + Math.max(0.001, c.m) });
     B += q.height + Math.max(0.001, c.m);
@@ -15,7 +21,7 @@ function plan(mode, a) {
   return { mode, P, B, parts };
 }
 function suggestPlans() {
-  variants = ["single", "double", "reverse"].map((mode) => {
+  variants = ["single", "double", "reverse", "across"].map((mode) => {
     let best = null;
     for (let a = 0; a < 180; a += angleStep) {
       let z = plan(mode, a);
@@ -34,6 +40,7 @@ function optimize() {
   applyPlan();
 }
 function applyPlan() {
+  stripPass=1;
   c.mode = manual.mode;
   c.a = manual.parts[0].a;
   downstream();
@@ -54,7 +61,7 @@ function nestSVG(full = false, z = current(), preview = false) {
   for (let j = 0; j < Math.max(1, n); j++)
     z.parts.forEach((p, i) => {
       let q = partAt(p.a, p.x + j * z.P, p.y);
-      h += `<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map((v) => [v[0], z.B - v[1]].join(",")).join(" ")}" fill="${bad.has(i) ? "#ffb9ae" : (!preview&&tab===1&&selectedParts.has(i))?"#70afe8":i === chosenPart ? "#81e0cc" : "#dce8f0"}" stroke="#126b68" stroke-width=".6"/>${q.h.map(a=>holeSVG(a,x=>x,y=>z.B-y,1,'fill="white" stroke="#126b68" stroke-width=".5"')).join("")}</g>`;
+      h += `<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map((v) => [v[0], z.B - v[1]].join(",")).join(" ")}" fill="${bad.has(i) ? "#ffb9ae" : (!preview&&tab===1&&selectedParts.has(i))?"#70afe8":acrossRows(z) ? (i ? "#89baff" : "#81e0cc") : i === chosenPart ? "#81e0cc" : "#dce8f0"}" stroke="#126b68" stroke-width=".6"/>${q.h.map(a=>holeSVG(a,x=>x,y=>z.B-y,1,'fill="white" stroke="#126b68" stroke-width=".5"')).join("")}</g>`;
     });
   if (!preview && !full && tab === 1) {
     const p = z.parts[chosenPart],
@@ -139,7 +146,7 @@ function layout() {
     P: feedPattern(z).step,
     B: z.B,
     n,
-    rows: n,
+    rows: acrossRows(z) ? 2 : n,
     eta: score(z),
     count: stock(z).pieces,
     mode: z.mode,
@@ -231,6 +238,11 @@ function reverseRegistration(z) {
     };
   if (z.parts.length !== 2)
     return { error: "Pro dva průchody je nutná dvojice poloh." };
+  if(acrossRows(z)){
+    const low=partAt(z.parts[0].a,z.parts[0].x,z.parts[0].y);
+    if(low.y+low.height+c.m>z.parts[1].y+1e-6)
+      return {error:"Mezi řadami nezbývá souvislý můstek. Zvětši šířku pásu."};
+  }
   const length = s.length - 2 * s.trim,
     start = opts.startWaste || 0;
   const second = length - start - s.groups * z.P;
@@ -264,5 +276,68 @@ function registrationText(z) {
   if (z.mode !== "reverse") return "";
   const r = reverseRegistration(z);
   if (r.error) return "<p>" + r.error + "</p>";
-  return `<p>Otočení pásu délky ${f(r.length)} mm o 180° · ustavení od čela v prvním průchodu ${f(r.start)} mm, od opačného čela ve druhém ${f(r.second)} mm · rozdíl modulo perioda ${f(r.phase)} mm · ${r.groups} poloh na průchod. Geometrický předpoklad bez ověření fyzických dorazů.</p>`;
+  return rowSummary(z)+`<p>Otočení pásu délky ${f(r.length)} mm o 180° · ustavení od čela v prvním průchodu ${f(r.start)} mm, od opačného čela ve druhém ${f(r.second)} mm · rozdíl modulo perioda ${f(r.phase)} mm · ${r.groups} poloh na průchod. Geometrický předpoklad bez ověření fyzických dorazů.</p>`;
+}
+
+
+// A rotation about the centre of one pitch reproduces the same die after
+// turning the strip end for end. The residual length is handled by reverseRegistration.
+function acrossRows(z) {
+  return z.mode === "reverse" && z.across === true && z.parts.length === 2;
+}
+function mirrorRow(z, anchor) {
+  const part = z.parts[anchor], q = partAt(part.a,0,0);
+  const target = z.parts[1-anchor];
+  const pose = {
+    a: (part.a+180)%360,
+    x: z.P-part.x-q.w,
+    y: z.B-part.y-q.height
+  };
+  if (target.locked || target.link || part.link) {
+    if (Math.abs(target.x-pose.x)>1e-6 || Math.abs(target.y-pose.y)>1e-6 ||
+        Math.abs(Math.sin((target.a-pose.a)*Math.PI/360))>1e-7)
+      throw Error("Nejdřív uvolni zámek nebo vazbu druhé řady.");
+    return;
+  }
+  Object.assign(target,pose);
+}
+function rowMode(twoPass){
+  if(protectedGroup(manual))return alert("Pro změnu průchodů nejdřív uvolni zámky a vazby.");
+  const z=structuredClone(manual);
+  if(z.parts.length!==2)return;
+  if(twoPass){
+    if(c.cutter)return alert("Pro otočení pásu nejdřív vypni ostřihovač.");
+    if(stockMode==="coil")return alert("Zvol konečnou délku pásu. Celý svitek nelze otočit.");
+    z.parts.sort((a,b)=>a.y-b.y);
+    z.mode="reverse";
+    z.across=true;
+    z.autoP=z.autoB=false;
+    mirrorRow(z,0);
+    const error=validPlan(z)[0]||reverseRegistration(z).error;
+    if(error)return alert(error+" Uprav šířku, krok nebo polohu první řady.");
+  }else{
+    z.mode="double";
+    delete z.across;
+  }
+  edit(()=>{
+    manual=z;
+    selectedParts.clear();
+    chosenPart=0;
+  });
+}
+function rowSwitch(z){
+  if(z.parts.length!==2||z.mode==="reverse"&&!acrossRows(z))return "";
+  const two=acrossRows(z);
+  return `<div class="row"><strong>Dvě řady</strong>
+    <button id="rowPass" onclick="rowMode(${!two})">${two?"Stříhat obě současně":"Otočit pás · jedna sada střižníků"}</button></div>
+    <small>${two?"První řada je zelená, druhá modrá. Posunutí nebo otočení dílu upraví i protější řadu.":"Při dvou průchodech se druhá poloha odvodí otočením celého pásu o 180° podle spodní řady."}</small>`;
+}
+function rowSummary(z){
+  if(!acrossRows(z))return "";
+  const r=reverseRegistration(z);
+  if(r.error||validPlan(z).length)return "";
+  return `<p><b>Dvě řady · dva průchody · jedna sada střižníků</b><br>
+    ${r.groups} + ${r.groups} = ${2*r.groups} poloh na pásu. Po rozběhu 1 kus na zdvih.
+    Ve druhém průchodu je pás otočený o 180°. Střižníky zůstávají na stejném místě.
+    Síla a těžiště pro odpovídající zdvih jsou v souřadnicích nástroje v obou průchodech shodné.</p>`;
 }

@@ -18,3 +18,5 @@ Délky jsou v mm, úhly ve stupních, pevnosti v MPa. Počátek polohy je levý 
 Uložení stáhne soubor, nepřepisuje soubor na disku bez zásahu prohlížeče. Zkratky Ctrl+N, O, S, Shift+S a P fungují pouze pokud je prohlížeč předá stránce. Po změnách se se zpožděním ukládá kopie do IndexedDB daného profilu. Obnovit z prohlížeče nabízí deset posledních kopií. Umístění stránky, soukromý režim, vyčerpání kvóty a vymazání dat mohou dostupnost ovlivnit. Na sdíleném počítači mohou být kopie dostupné dalším osobám se stejným profilem. Samostatnou přenosnou zálohu vytvoří Uložit projekt.
 
 Aplikace 0.36 zachovává kontejner verze 32. Volitelné třetí pole akce udává dobu v sekundách od 0,1 do 60. Bez něj trvá akce jednu sekundu při rychlosti 1×. U dorazu jsou délka length a zdvih stroke v mm. Příznak wall značí opření o výřez. opts.savedPlans obsahuje uložené polohy a vazby skupin. opts.customCycle chrání vlastní průběh, opts.review označuje požadavek na novou kontrolu.
+
+Rozložení se dvěma řadami po otočení nese mode = reverse a across = true. První poloha definuje nástroj a druhá jeho obraz po otočení. Při načtení projektů se třemi variantami se dopočítá čtvrtá.

@@ -160,7 +160,7 @@ function canUse(z) {
   );
 }
 function bestRow() {
-  const options = [0, 1].filter(
+  const options = [0, 1, 3].filter(
     (i) => canUse(variants[i]) && !toolingIssue(variants[i]),
   );
   return options.sort((a, b) => score(variants[b]) - score(variants[a]))[0];
@@ -173,7 +173,7 @@ function pickRow(i) {
   edit(() => {
     chosenPart = 0;
     manual = structuredClone(variants[i]);
-    manual.autoB = manual.autoP = i !== 2;
+    manual.autoB = manual.autoP = i < 2;
   });
 }
 function guidePlan(z, p, num) {
@@ -188,17 +188,17 @@ function guidePlan(z, p, num) {
  <div class="editor"><div><div class="bar"><b>Uprav si rozložení</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Upravit skupinu" : "Ukázat celý pás"}</button></div>
  ${fullNest ? "" : blankTools(z, p)}
  <small>${fullNest ? "Náhled má nejvýše 500 skupin, u svitku 12." : "Táhni díl. Modrým bodem ho otočíš. Po změně zkontroluj dorazy."}</small>
- ${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
+ ${rowSwitch(z)}${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
 <div class="row"><button onclick="zoomPlan(.8)">＋ Přiblížit</button><button onclick="zoomPlan(1.25)">− Oddálit</button><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${p.locked ? "Odemknout" : "Zamknout"}</button></div>
  </div>
  <aside><label><input type="checkbox" id="snapGuide" ${opts.freeMove ? "" : "checked"} onchange="opts.freeMove=!this.checked;render()"> Přichytit k mřížce a dílům</label><h3>Pás (mm)</h3><div class="fields">${num("B", "Šířka", z.B)}${num("P", z.P === feedPattern(z).step ? "Krok" : "Délka skupiny", z.P)}${num("m", "Min. můstek", c.m)}${num("b", "Min. okraj", c.b)}</div>
- ${["B", "P"].map((k, i) => `<p><label><input type="checkbox" ${z["auto" + k] ? "checked" : ""} onchange="edit(z=>z.auto${k}=this.checked)"> Automatická ${i ? "délka skupiny" : "šířka"}</label></p>`).join("")}
+ ${acrossRows(z) ? "<small>Rozměry obou řad řídí šířka pásu a krok.</small>" : ["B", "P"].map((k, i) => `<p><label><input type="checkbox" ${z["auto" + k] ? "checked" : ""} onchange="edit(z=>z.auto${k}=this.checked)"> Automatická ${i ? "délka skupiny" : "šířka"}</label></p>`).join("")}
  ${arrayControls(z)}${savedLayouts()}${trimControls()}${linkPanel(z, p)}<details><summary>Poloha a úhel</summary><div class="fields">${num("move", "Posun (mm)", moveStep)}${num("angle", "Úhlový krok", angleStep)}${num("x", "X", p.x, locked)}${num("y", "Y", p.y, locked)}${num("a", "Úhel (°)", p.a, locked)}</div></details></aside></div>`;
 }
 function guideCycle() {
   const v = sim(cursor),
     n = Math.ceil(cursor);
-  return `<div class="editor"><div>${feedStrip()}<div class="row">${cycleButtons()}</div>${picture(cursor, true)}
+  return `<div class="editor"><div>${passSelector()}${feedStrip()}<div class="row">${cycleButtons()}</div>${picture(cursor, true)}
  <div class="row"><button id="verify" onclick="checkPass()">Ověřit celý cyklus</button><span id="checked" role="status"></span></div>
  <small class="attention">Vedení, pružiny a odchod odpadu ověř v CAD.</small><p id="cycleStatus" role="status" class="${v.error ? "bad" : ""}">${n} / ${actions.length} · ${esc(v.error || (n ? labelA(actions[n - 1]) : "Čistý pás"))}</p>
  ${timingGrid()}${timeline()}</div>
