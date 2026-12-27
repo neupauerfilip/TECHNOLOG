@@ -20,3 +20,6 @@ Osm pracovních sekcí, přichytávání a výběr hran, pole, uživatelské var
 
 ## 0.37
 Dvě řady lze vystřihnout stejnou sadou po otočení celého konečného pásu. Volba je mezi variantami i nad dvěma ručně umístěnými díly. Celkový počet poloh zahrnuje oba průchody. Síly, momenty a těžiště se počítají pro jeden zdvih stroje. Před nasazením ověřte dorazy a druhé ustavení.
+
+## 0.38
+Přehrávání dvou řad jednou sadou automaticky přejde z ručního cyklu do zrychleného dokončení řady, otočení pásu kolem jeho středu a druhého průchodu. Pauza zachová úhel, Stop vrátí první průchod. Barevné značky rozlišují konce pásu.
