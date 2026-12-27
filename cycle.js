@@ -170,8 +170,8 @@ function sim(n) {
   return v;
 }
 function picture(n, interactive = false, pass = interactive ? stripPass : 1) {
-  if(interactive && stripOverview && acrossRows(current()))return overviewSVG(stripOverview);
-  const prior = pass===2 && acrossRows(current()) ? current().parts[1] : null;
+  if(interactive && stripOverview && twoPassCycle(current()))return overviewSVG(stripOverview);
+  const prior = pass===2 && twoPassCycle(current()) ? current().parts[1] : null;
   const previousShape = prior && partAt(prior.a,prior.x,prior.y);
   const available = prior ? stock(current()).groups : 0;
   let l = layout(),
@@ -365,7 +365,10 @@ function playCycle() {
   }
   if(stripOverview && !stripOverview.done)return playOverview();
   if(stripOverview?.done){stripOverview=null;stripPass=1;cursor=0;}
-  if (cursor >= actions.length) cursor = 0;
+  if (cursor >= actions.length) {
+    if(twoPassCycle() && startOverview(sim(actions.length)))return playOverview();
+    cursor = 0;
+  }
   const origin = cursor,
     speed = opts.speed || 1;
   let start = performance.now();
@@ -401,7 +404,7 @@ function playCycle() {
         v.up[sel] || 0,
       );
     $("cycleStatus").textContent =
-      Math.ceil(cursor) +
+      cycleCaption() + Math.ceil(cursor) +
       " / " +
       actions.length +
       " · " +
@@ -427,8 +430,8 @@ function seekCycle(n) {
   render();
 }
 function cycleButtons() {
-  return `${acrossRows(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=039&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button onclick="seekCycle(Math.ceil(cursor)-1)">◀ Předchozí</button><button onclick="seekCycle(Math.floor(cursor)+1)">Další ▶</button>
- <button class="primary" onclick="playCycle()">${playing ? "Pauza" : stripOverview?.done ? "Přehrát znovu" : stripOverview || cursor && cursor < actions.length ? "Pokračovat" : acrossRows(current()) && stripPass===1 ? "Přehrát oba průchody" : "Přehrát cyklus"}</button>
+  return `${twoPassCycle() ? `<strong>${stripOverview && stripPass===1?"Otočení pásu":stripPass+". průchod ze 2"}</strong>` : ""}${twoPassCycle(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=040&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button id="cyclePrev" onclick="stepCycle(-1)">◀ Předchozí</button><button id="cycleNext" onclick="stepCycle(1)">Další ▶</button>
+ <button class="primary" onclick="playCycle()">${playing ? "Pauza" : stripOverview?.done ? "Přehrát znovu" : stripOverview || cursor && cursor < actions.length ? "Pokračovat" : twoPassCycle(current()) && stripPass===1 ? "Přehrát oba průchody" : "Přehrát cyklus"}</button>
  <button onclick="restartStrip()">Stop</button>${stripOverview?'<button onclick="seekCycle(0)">Zpět k dorazům</button>':''}
  <label>Rychlost<select onchange="changeSpeed(+this.value)">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;
 }
@@ -462,9 +465,9 @@ function verifyPlacement(d) {
 
 let stripPass = 1;
 function passSelector(){
-  if(!acrossRows(current()))return "";
+  if(!twoPassCycle(current()))return "";
   return `<div class="row">${[1,2].map(n=>`<button class="${stripPass===n?'primary':''}" onclick="stripPass=${n};seekCycle(0)">${n}. průchod${n===2?' · otočeno o 180°':''}</button>`).join('')}</div>
-  <small>${stripPass===2?'Bílé výřezy s modrým okrajem zůstaly po první řadě. ':' '}Po zadaných krocích následuje zrychlený náhled zbytku řady. Druhé ustavení a kontakty dorazů ověř zvlášť.</small>`;
+  <small>${stripPass===2?'Bílé výřezy s modrým okrajem zůstaly po prvním průchodu. ':' '}Po zadaných krocích následuje zrychlený náhled zbytku pásu. Druhé ustavení a kontakty dorazů ověř zvlášť.</small>`;
 }
 
 
@@ -473,7 +476,7 @@ function passSelector(){
 let stripOverview = null;
 function startOverview(v) {
   const z = current();
-  if (!acrossRows(z) || v.error || validPlan(z).length) return false;
+  if (!twoPassCycle(z) || v.error || validPlan(z).length) return false;
   const r = reverseRegistration(z);
   if (r.error) return false;
   const completed = Math.min(r.groups, v.cuts.filter(i => i >= contourStation()).length);
@@ -490,9 +493,9 @@ function overviewFrame(state) {
   const count = completed + Math.floor((r.groups-completed)*progress);
   const u = pass===2 ? 1 : Math.max(0, Math.min(1,(elapsed-sweep-0.8)/3));
   const angle = 180*u*u*(3-2*u);
-  const title = progress<1 ? `${pass}. řada · ${count} / ${r.groups} poloh`
-    : pass===2 ? `Obě řady hotové · ${2*r.groups} poloh`
-    : u===0 ? "První řada dokončena · vyjmutí pásu"
+  const title = progress<1 ? `${pass}. průchod · ${count} / ${r.groups} poloh`
+    : pass===2 ? `${acrossRows(current())?"Obě řady hotové":"Oba průchody hotové"} · ${2*r.groups} poloh`
+    : u===0 ? "1. průchod dokončen · vyjmutí pásu"
     : u<1 ? `Otáčení celého pásu · ${Math.round(angle)}°`
     : "Otočeno o 180° · vložení druhým koncem";
   return {count,angle,title};
@@ -588,4 +591,62 @@ function showTurn() {
   stripOverview.completed = stripOverview.r.groups;
   playOverview();
   document.getElementById("cycle")?.scrollIntoView?.({block:"center"});
+}
+
+
+function twoPassCycle(z=current()){
+  return z.mode==="reverse";
+}
+function cycleCaption(){
+  return twoPassCycle() ? `${stripPass}. průchod · ` : "";
+}
+// The turn belongs to the strip, never to the editable tool actions.
+// Use the same clock as playback so a paused turn can be stepped or resumed.
+function stepCycle(direction){
+  const n=actions.length;
+  const next=direction>0;
+  const target=next?Math.floor(cursor)+1:Math.ceil(cursor)-1;
+  if(!twoPassCycle())return seekCycle(target);
+  const state=stripOverview;
+  if(!state && target>=0 && target<=n)return seekCycle(target);
+  if(!state && !next && stripPass===1)return seekCycle(0);
+  cancelAnimationFrame(playing);
+  playing=0;
+  if(state && state.pass===2){
+    if(!next)return seekCycle(n);
+    state.done=true;
+    state.elapsed=state.sweep+0.6;
+    return render();
+  }
+  const moments=[0,2.3,4];
+  let index=0;
+  if(state){
+    const t=state.elapsed-state.sweep;
+    index=next?moments.filter(m=>m<=t+1e-6).length:moments.filter(m=>m<t-1e-6).length-1;
+    if(index<0)return seekCycle(n);
+    if(index===moments.length){
+      stripPass=2;
+      return seekCycle(0);
+    }
+  }else if(!next)index=2;
+  const v=sim(n);
+  if(v.error){
+    seekCycle(v.at||0);
+    return alert(v.error);
+  }
+  const previous=stripPass;
+  if(!next)stripPass=1;
+  if(!startOverview(v)){
+    stripPass=previous;
+    render();
+    return alert(reverseRegistration(current()).error||"Zkontroluj nástřih a můstky před otočením.");
+  }
+  cursor=n;
+  if(stripPass===2){
+    stripOverview.done=true;
+    stripOverview.elapsed=stripOverview.sweep+0.6;
+  }else{
+    stripOverview.elapsed=stripOverview.sweep+moments[index];
+  }
+  render();
 }

@@ -32,7 +32,7 @@ function warnings() {
       ? `<p class="feedback bad">${esc(issues.join(" · "))}. Před výpočtem opravte zadání.</p>`
       : "") +
     (current().mode === "reverse"
-      ? acrossRows(current()) ? "<p>Před druhým průchodem ověř ustavení otočeného pásu a dorazy.</p>" : "<p>Druhý průchod je orientační. Cyklus a síly zobrazují první průchod po periodě skupiny. Registrace druhého průchodu není ověřená.</p>"
+      ? acrossRows(current()) ? "<p>Před druhým průchodem ověř ustavení otočeného pásu a dorazy.</p>" : "<p>Druhý průchod je orientační. Ověř ustavení otočeného pásu a kontakty dorazů. Síly odpovídají prvnímu průchodu.</p>"
       : "")
   );
 }
