@@ -85,7 +85,7 @@ function stopPanel(v) {
       : type === "fixed"
         ? "Zářez"
         : "Čelo pásu";
-  return `<details id="hardware"><summary>D${d.id} · ${stopNames[type]}</summary><p>${contact} · ${type === "fixed" ? "pevný" : type === "side" ? "boční posuv" : "svislý pohyb"}</p>
+  return `<details id="hardware" ${d.indexPin?"open":""}><summary>D${d.id} · ${stopNames[type]}</summary><p>${contact} · ${type === "fixed" ? "pevný" : type === "side" ? "boční posuv" : "svislý pohyb"}</p>
  <div class="fields">${field("x", "X (mm)", d.x)}${field("y", "Y (mm)", d.y)}${field("r", pin ? "Ø (mm)" : "Šířka (mm)", 2 * d.r)}${type === "fixed" ? "" : field("stroke", "Zdvih (mm)", d.stroke ?? (type === "side" ? layout().B - d.y : null))}${field("length", "Délka (mm)", d.length)}</div>
  ${type === "spring" ? springSection(v.up[d.id] || 0) : ""}
  <small>Rozměry vedení a odchod odpadu ověř v CAD.</small></details>`;
@@ -123,8 +123,8 @@ function actionTime(n) {
 function advanceCycle(origin, elapsed) {
   let n = Math.floor(origin);
   elapsed += (origin - n) * actionTime(n);
-  while (n < actions.length && elapsed >= actionTime(n)) {
-    elapsed -= actionTime(n);
+  while (n < actions.length && elapsed+1e-9 >= actionTime(n)) {
+    elapsed = Math.max(0,elapsed-actionTime(n));
     n++;
   }
   return n === actions.length ? n : n + elapsed / actionTime(n);

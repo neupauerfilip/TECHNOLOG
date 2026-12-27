@@ -40,7 +40,9 @@ function spatialCycle(n,v,prior){
   }
   let cuts="";
   const cutter=(i,x)=>rect(x,i?0:B-c.trim,P,c.trim);
-  for(let j=Math.max(0,Math.floor((v.shift-right)/P));j<=(v.shift-left)/P;j++){
+  const info=stock(current());
+  const tail=info.continuous?left:Math.max(left,P+v.shift-info.length+2*info.trim);
+  for(let j=Math.max(0,Math.floor((v.shift-right)/P));j<=(v.shift-left)/P&&(info.continuous||j<info.groups);j++){
     const x=v.shift-j*P;
     if(prior&&j<stock(current()).groups)cuts+=poly(shift(prior.p,x),T,"black");
     for(const g of parts){
@@ -73,7 +75,7 @@ function spatialCycle(n,v,prior){
   return `<svg id="cycle" data-spatial="" viewBox="0 0 650 380" role="img" aria-label="Prostorové schéma pracovního cyklu">
     <defs><mask id="stripCuts" maskUnits="userSpaceOnUse" x="0" y="0" width="650" height="380"><rect width="650" height="380" fill="white"/>${cuts}</mask></defs>
     ${poly(rect(left,0,right-left,B),0,"#405871")}
-    <g mask="url(#stripCuts)" stroke="#819bb1">${poly(rect(left,0,front-left,B),T,"#c1d5e3")}</g>
+    <g mask="url(#stripCuts)" stroke="#819bb1">${poly(rect(tail,0,Math.max(0,front-tail),B),T,"#c1d5e3")}</g>
     ${solids.sort((a,b)=>b.depth-a.depth).map(o=>o.html).join("")}${labels.join("")}
     <text x="15" y="20" font-size="13" fill="#244465">${cycleCaption()}Posuv ${f(v.shift)} mm · schéma bez konstrukčních rozměrů</text>
     <g font-size="13" font-weight="600"><text x="18" y="368" fill="#265fa1">● Děrování</text><text x="132" y="368" fill="#007461">● Obrys</text><text x="230" y="368" fill="#965511">● Dorazy a hledáčky</text>${c.cutter?'<text x="405" y="368" fill="#a54313">● Ostřih</text>':""}</g></svg>`;

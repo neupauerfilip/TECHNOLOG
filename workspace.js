@@ -180,11 +180,12 @@ function stopSetup(auto) {
   if (!auto) {
     flagCycle();
     stops = stops.filter((d) => d.type === "fixed");
-    actions = actions.filter((a) => ["feed", "cut"].includes(a[0]));
+    actions = actions.filter((a) => ["feed", "cut"].includes(a[0])).slice(0,2*contourStation()+3);
     sel = stops[0]?.id || 0;
   } else if (!c.cutter) {
     // Search for a spring pin in a previously punched opening before falling back to the leading edge.
     for (let i = 1; i < stops.length; i++) {
+      if(stops[i].indexPin)continue;
       const at = actions.findIndex(
         (a) => a[0] === "out" && a[1] === stops[i].id,
       );
@@ -228,12 +229,13 @@ function stopSetup(auto) {
 }
 function feedStrip() {
   let number = 0;
+  const shift=sim(cursor).shift;
   return `<div class="row"><button id="proposeStops" class="primary" onclick="stopSetup(true)">Navrhnout dorazy</button><button id="manualStops" onclick="stopSetup(false)">Rozmístit ručně</button></div>
- <div class="row parts"><button class="${cursor === 0 ? "primary" : ""}" onclick="seekCycle(0)">Začátek</button>${phases()
+ <div class="row parts" style="flex-wrap:nowrap;overflow-x:auto;max-width:100%"><button class="${cursor === 0 ? "primary" : ""}" onclick="seekCycle(0)">Začátek</button>${phases()
    .filter((t) => actions[t.at][0] === "feed")
    .map(
      (t) =>
-       `<button class="${Math.abs(sim(cursor).shift - layout().P * (number + 1)) < 0.001 ? "primary" : ""}" onclick="seekCycle(${t.at + 1})">${++number}. posun · ${f(number * layout().P)} mm</button>`,
+       `<button class="${Math.abs(shift - layout().P * (number + 1)) < 0.001 ? "primary" : ""}" onclick="seekCycle(${t.at + 1})">${++number}. posun · ${f(number * layout().P)} mm</button>`,
    )
    .join("")}</div>`;
 }

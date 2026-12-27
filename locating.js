@@ -5,7 +5,7 @@ function existingHoles(v) {
     g.h.forEach((h, index) => {
       for (const stroke of v.cuts) {
         const group = stroke - stationOf(index);
-        if (group >= 0 && !v.cuts.includes(group + contourStation()))
+        if (group >= 0 && (stockMode==="coil"||group<stock(current()).groups) && !v.cuts.includes(group + contourStation()))
           holes.push({ ...h, x: h.x + v.shift - group * step, index, tool });
       }
     }),
@@ -50,6 +50,7 @@ function fittedPin(
   };
 }
 function contactValid(d, v) {
+  if(d.indexPin)return indexContact(d,v)
   if(d.wall)return blankWalls(v).some(w=>onWall(d,w))
   if (!d.contact)
     return (

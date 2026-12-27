@@ -108,7 +108,7 @@ optimize();
 render();
 
 const exampleView=new URLSearchParams(location.search).get("ukazka");
-if (exampleView==="otoceni" || exampleView==="3d") {
+if (["otoceni","3d","doraz"].includes(exampleView)) {
   welcome=false;
   partReady=true;
   materialReady=true;
@@ -120,5 +120,6 @@ if (exampleView==="otoceni" || exampleView==="3d") {
   applyPlan();
   spatial=exampleView==="3d";
   go(2);
-  if(spatial){opts.speed=.5;playCycle()}else showTurn();
+  if(exampleView==="doraz")seekCycle(actions.findIndex(a=>a[0]==="out"&&a[1]===sel)+1);
+  else if(spatial){opts.speed=1;playCycle()}else showTurn();
 }

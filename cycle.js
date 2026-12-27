@@ -31,7 +31,7 @@ function resetCycle() {
     actions = Array.from({ length: count }, (_, i) =>
       i ? [["feed"], ["cut"]] : [["cut"]],
     ).flat();
-  }
+  } else planIndexStop();
   cursor = 0;
 }
 function labelA(a) {
@@ -167,6 +167,13 @@ function sim(n) {
     !v.cuts.some((i) => i >= contourStation())
   )
     v.error = "Cyklus neobsahuje dokončený střih obrysu";
+  if(n===actions.length&&!v.error&&!opts.customCycle&&!c.cutter&&!stops.some(d=>d.indexPin)){
+    const info=stock(current());
+    if(info.continuous||info.groups>1){
+      v.error="Po rozběhu chybí opakované ustavení pásu.";
+      v.at=actions.length;
+    }
+  }
   return v;
 }
 function picture(n, interactive = false, pass = interactive ? stripPass : 1) {
@@ -183,11 +190,15 @@ function picture(n, interactive = false, pass = interactive ? stripPass : 1) {
     Y = (y) => 200 - y * s,
     parts = geom();
   if(interactive && spatial && !placing)return spatialCycle(n,v,previousShape);
-  let h = `<rect x="10" y="${Y(B) - 12}" width="630" height="12" fill="#9aafbf"/><rect x="10" y="200" width="630" height="12" fill="#9aafbf"/><rect x="10" y="${Y(B)}" width="${Math.min(630, X(P + v.shift) - 10)}" height="${B * s}" fill="#d5e0e9" stroke="#718596"/>`;
+  const info=stock(current());
+  const limit=info.continuous?Infinity:info.groups;
+  const tail=Math.max(10,X(v.shift+P-info.length+2*info.trim));
+  const stripLeft=info.continuous?10:tail;
+  let h = `<rect x="10" y="${Y(B) - 12}" width="630" height="12" fill="#9aafbf"/><rect x="10" y="200" width="630" height="12" fill="#9aafbf"/><rect x="${stripLeft}" y="${Y(B)}" width="${Math.max(0,Math.min(640,X(P+v.shift))-stripLeft)}" height="${B * s}" fill="#d5e0e9" stroke="#718596"/>`;
   for (
     let j = 0;
     j <= Math.floor(v.shift / P) + Math.ceil(150 / (s * P)) &&
-    j < actions.length + 2;
+    j < limit && j < actions.length + 2;
     j++
   ) {
     let off = v.shift - j * P;
@@ -233,7 +244,8 @@ function picture(n, interactive = false, pass = interactive ? stripPass : 1) {
         ? `<rect x="${X(d.x)}" y="${Y(d.y + d.r)}" width="${2 * d.r * s}" height="${2 * d.r * s}" fill="#bd7931" stroke="#78420a"/>`
         : d.type === "side"
           ? `<rect x="${X(d.x) - 4}" y="${Y(B) - 23}" width="${2 * d.r * s + 8}" height="19" fill="#b3c5d5" stroke="#77899a"/><rect x="${X(d.x)}" y="${endY - (d.length * s || 30 + (B - d.y) * s)}" width="${2 * d.r * s}" height="${d.length * s || 30 + (B - d.y) * s}" fill="#d9aa62" stroke="#8a602b"/>`
-          : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="${up ? (d.type === "pilot" ? "#729df5" : "#e6ad58") : "none"}" stroke="#8a602b" stroke-dasharray="3 2"/>`;
+          : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="${up ? (d.type === "pilot" ? "#729df5" : "#e6ad58") : "none"}" fill-opacity="${up}" stroke="#8a602b" stroke-dasharray="3 2"/>`;
+    if(d.indexPin)h+=`<path d="M${X(d.x)} ${Y(B)-12}V${Y(d.y)-6}" stroke="#8a602b" stroke-dasharray="3 3"/><text x="${X(d.x)+8}" y="${Y(d.y)+4}" font-size="11" fill="#84440d" stroke="white" stroke-width="3" paint-order="stroke">${up>.99?"Vysunutý":up>0?"Pohyb":"Zasunutý"}</text>`;
     h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>
 ${v.error.includes("D" + d.id + " ") ? `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${Math.max(9, d.r * s + 4)}" fill="none" stroke="#be3d25" stroke-width="3"/>` : ""}`;
     if (guided && interactive) {
@@ -441,7 +453,7 @@ function seekCycle(n) {
   render();
 }
 function cycleButtons() {
-  return `${twoPassCycle() ? `<strong>${stripOverview && stripPass===1?"Otočení pásu":stripPass+". průchod ze 2"}</strong>` : ""}${twoPassCycle(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=042&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button id="cyclePrev" onclick="stepCycle(-1)">◀ Předchozí</button><button id="cycleNext" onclick="stepCycle(1)">Další ▶</button>
+  return `${twoPassCycle() ? `<strong>${stripOverview && stripPass===1?"Otočení pásu":stripPass+". průchod ze 2"}</strong>` : ""}${twoPassCycle(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=043&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button id="cyclePrev" onclick="stepCycle(-1)">◀ Předchozí</button><button id="cycleNext" onclick="stepCycle(1)">Další ▶</button>
  <button class="primary" onclick="playCycle()">${playing ? "Pauza" : stripOverview?.done ? "Přehrát znovu" : stripOverview || cursor && cursor < actions.length ? "Pokračovat" : twoPassCycle(current()) && stripPass===1 ? "Přehrát oba průchody" : "Přehrát cyklus"}</button>
  <button onclick="restartStrip()">Stop</button>${stripOverview?'<button onclick="seekCycle(0)">Zpět k dorazům</button>':''}
  ${stripOverview?"":`${cameraControls()}<button id="sectionView" aria-pressed="${showSection}" class="${showSection?"primary":""}" onclick="spatial=false;showSection=!showSection;render()">Boční pohled</button>`} <label>Rychlost<select onchange="changeSpeed(+this.value)">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;

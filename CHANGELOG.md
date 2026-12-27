@@ -1,3 +1,7 @@
+## 0.43
+
+Po rozběhu používá automatický návrh spodní čep na náběžné kontaktní stěně předchozího výřezu. Před posuvem se čep zasune. U konečného pásu se opakuje nejvýše 60 poloh, u svitku čtyři. Ø čepu je geometrický návrh. Mechanismus uvolnění, náběh, tolerance a prostorové kolize vyžadují konstrukční ověření. Bez vhodné stěny se opakování neprohlásí za vyhovující. Protokol rozlišuje doběh.
+
 ## 0.42
 
 Otočný prostorový pohled pracovního cyklu se společným časováním, zvýrazněním zjištěných půdorysných kolizí a návratem do půdorysu při umisťování dorazů. Otočení pásu se sleduje shora. Výšky nástrojů a zdvih jsou schematické. Protokol pracovního cyklu přidává síly a těžiště při jednotlivých platných zdvizích podle modelu současného střihu.
