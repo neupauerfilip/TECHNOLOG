@@ -193,6 +193,7 @@ function nestRender() {
       drag.y = e.clientY;
       return;
     }
+    if(guided&&z.autoB) Object.assign(z,structuredClone(drag.before.manual))
     const t = z.parts[chosenPart],
       orig = drag.before.manual.parts[chosenPart];
     if (t.locked) return;
@@ -206,17 +207,23 @@ function nestRender() {
       t.a =
         (orig.a + 720 + ((angle(pt) - angle(drag.start)) * 180) / Math.PI) %
         360;
+      t.a=snapAngle(t.a,z,t)
       const rotated = box(t);
       t.x = cx - rotated.w / 2;
       t.y = drag.before.manual.B - cy - rotated.h / 2;
     } else {
       t.x = orig.x + snap(pt.x - drag.start.x);
       t.y = orig.y + snap(drag.start.y - pt.y);
-      if (opts.snap) guides(z, t);
+      if(guided&&!opts.freeMove){
+        t.x=snap(t.x);t.y=snap(t.y)
+      }
+      if (guided?!opts.freeMove:opts.snap) guides(z, t);
       translateSelection(z,drag.before.manual,t.x-orig.x,t.y-orig.y,chosenPart)
     }
+    let shiftY=0
     try {
       solveLinks(z)
+      shiftY=fitVertical(z)
       adjustEnvelope(z)
     } catch {
       Object.assign(z,structuredClone(drag.before.manual))
@@ -224,7 +231,8 @@ function nestRender() {
     drag.changed=JSON.stringify(z)!==JSON.stringify(drag.before.manual)
     const tmp = document.createElement("div");
     tmp.innerHTML = nestSVG(fullNest);
-    svg.innerHTML = tmp.firstChild.innerHTML;
+    const offset=drag.before.manual.B-z.B+shiftY
+    svg.innerHTML = guided?`<g transform="translate(0 ${offset})">${tmp.firstChild.innerHTML}${alignment(z,t)}</g>`:tmp.firstChild.innerHTML;
     for(const k of ['P','B'])$('num-'+k).value=+z[k].toFixed(5)
     $("feedback").innerHTML = feedback();
     for (const k of ["x", "y", "a"]) $("num-" + k).value = +z.parts[chosenPart][k].toFixed(5);
@@ -261,8 +269,8 @@ function guides(z, t) {
     z.B - c.b - (c.cutter ? c.trim : 0) - q.h,
   ];
   for (const b of boxes) {
-    xs.push(b.x + b.w + c.m, b.x - c.m - q.w, b.x, b.x + b.w - q.w);
-    ys.push(b.y + b.h + c.m, b.y - c.m - q.h, b.y, b.y + b.h - q.h);
+    xs.push(b.x+(b.w-q.w)/2,b.x + b.w + c.m, b.x - c.m - q.w, b.x, b.x + b.w - q.w);
+    ys.push(b.y+(b.h-q.h)/2,b.y + b.h + c.m, b.y - c.m - q.h, b.y, b.y + b.h - q.h);
   }
   for (const [key, values] of [
     ["x", xs],
@@ -349,6 +357,7 @@ function togglePart(i){
 }
 function adjustEnvelope(z){
  if(!z.autoP&&!z.autoB)return
+ fitVertical(z)
  const fitted={...z}
  fitGroup(fitted)
  if(z.autoP)z.P=Math.max(.01,fitted.P)

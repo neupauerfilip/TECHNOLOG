@@ -47,7 +47,7 @@ function blankTools(z, p) {
   return `<div class="row tools"><button class="primary" id="addBlank" onclick="addBlank(false)">＋ Vložit vedle</button><button onclick="addBlank(true)">＋ Nad díl</button><button ${lock} onclick="changeNumber('a',String(${p.a}-90))">↶ 90°</button><button ${lock} onclick="changeNumber('a',String(${p.a}+90))">↷ 90°</button>
  <button ${lock || z.parts.length === 1 ? "disabled" : ""} onclick="edit(removePart)">Odebrat</button>
  <button ${past.length ? "" : "disabled"} onclick="restore(past,future)">Zpět o úpravu</button><button ${future.length ? "" : "disabled"} onclick="restore(future,past)">Znovu</button></div>
- <div class="row parts">${z.parts.map((t, i) => `<button class="${i === chosenPart ? "primary" : ""}" onclick="selectedParts.clear();chosenPart=${i};render()">Díl ${i + 1} · ${f(t.a)}°</button>`).join("")}</div>`;
+ <div class="row parts">${edgeTools(z, p)}${z.parts.map((t, i) => `<button class="${i === chosenPart ? "primary" : ""}" onclick="selectedParts.clear();chosenPart=${i};render()">Díl ${i + 1} · ${f(t.a)}°</button>`).join("")}</div>`;
 }
 function selectStop(id) {
   placing = "";
@@ -118,4 +118,228 @@ function timingGrid() {
    )
    .join("")}</tbody></table></div>
  ${bad.error ? `<button class="bad" onclick="seekCycle(${bad.at})">⚠ Krok ${bad.at} · ${esc(bad.error)} →</button>` : ""}`;
+}
+
+function snapAngle(angle, z, part) {
+  if (!guided || opts.freeMove) return angle;
+  const candidates = [Math.round(angle / 15) * 15];
+  for (const p of z.parts)
+    if (p !== part)
+      candidates.push(p.a + 180 * Math.round((angle - p.a) / 180));
+  const closest = candidates.sort(
+    (a, b) => Math.abs(a - angle) - Math.abs(b - angle),
+  )[0];
+  return Math.abs(closest - angle) <= 3 ? (closest + 360) % 360 : angle;
+}
+function fitVertical(z) {
+  if (
+    !guided ||
+    !z.autoB ||
+    z.parts.some(
+      (t) =>
+        t.locked ||
+        (t.link && !["parallel", "square", "angle"].includes(t.link.kind)),
+    ) ||
+    z.mode === "reverse"
+  )
+    return 0;
+  const offset =
+    c.b + (c.cutter === 2 ? c.trim : 0) - Math.min(...z.parts.map((t) => t.y));
+  for (const t of z.parts) t.y += offset;
+  return offset;
+}
+function canvasGrid(z) {
+  if (!guided || tab !== 1 || fullNest || opts.freeMove) return "";
+  const step =
+    moveStep * Math.max(1, Math.ceil(Math.max(z.P, z.B) / (90 * moveStep)));
+  return `<defs><pattern id="gridMM" width="${step}" height="${step}" patternUnits="userSpaceOnUse" y="${z.B}"><circle r="${step * 0.12}" fill="#91abbd"/></pattern></defs><rect width="${z.P}" height="${z.B}" fill="url(#gridMM)" pointer-events="none"/>`;
+}
+function alignment(z, t) {
+  if (opts.freeMove) return "";
+  const lines = new Set();
+  const b = box(t);
+  for (const other of z.parts) {
+    if (other === t) continue;
+    const a = box(other);
+    for (const x of [b.x, b.x + b.w / 2, b.x + b.w])
+      if ([a.x, a.x + a.w / 2, a.x + a.w].some((v) => Math.abs(v - x) < 1e-6))
+        lines.add(`M${x} 0v${z.B}`);
+    for (const y of [b.y, b.y + b.h / 2, b.y + b.h])
+      if ([a.y, a.y + a.h / 2, a.y + a.h].some((v) => Math.abs(v - y) < 1e-6))
+        lines.add(`M0 ${z.B - y}h${z.P}`);
+  }
+  return `<path data-guides="" d="${[...lines].join(" ")}" fill="none" stroke="#ae38bd" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="6 3" pointer-events="none"/>`;
+}
+function stopSetup(auto) {
+  if (stops.length && !confirm("Nahradit dorazy a jejich časování?")) return;
+  seekCycle(0);
+  resetCycle();
+  if (!auto) {
+    stops = stops.filter((d) => d.type === "fixed");
+    actions = actions.filter((a) => ["feed", "cut"].includes(a[0]));
+    sel = stops[0]?.id || 0;
+  } else if (!c.cutter) {
+    // Search for a spring pin in a previously punched opening before falling back to the leading edge.
+    for (let i = 1; i < stops.length; i++) {
+      const at = actions.findIndex(
+        (a) => a[0] === "out" && a[1] === stops[i].id,
+      );
+      const state = sim(at);
+      state.shift += layout().P;
+      for (const h of existingHoles(state)) {
+        let pin;
+        try {
+          pin = {
+            id: stops[i].id,
+            ...fittedPin(
+              "spring",
+              h,
+              undefined,
+              opts.pinClearance,
+              opts.pinTolerance ?? 0,
+            ),
+          };
+        } catch {
+          continue;
+        }
+        if (
+          collision(pin) ||
+          stops.some(
+            (d, j) =>
+              j !== i && Math.hypot(pin.x - d.x, pin.y - d.y) < pin.r + d.r,
+          )
+        )
+          continue;
+        const old = stops[i];
+        stops[i] = pin;
+        [actions[at], actions[at + 1]] = [actions[at + 1], actions[at]];
+        if (!sim(actions.length).error) break;
+        stops[i] = old;
+        [actions[at], actions[at + 1]] = [actions[at + 1], actions[at]];
+      }
+    }
+  }
+  render();
+  queueDraft();
+}
+function feedStrip() {
+  let number = 0;
+  return `<div class="row"><button id="proposeStops" class="primary" onclick="stopSetup(true)">Navrhnout dorazy</button><button id="manualStops" onclick="stopSetup(false)">Rozmístit ručně</button></div>
+ <div class="row parts"><button class="${cursor === 0 ? "primary" : ""}" onclick="seekCycle(0)">Začátek</button>${phases()
+   .filter((t) => actions[t.at][0] === "feed")
+   .map(
+     (t) =>
+       `<button class="${Math.abs(sim(cursor).shift - layout().P * (number + 1)) < 0.001 ? "primary" : ""}" onclick="seekCycle(${t.at + 1})">${++number}. posun · ${f(number * layout().P)} mm</button>`,
+   )
+   .join("")}</div>`;
+}
+
+let edgePick = null;
+function pickEdge(i, k) {
+  if (!edgePick || edgePick.length === 2 || edgePick[0]?.i === i) edgePick = [];
+  edgePick.push({ i, k });
+  render();
+}
+function edgeLayer(z) {
+  if (!guided || !edgePick || tab !== 1) return "";
+  return z.parts
+    .map((t, i) =>
+      edges(partAt(t.a, t.x, t.y).p)
+        .map(
+          ([[x, y], [u, v]], k) =>
+            `<path data-edge="${i}-${k}" d="M${x} ${z.B - y}L${u} ${z.B - v}" stroke="${edgePick.some((a) => a.i === i && a.k === k) ? "#e97b17" : "#1763c7"}" vector-effect="non-scaling-stroke" stroke-width="7" style="cursor:pointer" onpointerdown="event.stopPropagation();pickEdge(${i},${k})"/>`,
+        )
+        .join(""),
+    )
+    .join("");
+}
+function edgeTools(z, p) {
+  if (!edgePick)
+    return `<button ${z.parts.length < 2 ? "disabled" : ""} onclick="edgePick=[];render()">Vazba hran</button>${p.link ? `<button onclick="edit((z,t)=>delete t.link)">Zrušit · ${relations[p.link.kind]}</button>` : ""}`;
+  return `<div class="row">${edgePick.length === 2 ? '<button onclick="bindEdges(0)">∥ Rovnoběžně</button><button onclick="bindEdges(1)">⊥ Kolmo</button>' : edgePick.length ? "Vyber hranu druhého dílu" : "Vyber první hranu"}<button onclick="edgePick=null;render()">Zrušit výběr</button></div>`;
+}
+function bindEdges(square) {
+  const [a, b] = edgePick;
+  edgePick = null;
+  if (!manual.parts[a.i] || !manual.parts[b.i]) return render();
+  if (manual.parts[b.i].link && !confirm("Nahradit vazbu druhého dílu?"))
+    return render();
+  chosenPart = b.i;
+  edit(
+    (z, t) =>
+      (t.link = {
+        kind: square ? "square" : "parallel",
+        parent: a.i,
+        from: a.k,
+        to: b.k,
+        value: 0,
+      }),
+  );
+}
+function checkPass() {
+  const v = sim(actions.length);
+  seekCycle(v.error ? v.at : actions.length);
+  $("checked").textContent = v.error
+    ? "Krok " + v.at + " · " + v.error
+    : "✓ Všech " + actions.length + " akcí prošlo kontrolou v půdorysu.";
+}
+function moveStop(e, id) {
+  const d = stops.find((t) => t.id === id);
+  if (!d || d.type === "fixed" || playing || placing) return;
+  const svg = $("cycle");
+  svg.setPointerCapture(e.pointerId);
+  let moved = false;
+  svg.onpointermove = (ev) => {
+    if (
+      !moved &&
+      Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5
+    )
+      return;
+    moved = true;
+    placing = d.type;
+    const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(
+      svg.getScreenCTM().inverse(),
+    );
+    const tmp = document.createElement("div");
+    tmp.innerHTML = picture(cursor, true);
+    svg.innerHTML =
+      tmp.firstChild.innerHTML +
+      `<circle cx="${pt.x}" cy="${pt.y}" r="8" fill="#2874cb88" pointer-events="none"/>`;
+  };
+  svg.onpointercancel = () => selectStop(id);
+  svg.onpointerup = (ev) => {
+    if (moved)
+      insertStop(
+        { currentTarget: svg, clientX: ev.clientX, clientY: ev.clientY },
+        d,
+      );
+    selectStop(id);
+  };
+}
+// A straight edge can seat a pin only on the already punched, upstream wall.
+function blankWalls(v) {
+  const walls = [];
+  for (const cut of v.cuts) {
+    const group = cut - contourStation();
+    if (group < 0) continue;
+    for (const g of geom()) {
+      const poly = g.p.map(([x, y]) => [x + v.shift - group * layout().P, y]);
+      for (const [a, b] of edges(poly)) {
+        if (
+          Math.abs(a[0] - b[0]) > 1e-6 ||
+          !inside([a[0] + 1e-5, (a[1] + b[1]) / 2], poly)
+        )
+          continue;
+        walls.push({ a, b, poly });
+      }
+    }
+  }
+  return walls;
+}
+function onWall(d, wall) {
+  return (
+    dist(d, wall.a, wall.b) <= d.r + 1e-6 &&
+    inside([d.x, d.y], wall.poly) &&
+    edges(wall.poly).every(([a, b]) => dist(d, a, b) >= d.r - 1e-6)
+  );
 }

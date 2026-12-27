@@ -20,13 +20,21 @@ function trimEdges() {
 }
 function trimControls() {
   return `<div class="row"><label>Ostřihovač<select id="cutter" onchange="setTrim(+this.value,c.trim)">${["Bez ostřihu", "Horní okraj", "Oba okraje"].map((name, i) => `<option value="${i}" ${c.cutter === i ? "selected" : ""}>${name}</option>`).join("")}</select></label>
- <label>Hloubka [mm]<input type="number" step="any" min=".01" value="${c.trim}" onchange="setTrim(c.cutter,+this.value)"></label></div>
- <small>Obdélníkový ostřih přes jeden krok. Změna upraví pás a obnoví dorazy a akce. Rozměry jsou uživatelské.</small>`;
+ ${c.cutter ? `<label>A · délka (mm)<input type="number" id="trimA" min=".01" step="any" value="${layout().P}" onchange="setBite(+this.value)"></label>` : ""}
+ <label>B · hloubka (mm)<input type="number" step="any" min=".01" value="${c.trim}" onchange="setTrim(c.cutter,+this.value)"></label></div>
+ <small>Vlastní A × B. Délka A určuje krok. Změna obnoví dorazy.</small>`;
 }
 function setTrim(count, depth) {
   if (![0, 1, 2].includes(count) || !Number.isFinite(depth) || depth <= 0)
     return render();
-  if (protectedGroup(manual) || manual.mode === "reverse") {
+  if (
+    manual.parts.some(
+      (p) =>
+        p.locked ||
+        (p.link && !["parallel", "square", "angle"].includes(p.link.kind)),
+    ) ||
+    manual.mode === "reverse"
+  ) {
     alert(
       "Pro změnu ostřihu zvolte skupinu bez zámků a vazeb s jedním průchodem.",
     );
@@ -64,4 +72,43 @@ function fixedContact(v) {
     c.cutter > 0 &&
     (v.shift === 0 || v.cuts.includes(Math.round(v.shift / step) - 1))
   );
+}
+
+// A continuous rectangular notch must span exactly one feed.
+function setBite(length) {
+  const z = structuredClone(manual),
+    { step, tools } = feedPattern(z);
+  if (
+    !Number.isFinite(length) ||
+    length < 0.01 ||
+    length > 1e6 ||
+    z.mode === "reverse" ||
+    protectedGroup(z)
+  ) {
+    alert("Zadej kladnou délku u volné skupiny s jedním průchodem.");
+    return render();
+  }
+  const repetitions = z.parts.length / tools.length;
+  for (const part of z.parts) {
+    const origin = tools.find(
+      (p) =>
+        Math.abs(p.a - part.a) < 1e-6 &&
+        Math.abs(p.y - part.y) < 1e-6 &&
+        Math.abs((part.x - p.x) / step - Math.round((part.x - p.x) / step)) <
+          1e-6,
+    );
+    if (origin)
+      part.x += Math.round((part.x - origin.x) / step) * (length - step);
+  }
+  z.P = length * repetitions;
+  z.autoP = false;
+  if (
+    validPlan(z).length ||
+    Math.abs(feedPattern(z).step - length) > 1e-6 ||
+    !stock(z).pieces
+  ) {
+    alert("Tento krok nevyhovuje. Zkontroluj můstek a délku pásu.");
+    return render();
+  }
+  edit(() => (manual = z));
 }

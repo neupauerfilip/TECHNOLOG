@@ -34,8 +34,9 @@ const server = require("http")
   await p.click("#forward");
   await p.selectOption("#metal", "example");
   await p.click("#forward");
-  await p.getByText("Najít nejlepší řadu").click();
+  await p.getByText("Navrhnout nejlepší variantu").click();
   await p.waitForFunction(() => !document.querySelector("progress"));
+  await p.locator(".choices button").first().click();
   await p.evaluate(() => {
     if (stock(manual).width !== manual.B || !manual.autoB) throw Error("width");
   });
@@ -48,6 +49,26 @@ const server = require("http")
     throw Error("upper blank");
   await p.getByText("Zpět o úpravu", { exact: true }).click();
   await p.click("#addBlank");
+  await p.getByText("Vazba hran", { exact: true }).click();
+  await p.locator("#nestCanvas").evaluate(el=>el.scrollIntoView({block:"center"}));
+  for(const path of ["0-0","1-0"]){const {x,y}=await p.locator('[data-edge="'+path+'"]').evaluate(el=>{const pt=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:pt.x,y:pt.y}});await p.mouse.click(x,y)}
+  await p.getByText("⊥ Kolmo").click();
+  await p.evaluate(() => {
+    if (manual.parts[1].link?.kind !== "square") throw Error("edge click");
+    const z = structuredClone(manual);
+    z.parts[0].a = 35;
+    solveLinks(z);
+    if (z.parts[1].a !== 125) throw Error("angle constraint");
+    z.parts[1].link.kind = "parallel";
+    solveLinks(z);
+    if (z.parts[1].a !== 35) throw Error("parallel");
+    if (snapAngle(34, z, z.parts[1]) !== 35) throw Error("angle snap");
+    delete z.parts[1].link;
+    z.parts[1].y = -22;
+    adjustEnvelope(z);
+    if (z.parts[1].y !== c.b || z.parts[0].y <= c.b) throw Error("below");
+  });
+  await p.getByText("Zpět o úpravu", { exact: true }).click();
   await p.getByText("↷ 90°", { exact: true }).click();
   if (
     !(await p.evaluate(
@@ -107,6 +128,52 @@ const server = require("http")
   if ((await p.evaluate(() => stops.length)) !== dest.count + 1)
     throw Error("drag stop");
   await p.getByText("Smazat doraz").click();
+  await p.click("#manualStops");
+  if (await p.evaluate(() => stops.length)) throw Error("manual");
+  await p.click("#proposeStops");
+  await p.click("#verify");
+  if (!(await p.innerText("#checked")).includes("✓")) throw Error("auto");
+  await p.getByText("Na začátek", { exact: true }).click();
+  await p.locator("#cycle").evaluate(el=>el.scrollIntoView({block:"center"}));
+  Object.assign(dest,await p.evaluate(()=>{const l=layout(),s=Math.min(450/((contourStation()+2)*l.P),150/l.B);const {x,y}=new DOMPoint(160+s*l.P,200-s*(l.B-8)).matrixTransform($("cycle").getScreenCTM());return {x,y}}));
+  const src = await p.locator('[data-stop="1"] circle').first().boundingBox();
+  const preserved = await p.evaluate(() => JSON.stringify(actions));
+  await p.mouse.move(src.x + src.width/2, src.y + src.height/2);
+  await p.mouse.down();
+  await p.mouse.move(dest.x, dest.y, { steps: 10 });
+  await p.mouse.up();
+  await p.evaluate((a) => {
+    if (
+      Math.abs(stops[0].y - layout().B + 8) > 1 ||
+      JSON.stringify(actions) !== a
+    )
+      throw Error("move stop");
+    const wall = blankWalls(sim(actions.length)).find(
+      (w) => Math.abs(w.a[1] - w.b[1]) > 10,
+    );
+    if (
+      !wall ||
+      !onWall({ x: wall.a[0] + 2, y: (wall.a[1] + wall.b[1]) / 2, r: 2 }, wall)
+    )
+      throw Error("wall");
+  }, preserved);
+  await p.screenshot({ path: "/tmp/stops035.png", fullPage: true });
+  await p.click('[data-page="1"]');
+  await p.selectOption("#cutter", "1");
+  await p.evaluate(() => {
+    const old = layout().P;
+    setBite(old + 5);
+    if (
+      stops[0].type !== "fixed" ||
+      layout().P !== old + 5 ||
+      sim(actions.length).error ||
+      trimEdges()[0].length !== old + 5
+    )
+      throw Error("bite");
+    setTrim(0, c.trim);
+    if (stops[0].type !== "side") throw Error("no cutter");
+  });
+  await p.click('[data-page="2"]');
   await p.click("#forward");
   await p.click("#forward");
   await p.evaluate(() => {

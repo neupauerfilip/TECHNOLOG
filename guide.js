@@ -162,26 +162,28 @@ function guidePlan(z, p, num) {
   return `<div class="row"><label>Polotovar<select id="stock" onchange="stockMode=this.value;suggestPlans();render()">${["strip", "coil", "sheet"].map((m, i) => `<option value="${m}" ${stockMode === m ? "selected" : ""}>${["Pás", "Svitek", "Tabule"][i]}</option>`).join("")}</select></label>
  ${stockMode === "coil" ? "" : field("L", "Délka (mm)")}${stockMode === "sheet" ? field("W", "Šířka tabule (mm)") : ""}
  <label>Max. kusů na zdvih<input type="number" min="1" value="${opts.limit || 1}" onchange="if(+this.value>0&&Number.isInteger(+this.value))opts.limit=+this.value;render()"></label>
- <button class="primary" ${fixed} onclick="refineRows(()=>pickRow(bestRow()))">Najít nejlepší řadu</button><div id="searchStatus"></div></div>
+ <button class="primary" ${fixed} onclick="refineRows(()=>{render();document.querySelector('.variants').open=true})">Navrhnout nejlepší variantu</button><div id="searchStatus"></div></div>
  <details class="variants"><summary>Porovnat rozložení</summary><div class="choices">${variants.map((v, i) => `<button ${fixed} onclick="pickRow(${i})">${nestSVG(false, v, true)}<span>${["Jedna řada", "Dvě řady", "Otočit pás · 2 průchody"][i]}<br><b>${!canUse(v) ? "Nevyhovuje" : practice() ? "" : f(score(v)) + " %"}</b> ${i === best && !practice() ? "✓ Doporučeno" : i === 2 ? "Pouze náhled" : toolingIssue(v) ? "Potřebuje 2 střižníky" : ""}</span></button>`).join("")}</div></details>
  <div class="editor"><div><div class="bar"><b>Uprav si rozložení</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Upravit skupinu" : "Ukázat celý pás"}</button></div>
  ${fullNest?"":blankTools(z,p)}
  <small>${fullNest ? "Náhled má nejvýše 500 skupin, u svitku 12." : "Táhni díl. Modrým bodem ho otočíš. Změny obnoví dorazy."}</small>
  ${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>
  </div>
- <aside><h3>Pás (mm)</h3><div class="fields">${num("B", "Šířka", z.B)}${num("P", z.P === feedPattern(z).step ? "Krok" : "Délka skupiny", z.P)}${num("m", "Min. můstek", c.m)}${num("b", "Min. okraj", c.b)}</div>
+ <aside><label><input type="checkbox" id="snapGuide" ${opts.freeMove?'':'checked'} onchange="opts.freeMove=!this.checked;render()"> Přichytit k mřížce a dílům</label><h3>Pás (mm)</h3><div class="fields">${num("B", "Šířka", z.B)}${num("P", z.P === feedPattern(z).step ? "Krok" : "Délka skupiny", z.P)}${num("m", "Min. můstek", c.m)}${num("b", "Min. okraj", c.b)}</div>
  ${["B", "P"].map((k, i) => `<p><label><input type="checkbox" ${z["auto" + k] ? "checked" : ""} onchange="edit(z=>z.auto${k}=this.checked)"> Automatická ${i ? "délka skupiny" : "šířka"}</label></p>`).join("")}
  ${trimControls()}<details><summary>Poloha a úhel</summary><div class="fields">${num("x", "X", p.x, locked)}${num("y", "Y", p.y, locked)}${num("a", "Úhel (°)", p.a, locked)}</div></details></aside></div>`;
 }
 function guideCycle() {
   const v = sim(cursor),
     n = Math.ceil(cursor);
-  return `<div class="editor"><div><div class="row">${cycleButtons()}</div>${picture(cursor, true)}
+  return `<div class="editor"><div>${feedStrip()}<div class="row">${cycleButtons()}</div>${picture(cursor, true)}
+ <div class="row"><button id="verify" onclick="checkPass()">Ověřit celý cyklus</button><span id="checked" role="status"></span></div>
  <p id="cycleStatus" role="status" class="${v.error ? "bad" : ""}">${esc(v.error || (n ? labelA(actions[n - 1]) : "Čistý pás"))}</p>
  ${timingGrid()}<details><summary>Všechny pohyby</summary><div class="row">${actions.map((a, i) => `<button class="${n === i + 1 ? "primary" : ""}" onclick="seekCycle(${i + 1})">${i + 1}. ${labelA(a)}</button>`).join("")}</div></details></div>
- <aside><h3>Přidej doraz</h3><small>Přetáhni na zelenou hranu nebo do vyznačeného otvoru. Můžeš také kliknout na typ a pak do obrázku.</small>
+ <aside><h3>Přidej doraz</h3><small>Chyť nový nebo vložený doraz a přetáhni ho na zelenou hranu či otvor. Můžeš také kliknout na typ a pak do obrázku.</small>
  ${["side", "spring", "pilot"].map((t, i) => `<button class="pick ${placing === t ? "primary" : ""}" style="touch-action:none" onpointerdown="stopDrag(event,'${t}')" onclick="placing='${t}';render()">${["▰  Boční doraz", "◉  Pružinový doraz", "◎  Hledáček"][i]}</button>`).join("")}
  ${placing && placing !== "side" && !existingHoles(v).length ? "<p>Nejdřív vyraz otvor.</p>" : ""}
+ ${pinControls(stops.find(d=>d.id===sel))}
  <small>Pevný doraz se přidá s ostřihovačem.</small><h3>Za krok ${n} vlož</h3>
  <select aria-label="Doraz" onchange="selectStop(+this.value)">${stops.map((d) => `<option value="${d.id}" ${sel === d.id ? "selected" : ""}>D${d.id} · ${v.up[d.id] || d.type === "fixed" ? "venku" : "uvnitř"}</option>`).join("")}</select>
  <select id="actionType" hidden>${["out", "in", "feed", "cut"].map((t) => "<option>" + t + "</option>").join("")}</select>

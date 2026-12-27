@@ -2,6 +2,7 @@ function field(k, label) {
   return `<label>${label}<input type="number" min="0.01" step="any" value="${c[k]}" onchange="if(+this.value>0)set('${k}',+this.value)"></label>`;
 }
 function go(i) {
+  edgePick=null;
   cancelAnimationFrame(playing);
   playing = 0;
 

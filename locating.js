@@ -50,6 +50,7 @@ function fittedPin(
   };
 }
 function contactValid(d, v) {
+  if(d.wall)return blankWalls(v).some(w=>onWall(d,w))
   if (!d.contact)
     return (
       d.type === "spring" && Math.abs(d.x - d.r - layout().P - v.shift) < 1e-5

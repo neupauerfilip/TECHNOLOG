@@ -188,7 +188,7 @@ function picture(n, interactive = false) {
       h += holeSVG(hole,x=>X(x+stationOf(i)*P),Y,s,'fill="none" stroke="#007970" stroke-dasharray="3 2"');
   for (let d of stops) {
     let up = d.type === "fixed" ? 1 : v.up[d.id] || 0;
-    if(guided&&interactive)h+=`<g data-stop="${d.id}" style="cursor:pointer" onclick="if(!placing){event.stopPropagation();selectStop(${d.id})}">`
+    if(guided&&interactive)h+=`<g data-stop="${d.id}" style="cursor:pointer;touch-action:none" onpointerdown="moveStop(event,${d.id})" onclick="if(!placing){event.stopPropagation();selectStop(${d.id})}">`
     h += ["side", "fixed"].includes(d.type)
       ? `<rect x="${X(d.x)}" y="${Y(B) - 30}" width="${2 * d.r * s}" height="${30 + up * (B - d.y) * s}" fill="#d9aa62" stroke="#8a602b"/>`
       : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="${up ? (d.type === "pilot" ? "#729df5" : "#e6ad58") : "none"}" stroke="#8a602b" stroke-dasharray="3 2"/>`;
@@ -199,13 +199,14 @@ ${v.error.includes("D"+d.id+" ")?`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${Mat
       h+=`<circle cx="${X(d.x)}" cy="${cy}" r="11" fill="transparent" stroke="${sel===d.id?"#1262cc":"transparent"}" stroke-width="2"/></g>`
     }
   }
+  if(interactive&&placing==="spring")for(const {a,b} of blankWalls(v))h+=`<path d="M${X(a[0])} ${Y(a[1])}V${Y(b[1])}" stroke="green" stroke-width="3"/>`
   if(interactive&&placing&&placing!=="side")for(const hole of existingHoles(v))h+=holeSVG(hole,X,Y,s,'fill="#86efac88" stroke="green" stroke-width="2"');
   if (placing && interactive)
     h += `<path d="M${X(P + v.shift)} ${Y(B)}V200" stroke="green" stroke-width="3"/>`;
   h += `<text x="15" y="245" font-size="12">Posuv → ${f(v.shift)} mm · krok ${f(P)} mm</text>`;
   return `<svg ${interactive ? 'id="cycle" onclick="insertStop(event)"' : ""} viewBox="0 0 650 260">${h}</svg>`;
 }
-function insertStop(e) {
+function insertStop(e,old) {
   if (!placing) return;
   let l = layout(),
     s = Math.min(450 / ((contourStation() + 2) * l.P), 150 / l.B),
@@ -217,23 +218,28 @@ function insertStop(e) {
     y = (200 - p.y) / s,
     v = sim(cursor),
     d = {
-      id: Math.max(0, ...stops.map((d) => d.id)) + 1,
+      id: old?.id ?? Math.max(0, ...stops.map((d) => d.id)) + 1,
       type: placing,
       x: l.P + v.shift,
       y: Math.max(1, Math.min(l.B - 1, y)),
-      r: 2,
+      r: old?.r??2,
     };
   if (placing === "spring" || placing === "pilot") {
     const h = existingHoles(v).find((t) => dist({x,y},...spine(t)) <= t.r);
-    if (h) {
+    const wall=placing==="spring"&&blankWalls(v).find(w=>dist({x,y},w.a,w.b)<=6/s)
+    if(wall){
+      d.x=wall.a[0]+d.r
+      d.wall=true
+      if(!onWall(d,wall))return alert("Čep se do výřezu nevejde.")
+    }else if (h) {
       try {
         Object.assign(
           d,
           fittedPin(
             placing,
             h,
-            undefined,
-            opts.pinClearance,
+            old?2*old.r:undefined,
+            old?.clearance??opts.pinClearance,
             opts.pinTolerance ?? 0,
           ),
         );
@@ -243,10 +249,24 @@ function insertStop(e) {
     } else if (placing === "spring" && Math.abs(x - d.x) < 8) d.x += d.r;
     else return alert("Vyberte dříve vyražený otvor.");
   } else if (Math.abs(x - d.x) > 10) return alert("Vyber čelo pásu");
-  const failure=verifyPlacement(d);if(failure)return alert(failure);
-  if (stops.some((a) => Math.hypot(a.x - d.x, a.y - d.y) < a.r + d.r))
+
+  if (stops.some((a) => a!==old && Math.hypot(a.x - d.x, a.y - d.y) < a.r + d.r))
     return alert("Obsazené místo");
-  stops.push(d);
+  if(old){
+    const original=sim(actions.length)
+    const index=stops.indexOf(old)
+    stops[index]=d
+    const result=sim(actions.length)
+    if(collision(d)||result.error&&(!original.error||result.at<original.at||result.error!==original.error)){
+      stops[index]=old
+      return alert(collision(d)?"Doraz koliduje se střižníkem.":"Krok "+result.at+" · "+result.error)
+    }
+  }else{
+    const failure=verifyPlacement(d)
+    if(failure)return alert(failure)
+    stops.push(d)
+  }
+  queueDraft()
   sel = d.id;
   placing = "";
   render();
@@ -327,7 +347,7 @@ function verifyPlacement(d){
   const result=sim(actions.length)
   if(result.error&&(!previous.error||result.at<previous.at||result.error!==previous.error))return 'Krok '+result.at+' · '+result.error
   if(collision(d))return 'D'+d.id+' koliduje s pracovním prostorem střižníku.'
-  if(previous.error&&previous.at<=cursor)return "Oprav nejprve krok "+previous.at
+  if(previous.error&&previous.error!=="Pás není ustaven dorazem"&&previous.at<=cursor)return "Oprav nejprve krok "+previous.at
   return ''
  }finally{stops.pop()}
 }
