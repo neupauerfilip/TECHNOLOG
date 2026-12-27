@@ -168,7 +168,10 @@ function sim(n) {
     v.error = "Cyklus neobsahuje dokončený střih obrysu";
   return v;
 }
-function picture(n, interactive = false) {
+function picture(n, interactive = false, pass = interactive ? stripPass : 1) {
+  const prior = pass===2 && acrossRows(current()) ? current().parts[1] : null;
+  const previousShape = prior && partAt(prior.a,prior.x,prior.y);
+  const available = prior ? stock(current()).groups : 0;
   let l = layout(),
     P = l.P,
     B = l.B,
@@ -186,6 +189,9 @@ function picture(n, interactive = false) {
   ) {
     let off = v.shift - j * P;
     if (X(off) < 10 || X(off + P) > 640) continue;
+    if(previousShape && j<available) {
+      h += `<polygon data-prior-row="" points="${previousShape.p.map(([x,y])=>[X(x+off),Y(y)].join(",")).join(" ")}" fill="white" stroke="#336fbd"/>`;
+    }
     for (let g of parts) {
       let blank = v.cuts.includes(j + contourStation()),
         cut = v.cuts.includes(j);
@@ -442,4 +448,12 @@ function verifyPlacement(d) {
   } finally {
     stops.pop();
   }
+}
+
+
+let stripPass = 1;
+function passSelector(){
+  if(!acrossRows(current()))return "";
+  return `<div class="row">${[1,2].map(n=>`<button class="${stripPass===n?'primary':''}" onclick="stripPass=${n};seekCycle(0)">${n}. průchod${n===2?' · otočeno o 180°':''}</button>`).join('')}</div>
+  <small>${stripPass===2?'Bílé výřezy s modrým okrajem zůstaly po první řadě. ':' '}Stejné stanice a časování. Ověř nové ustavení čela a kontakty dorazů ve druhém průchodu.</small>`;
 }

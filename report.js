@@ -40,14 +40,14 @@ function reportBody(n) {
       return variants
         .map(
           (v) =>
-            `<p>${{ single: "Jedna řada", double: "Dvě řady", reverse: "Otočení pásu" }[v.mode]} · ${v.mode === "reverse" && reverseRegistration(v).error ? reverseRegistration(v).error : f(score(v)) + " %"}</p>`,
+            `<p>${acrossRows(v) ? "Dvě řady · dva průchody" : { single: "Jedna řada", double: "Dvě řady", reverse: "Otočení pásu" }[v.mode]} · ${v.mode === "reverse" && reverseRegistration(v).error ? reverseRegistration(v).error : f(score(v)) + " %"}</p>`,
         )
         .join("");
     case reportNames[4]:
       return Array.from({ length: actions.length + 1 }, (_, i) =>
         opts.skipSteps?.includes(i)
           ? ""
-          : `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${picture(i)}<p>${i?f(actionTime(i-1))+" s · ":""}${esc(sim(i).error || "Modelový stav")}</p></div>`,
+          : `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${acrossRows(current())?"<b>1. průchod</b>":""}${picture(i)}${acrossRows(current())?"<b>2. průchod · otočený pás</b>"+picture(i,false,2):""}<p>${i?f(actionTime(i-1))+" s · ":""}${esc(sim(i).error || "Modelový stav")}</p></div>`,
       ).join("");
     case reportNames[5]:
       return stops

@@ -17,3 +17,6 @@ Horní záložky, vložení vedle a nad díl, grafický výběr dorazu a tabulka
 
 ## 0.36
 Osm pracovních sekcí, přichytávání a výběr hran, pole, uživatelské varianty, schéma otočeného pásu, rozměry ostřihu, editace stanic, čepů a časování, kontrola překryvu dorazů a dotykový test.
+
+## 0.37
+Dvě řady lze vystřihnout stejnou sadou po otočení celého konečného pásu. Volba je mezi variantami i nad dvěma ručně umístěnými díly. Celkový počet poloh zahrnuje oba průchody. Síly, momenty a těžiště se počítají pro jeden zdvih stroje. Před nasazením ověřte dorazy a druhé ustavení.

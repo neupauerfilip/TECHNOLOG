@@ -48,7 +48,7 @@ function changeStations(count, index, station) {
 function operationsView() {
   const last = contourStation(),
     step = layout().P;
-  return `<h2>Pracovní operace</h2>${trimControls()}${warnings()}<p>Posuv doprava o ${f(step)} mm · perioda ${f(current().P)} mm · ${geom().length} ks na ustálený zdvih</p>
+  return `<h2>Pracovní operace</h2>${trimControls()}${warnings()}${rowSummary(current())}<p>Posuv doprava o ${f(step)} mm · perioda ${f(current().P)} mm · ${geom().length} ks na ustálený zdvih</p>
  ${last ? `<div class="row"><button onclick="changeStations(${last + 1})" ${last >= 12 ? "disabled" : ""}>+ Stanice před obrysem</button><button onclick="changeStations(${last - 1})" ${last <= 1 ? "disabled" : ""}>Odebrat poslední volnou</button></div><p>Změna operací obnoví dorazy a časování. Přiřazení platí pro všechny současné díly.</p>` : ""}
  ${stationBar(last)}${picture(0)}
  <table><tr><th>Střižník</th><th>Stanice</th><th>Souřadnice X / Y [mm]</th></tr>
@@ -68,7 +68,7 @@ function patternSummary(z) {
 }
 function planOptions() {
   return `<div class="row"><label>Maximum ks/zdvih<input type="number" min="1" step="1" value="${opts.limit || 1}" onchange="if(Number.isInteger(+this.value)&&+this.value>0)opts.limit=+this.value;render()"></label><button ${protectedGroup(manual) ? "disabled" : ""} onclick="edit(()=>{manual=plan('single',0);chosenPart=0})">Nová ruční skupina</button></div>
- <button onclick="refineRows()">Zpřesnit dvě řady podle obrysů</button><div id="searchStatus"></div><details><summary>Parametry variant</summary>${variants.map((v, i) => `${nestSVG(false, v, true)}<p><b>${["Jedna řada", "Dvě řady", "Dva průchody"][i]}</b> · ${v.parts.map((t) => f(t.a) + "°").join(" / ")} · ${patternSummary(v)} · ${stock(v).pieces} ks ${stockMode === "coil" ? "za periodu" : ""} ${toolingIssue(v)} ${i === 2 ? "Registrace neověřena." : ""}</p>`).join("")}</details>`;
+ <button onclick="refineRows()">Zpřesnit dvě řady podle obrysů</button><div id="searchStatus"></div><details><summary>Parametry variant</summary>${variants.map((v, i) => `${nestSVG(false, v, true)}<p><b>${["Jedna řada", "Dvě řady", "Dva průchody v řadě", "Dva průchody ve dvou řadách"][i]}</b> · ${v.parts.map((t) => f(t.a) + "°").join(" / ")} · ${patternSummary(v)} · ${stock(v).pieces} ks ${stockMode === "coil" ? "za periodu" : ""} ${toolingIssue(v)} ${i >= 2 ? "Registrace neověřena." : ""}</p>`).join("")}</details>`;
 }
 
 function shiftStation(i, delta) {

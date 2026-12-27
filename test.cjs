@@ -22,6 +22,43 @@ const server = require("http")
     d.accept();
   });
   await p.goto("http://127.0.0.1:8412/index.html");
+  await p.evaluate(function verifyRows(){
+ const check=(v,m)=>{if(!v)throw Error(m)}
+ stockMode="strip"; opts.fitStock=true;opts.limit=1; c.L=2000;
+ suggestPlans()
+ check(variants.length===4 && acrossRows(variants[3]),"fourth strategy")
+ manual=plan("double",0);applyPlan()
+ const double=resultant(activeLoads())
+ check(feedPattern().tools.length===2&&!!toolingIssue(),"two punches")
+ rowMode(true)
+ const f2=resultant(activeLoads())
+ check(acrossRows(manual)&&!planIssues().length&&!toolingIssue(),"manual two rows")
+ check(feedPattern().passes===2&&layout().n===1&&layout().rows===2&&layout().count===42,"42 positions")
+ check(Math.abs(double.F-2*f2.F)<1e-6&&Math.abs(f2.F-732.050202829)<1e-6,"force")
+ check(Math.abs(f2.x-104.157403043)<1e-6&&Math.abs(f2.y-27.599637794)<1e-6,"centre")
+ check(!picture(0,false,1).includes("data-prior-row")&&picture(0,false,2).includes("data-prior-row"),"prior cuts")
+ check(forcePlot().includes("2. řada"),"loads")
+ check(strategyCard(variants[3],3,bestRow(),"").includes("Dvě řady · dva průchody"),"card")
+ const saved=structuredClone(manual)
+ rowMode(false)
+ check(feedPattern().tools.length===2,"back to simultaneous")
+ for(const a of [0,5,45,90,160]){
+   manual=plan("across",a)
+   check(!reverseRegistration(manual).error&&!validPlan().length,"turn "+a)
+   const series=[0,1].map(n=>resultant(activeLoads(n)))
+   manual=plan("single",a)
+   for(let i=0;i<2;i++)check(JSON.stringify(series[i])===JSON.stringify(resultant(activeLoads(i))),"one set "+a)
+ }
+ manual=saved
+ manual.parts[1].x+=.4
+ check(!!reverseRegistration(manual).error,"bad phase")
+ mirrorRow(manual,1)
+ check(!reverseRegistration(manual).error,"restored phase")
+ stockMode="coil";check(!!reverseRegistration(manual).error,"coil")
+ stockMode="strip"; c.cutter=1;check(!!reverseRegistration(manual).error,"trim")
+ c.cutter=0
+});
+  await p.reload();
   p.setDefaultTimeout(3500);
   await p.setViewportSize({ width: 390, height: 844 });
   await p.screenshot({ path: "/tmp/intro033.png" });

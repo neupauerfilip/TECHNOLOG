@@ -100,3 +100,8 @@ Tato aktualizace má v případě změny přednost před historickými záznamy.
 | D17 | rozpracováno | Test hodnot §59 a změny grafu po přesunu střižníku. Výpočet vychází z pravidelného rozběhu, nezohledňuje libovolně upravenou historii zásahů. |
 | D18–19 | rozpracováno | Zachování ručního cyklu s výzvou k ověření, potvrzení změny typu ostřihu, ZIP s časy a vlastnostmi. SVG 1:1, PDF s obrázky. Úplné normové kótování chybí. |
 | D20–21 | rozpracováno | Testy v Chromiu na Linuxu, viz TESTING.md. Windows, skutečný telefon a školní přejímka čekají. |
+
+## 0.37 · D3, D8, D14 a D17 · rozpracováno
+
+Přibyla samostatná čtvrtá strategie pro dvě řady po jednom průchodu na řadu. Kontrola ověřuje transformaci celého pásu, stejný nástroj, podélné okraje, souvislou mezeru mezi řadami a konce period. Pro svitek se musí nejprve určit konečný pás. Ostřih s druhým průchodem není podporován. První řada zůstává po otočení viditelná ve schématu. Kontrola dorazů dosud nesimuluje jejich kontakty s odpadem po prvním průchodu. Počet udává geometricky dostupné polohy, nikoli garantovaný výnos při rozběhu a doběhu.
+Regrese výpočtů v JavaScriptu ověřila sílu a těžiště pro pět úhlů, oba režimy dvojice, chybnou registraci a náhledy. Úplná regrese v Chromiu pro toto vydání nebyla dostupná.
