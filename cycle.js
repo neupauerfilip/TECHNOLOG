@@ -255,9 +255,11 @@ ${v.error.includes("D" + d.id + " ") ? `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r=
   if (placing && interactive)
     h += `<path d="M${X(P + v.shift)} ${Y(B)}V200" stroke="green" stroke-width="3"/>`;
   h += `<text x="15" y="245" font-size="12">Posuv → ${f(v.shift)} mm · krok ${f(P)} mm</text>`;
-  return `<svg ${interactive ? 'id="cycle" onclick="insertStop(event)"' : ""} viewBox="0 0 650 260">${h}</svg>`;
+  const expanded=interactive && showSection;
+  if(expanded)h+=section(n,v,X,P,s);
+  return `<svg ${interactive ? 'id="cycle" onclick="insertStop(event)"' : ""} viewBox="0 0 650 ${expanded?422:260}">${h}</svg>`;
 }
-function insertStop(e, old) {
+function stopCandidate(e, old) {
   if (!placing || stripOverview) return;
   let l = layout(),
     s = Math.min(450 / ((contourStation() + 2) * l.P), 150 / l.B),
@@ -283,7 +285,7 @@ function insertStop(e, old) {
     if (wall) {
       d.x = wall.a[0] + d.r;
       d.wall = true;
-      if (!onWall(d, wall)) return alert("Čep se do výřezu nevejde.");
+      if (!onWall(d, wall)) return String("Čep se do výřezu nevejde.");
     } else if (h) {
       try {
         Object.assign(
@@ -297,21 +299,22 @@ function insertStop(e, old) {
           ),
         );
       } catch (e) {
-        return alert(e.message);
+        return String(e.message);
       }
     } else if (placing === "spring" && Math.abs(x - d.x) < 8) d.x += d.r;
-    else return alert("Vyberte dříve vyražený otvor.");
-  } else if (Math.abs(x - d.x) > 10) return alert("Vyber čelo pásu");
+    else return String("Vyberte dříve vyražený otvor.");
+  } else if (Math.abs(x - d.x) > 10) return String("Vyber čelo pásu");
 
   if (stops.some((a) => a !== old && clash(a, d)))
-    return alert("Obsazené místo");
+    return String("Obsazené místo");
   if (old) {
     for (const key of ["length", "stroke"])
       if (old[key] != null) d[key] = old[key];
     const original = sim(actions.length);
     const index = stops.indexOf(old);
     stops[index] = d;
-    const result = sim(actions.length);
+    let result;
+    try { result = sim(actions.length); } finally { stops[index] = old; }
     if (
       collision(d) ||
       (result.error &&
@@ -319,8 +322,7 @@ function insertStop(e, old) {
           result.at < original.at ||
           result.error !== original.error))
     ) {
-      stops[index] = old;
-      return alert(
+      return String(
         collision(d)
           ? "Doraz koliduje se střižníkem."
           : "Krok " + result.at + " · " + result.error,
@@ -328,9 +330,17 @@ function insertStop(e, old) {
     }
   } else {
     const failure = verifyPlacement(d);
-    if (failure) return alert(failure);
-    stops.push(d);
+    if (failure) return String(failure);
+
   }
+  return d;
+}
+function insertStop(e, old){
+  const d=stopCandidate(e,old);
+  if(!d)return;
+  if(typeof d==="string")return alert(d);
+  if(old)stops[stops.indexOf(old)]=d;
+  else stops.push(d);
   queueDraft();
   flagCycle();
   sel = d.id;
@@ -430,10 +440,10 @@ function seekCycle(n) {
   render();
 }
 function cycleButtons() {
-  return `${twoPassCycle() ? `<strong>${stripOverview && stripPass===1?"Otočení pásu":stripPass+". průchod ze 2"}</strong>` : ""}${twoPassCycle(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=040&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button id="cyclePrev" onclick="stepCycle(-1)">◀ Předchozí</button><button id="cycleNext" onclick="stepCycle(1)">Další ▶</button>
+  return `${twoPassCycle() ? `<strong>${stripOverview && stripPass===1?"Otočení pásu":stripPass+". průchod ze 2"}</strong>` : ""}${twoPassCycle(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=041&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button id="cyclePrev" onclick="stepCycle(-1)">◀ Předchozí</button><button id="cycleNext" onclick="stepCycle(1)">Další ▶</button>
  <button class="primary" onclick="playCycle()">${playing ? "Pauza" : stripOverview?.done ? "Přehrát znovu" : stripOverview || cursor && cursor < actions.length ? "Pokračovat" : twoPassCycle(current()) && stripPass===1 ? "Přehrát oba průchody" : "Přehrát cyklus"}</button>
  <button onclick="restartStrip()">Stop</button>${stripOverview?'<button onclick="seekCycle(0)">Zpět k dorazům</button>':''}
- <label>Rychlost<select onchange="changeSpeed(+this.value)">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;
+ ${stripOverview?"":`<button id="sectionView" aria-pressed="${showSection}" class="${showSection?"primary":""}" onclick="showSection=!showSection;render()">Boční pohled</button>`} <label>Rychlost<select onchange="changeSpeed(+this.value)">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;
 }
 // Replay the entire timeline with the new hardware present from the start.
 function verifyPlacement(d) {
@@ -649,4 +659,43 @@ function stepCycle(direction){
     stripOverview.elapsed=stripOverview.sweep+moments[index];
   }
   render();
+}
+
+let showSection=false;
+function section(n,v,X,P,s){
+  const i=Math.ceil(n)-1;
+  const t=n-i;
+  const depth=actions[i]?.[0]==="cut"&&!v.error?Math.min(t/.6,(1-t)/.4):0;
+  const front=Math.min(640,X(P+v.shift));
+  let h=`<g data-section="" pointer-events="none"><rect x="5" y="264" width="640" height="154" rx="6" fill="#f3f7fb"/>
+    <text x="15" y="282" fill="#325171" font-size="12">Boční pohled · schéma zdvihu a posuvu</text>
+    <rect x="10" y="353" width="630" height="24" fill="#98acbc"/>
+    <rect x="10" y="344" width="${front-10}" height="8" fill="#608bb0"/>`;
+  for(let x=front;x>10 && P*s>0.1;x-=P*s)h+=`<path d="M${x} 344v8" stroke="#fff"/>`;
+  for(const g of geom()){
+    const tool=(x,w,color)=>{
+      const width=Math.max(2,w*s);
+      h+=`<rect x="${X(x)}" y="353" width="${width}" height="24" fill="#f3f7fb"/>
+        <rect data-depth="${depth}" x="${X(x)}" y="${291+36*depth}" width="${width}" height="28" fill="${color}" stroke="#264e71"/>`;
+    };
+    const b=bounds(g.p);
+    tool(b.x+contourStation()*P,b.w,"#249784");
+    g.h.forEach((a,j)=>{
+      const [u,v]=spine(a);
+      tool(Math.min(u[0],v[0])-a.r+stationOf(j)*P,Math.abs(u[0]-v[0])+2*a.r,"#4474b2");
+    });
+  }
+  for(const d of stops){
+    const up=d.type==="fixed"?1:v.up[d.id]||0;
+    const x=X(d.x);
+    if(d.type==="side"||d.type==="fixed"){
+      h+=`<rect x="${x}" y="334" width="${Math.max(3,2*d.r*s)}" height="18" fill="#c68121" opacity="${up}" />`;
+    }else{
+      const y=357-18*up;
+      h+=`<path d="M${x-4} ${y+22}v-18l3-4h5v22z" fill="#de9b33" stroke="#905a16"/>
+        <path d="M${x} ${y+22}${Array.from({length:6},(_,k)=>`L${x+(k%2?4:-4)} ${y+22+(395-y-22)*(k+1)/6}`).join("")}" fill="none" stroke="#344e74"/>`;
+    }
+    h+=`<text x="${x}" y="410" text-anchor="middle" font-size="11" fill="${up?"#965511":"#687789"}">D${d.id}</text>`;
+  }
+  return h+"</g>";
 }

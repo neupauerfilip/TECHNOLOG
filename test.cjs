@@ -30,6 +30,34 @@ const server = require("http")
   await p.waitForSelector('#cycle[aria-label*="180°"]');
   await p.click("#cycleNext");
   await p.waitForSelector("#cycle [data-prior-row]");
+  await p.evaluate(function verify41(){
+  stockMode="strip";opts.fitStock=true;manual=plan('across',0);applyPlan();tab=2;restartStrip();
+  const assert=(cond,msg)=>{if(!cond)throw Error(msg)};
+  const z=plan("double",0);
+  assert(bridgeDimension(z).includes(`data-bridge="${nearestContours(z)}"`),"width");
+  z.parts[1].y=z.parts[0].y;
+  assert(bridgeDimension(z).includes("Dotyk"),"overlap");
+  showSection=true;
+  for(let i=0;i<=actions.length*10;i++){
+    const svg=picture(i/10,true);
+    assert(svg.includes("data-section")&&!/NaN|Infinity|undefined/.test(svg),"section at "+i)
+  }
+  assert(picture(1.6,true)!==picture(1,true),"stroke");
+  showSection=false;
+  const before=JSON.stringify([stops,actions]);
+  const l=layout(),s=Math.min(450/((contourStation()+2)*l.P),150/l.B);
+  const event={currentTarget:{createSVGPoint:()=>({matrixTransform(){return this}}),getScreenCTM:()=>({inverse(){}})},clientX:160+l.P*s,clientY:200-stops[0].y*s};
+  placing="side";
+  assert(stopCandidate(event,stops[0])?.id===1,"move");
+  assert(typeof stopCandidate(event)==="string","occupied");
+  event.clientX=10;
+  assert(typeof stopCandidate(event,stops[0])==="string","off strip");
+  assert(before===JSON.stringify([stops,actions]),"mutation");
+  placing="";
+});
+  await p.click("#sectionView");
+  await p.waitForSelector("#cycle [data-section]");
+  await p.click("#sectionView");
   await p.evaluate(function steps(){
 for(const mode of ["reverse","across"]){
   stockMode="strip";opts.fitStock=true;manual=plan(mode,0);applyPlan();tab=2;restartStrip();
