@@ -30,6 +30,33 @@ const server = require("http")
   await p.waitForSelector('#cycle[aria-label*="180°"]');
   await p.click("#cycleNext");
   await p.waitForSelector("#cycle [data-prior-row]");
+  await p.evaluate(function verify43(){
+  const check=(v,m)=>{if(!v)throw Error(m)};
+  const original=G.outer;
+  const length=c.L;
+  try{
+    stockMode="strip";opts.fitStock=true;c.L=2000;
+    G.outer=original.map(([x,y])=>[x*(126-c.m)/90,y]);
+    manual=plan("across",0);applyPlan();resetCycle();
+    const d=stops[2], n=stock(current()).groups;
+    check(layout().P===126&&n===15,"pitch");
+    check(d.indexPin&&d.type==="spring"&&!collision(d),"spring");
+    check(!indexContact(d,sim(6))&&indexContact(d,sim(8)),"existing wall");
+    const final=sim(actions.length);
+    check(!final.error&&final.cuts.length===n+1&&!final.up[d.id],"full strip");
+    check(strokeProtocol(actions.length-1).includes("Doběh"),"runout");
+    for(let i=8;i<actions.length;i+=4){
+      check(sim(i).up[d.id]!==1&&sim(i+1).up[d.id]===1&&sim(i+3).up[d.id]===0,"pin motion");
+    }
+    actions.splice(10,1);
+    check(sim(actions.length).error.includes("blokuje posuv"),"jam");
+    resetCycle();
+    stops[2].x+=.5;
+    check(!!sim(actions.length).error,"lost edge");
+  }finally{
+    G.outer=original;c.L=length;manual=plan("across",0);applyPlan();resetCycle();
+  }
+});
   await p.evaluate(function verify41(){
   stockMode="strip";opts.fitStock=true;manual=plan('across',0);applyPlan();tab=2;restartStrip();
   const assert=(cond,msg)=>{if(!cond)throw Error(msg)};
@@ -61,7 +88,7 @@ const server = require("http")
   const start=picture(0,true);
   check(start.includes('data-spatial')&&!picture(0,false).includes("data-spatial"),"view");
   check(picture(1,true)!==start&&picture(1.6,true)!==picture(1,true),"motion");
-  check(strokeProtocol(2).includes("Rozběh")&&strokeProtocol(actions.length).includes("Ustálený")&&!strokeProtocol(1),"report");
+  check(strokeProtocol(2).includes("Rozběh")&&strokeProtocol(10).includes("Ustálený")&&!strokeProtocol(1),"report");
   for(const angle of [-180,-90,0,45,90,180]){
     azimuth=angle;
     for(let i=0;i<=actions.length*2;i++){

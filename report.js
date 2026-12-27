@@ -112,10 +112,11 @@ function strokeProtocol(i){
   const v=sim(i);
   if(v.error||!v.cuts.length)return "";
   const position=v.cuts.at(-1);
-  const loads=activeLoads(position);
+  const info=stock(current());
+  const loads=activeLoads(position).filter(t=>info.continuous||position-t.station<info.groups);
   const r=resultant(loads);
   if(!(r.F>0)||![r.F,r.x,r.y].every(Number.isFinite))return "";
-  return `<div data-stroke-load=""><strong>${position<contourStation()?"Rozběh":"Ustálený zdvih"} · F = ${f(r.F)} kN</strong>
+  return `<div data-stroke-load=""><strong>${position<contourStation()?"Rozběh":!info.continuous&&position>=info.groups?"Doběh":"Ustálený zdvih"} · F = ${f(r.F)} kN</strong>
     ${forceTable(groupedForces(loads,"station"))}
     <p>Xₜ = ${f(r.Fx)} / ${f(r.F)} = ${f(r.x)} mm · Yₜ = ${f(r.Fy)} / ${f(r.F)} = ${f(r.y)} mm</p>
     ${twoPassCycle()?"<small>Hodnoty platí pro jeden zdvih společné sady střižníků. Síly obou průchodů se nesčítají.</small>":""}</div>`;
