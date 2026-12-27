@@ -384,7 +384,7 @@ function translateSelection(z,before,dx,dy,index){
   z.parts[i].y=before.parts[i].y+dy
  }
 }
-function nearestContours(z){
+function nearestContours(z, witness){
  const parts=z.parts.map(t=>partAt(t.a,t.x,t.y))
  let best=Infinity
  for(let i=0;i<parts.length;i++){
@@ -396,10 +396,47 @@ function nearestContours(z){
     const dx=Math.max(0,x-a.x-a.w,a.x-x-b.w)
     const dy=Math.max(0,b.y-a.y-a.height,a.y-b.y-b.height)
     if(Math.hypot(dx,dy)>=best)continue
-    best=Math.min(best,separation(a.p,b.p.map(([x,y])=>[x+k*z.P,y])))
+    const other=b.p.map(([x,y])=>[x+k*z.P,y])
+    const distance=separation(a.p,other)
+    if(distance<best){
+      best=distance
+      if(witness)Object.assign(witness,{a:a.p,b:other,k})
+    }
     if(!best)return 0
    }
   }
  }
  return best
+}
+
+function bridgeDimension(z){
+  const pair={};
+  const width=nearestContours(z,pair);
+  if(!pair.a || !Number.isFinite(width))return "";
+  const size=Math.max(z.P+10,z.B+24)/34;
+  const color=width<=1e-7||width+1e-6<c.m?"#bc272b":"#114e85";
+  let best=Infinity,from,to;
+  function project(p,a,b){
+    const dx=b[0]-a[0],dy=b[1]-a[1];
+    const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+    const q=[a[0]+t*dx,a[1]+t*dy];
+    const d=Math.hypot(q[0]-p[0],q[1]-p[1]);
+    if(d<best){best=d;from=p;to=q}
+  }
+  if(width>0){
+    for(const [a,b] of edges(pair.a))for(const [r,t] of edges(pair.b)){
+      project(a,r,t); project(r,a,b);
+    }
+  }
+  let x=z.P/2,y=z.B/2,mark="";
+  if(from){
+    const [u,v]=from,[r,t]=to;
+    x=(u+r)/2;y=z.B-(v+t)/2;
+    mark=`<path d="M${u} ${z.B-v}L${r} ${z.B-t}" stroke="${color}" stroke-width="${size*.18}"/>`+
+      [from,to].map(([a,b])=>`<circle cx="${a}" cy="${z.B-b}" r="${size*.25}"/>`).join("");
+  }
+  const label=width>0?`${f(width)} mm`:"Dotyk / překrytí";
+  const tx=Math.max(0,Math.min(z.P,x)),ty=y<z.B/2?y+size*2:y-size*2;
+  const ghost=pair.k?`<polygon points="${pair.b.map(([a,b])=>[a,z.B-b].join(",")).join(" ")}" fill="none" stroke="#69849a" stroke-dasharray="2 1" stroke-width=".35"/>`:"";
+  return `<g data-bridge="${width}" pointer-events="none" fill="${color}">${ghost}${mark}<path d="M${x} ${y}L${tx} ${ty}" stroke="${color}" stroke-width="${size*.07}"/><text x="${tx}" y="${ty}" text-anchor="${tx<z.P*.25?"start":tx>z.P*.75?"end":"middle"}" font-size="${size}" font-weight="bold" stroke="white" stroke-width="${size*.24}" paint-order="stroke">${label}</text></g>`;
 }

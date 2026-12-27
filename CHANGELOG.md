@@ -1,3 +1,7 @@
+## 0.41
+
+Živá kóta nejmenší mezery v detailu skupiny, kontrola dorazu během přetahování, synchronizovaný schematický boční pohled a souhrn kontrol v jednoduchém editoru cyklu. Boční pohled promítá stanice do jedné roviny a nezobrazuje konstrukční rozměry ani prostorové kolize.
+
 ## 0.40
 
 Krokování v obou směrech mezi průchody včetně vyjmutí, otočení a opětovného vložení. Platí pro dvě řady i pro střídání poloh v jedné řadě. Zbytek pásu po naprogramovaných zdvizích je geometrický náhled.

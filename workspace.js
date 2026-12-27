@@ -294,7 +294,7 @@ function moveStop(e, id) {
   if (!d || d.type === "fixed" || playing || placing) return;
   const svg = $("cycle");
   svg.setPointerCapture(e.pointerId);
-  let moved = false;
+  let moved = false, placingPreview=false;
   svg.onpointermove = (ev) => {
     if (
       !moved &&
@@ -303,14 +303,13 @@ function moveStop(e, id) {
       return;
     moved = true;
     placing = d.type;
-    const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(
-      svg.getScreenCTM().inverse(),
-    );
-    const tmp = document.createElement("div");
-    tmp.innerHTML = picture(cursor, true);
-    svg.innerHTML =
-      tmp.firstChild.innerHTML +
-      `<circle cx="${pt.x}" cy="${pt.y}" r="8" fill="#2874cb88" pointer-events="none"/>`;
+    if(!placingPreview){
+      const tmp=document.createElement("div");
+      tmp.innerHTML=picture(cursor,true);
+      svg.innerHTML=tmp.firstChild.innerHTML;
+      placingPreview=true;
+    }
+    previewStop(svg,ev,d);
   };
   svg.onpointercancel = () => selectStop(id);
   svg.onpointerup = (ev) => {
@@ -348,4 +347,38 @@ function onWall(d, wall) {
     inside([d.x, d.y], wall.poly) &&
     edges(wall.poly).every(([a, b]) => dist(d, a, b) >= d.r - 1e-6)
   );
+}
+
+function previewStop(svg,event,old){
+  const {clientX,clientY}=event;
+  const d=stopCandidate({currentTarget:svg,clientX,clientY},old);
+  if(!d)return;
+  const ok=typeof d!=="string";
+  const color=ok?"#097652":"#b52632";
+  const p=new DOMPoint(clientX,clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const l=layout(),s=Math.min(450/((contourStation()+2)*l.P),150/l.B);
+  const x=ok?160+d.x*s:p.x,y=ok?200-d.y*s:p.y;
+  const msg=ok?`D${d.id} · X ${f(d.x)} · Y ${f(d.y)} mm · Pusť pro umístění`:d;
+  svg.querySelector("[data-candidate]")?.remove();
+  svg.insertAdjacentHTML("beforeend",`<g data-candidate="${ok}" pointer-events="none" fill="${color}">
+    ${ok&&d.type==="side"?`<rect x="${x}" y="${200-l.B*s-18}" width="${2*d.r*s}" height="${18+(l.B-d.y)*s}" opacity=".8"/>`:`<circle cx="${x}" cy="${y}" r="${ok?Math.max(3,d.r*s):7}" fill-opacity=".55" stroke="${color}" stroke-width="2"/>`}
+    <rect x="4" y="226" width="642" height="31" rx="5"/><text x="325" y="246" text-anchor="middle" fill="white" font-size="12">${esc(msg)}</text></g>`);
+}
+
+function designChecks(){
+  const z=current(),issues=planIssues(),tool=toolingIssue(z),v=sim(actions.length);
+  const rows=[];
+  function row(tab,title,error,ok,at){
+    const jump=at==null?`go(${tab})`:`seekCycle(${at})`;
+    rows.push(`<button style="text-align:left;color:${error?"#a42727":"#096756"}" onclick="${jump}">${error?"⚠":"✓"} ${title} · ${esc(error||ok)} →</button>`);
+  }
+  row(1,"Nástřih",issues.join(" · "),"Můstky a okraje vyhovují");
+  row(6,"Operace",tool,"Rozložení střižníků");
+  row(2,"Cyklus",v.error?`Krok ${v.at} · ${v.error}`:"",`${actions.length} akcí v půdorysu`,v.error?v.at:0);
+  if(!practice()){
+    const r=resultant(activeLoads());
+    const valid=!issues.length&&!tool&&r.F>0&&[r.F,r.x,r.y].every(Number.isFinite);
+    row(4,"Ustálený zdvih",valid?"":"Ověř vstupy a nástřih",valid?`${f(r.F)} kN · Xₜ ${f(r.x)} mm · Yₜ ${f(r.y)} mm`:"");
+  }
+  return `<div style="display:grid;gap:5px;margin:6px 0">${rows.join("")}</div><small>${twoPassCycle()?"Druhé ustavení ověř samostatně. ":""}Kontrola půdorysu nezahrnuje pevnost ani prostorové kolize.</small>`;
 }

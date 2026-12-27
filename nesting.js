@@ -71,7 +71,7 @@ function nestSVG(full = false, z = current(), preview = false) {
     if (!p.locked)
       h += `<g data-part="${chosenPart}"><path d="M${x} ${y}v-5" stroke="#225f99" stroke-width=".5"/><circle data-rotate="" cx="${x}" cy="${y - 5}" r="2" fill="#225f99" stroke="white" stroke-width=".4" style="cursor:grab"><title>Otáčet</title></circle></g>`;
   }
-  return `<svg ${preview ? 'class="mini"' : 'id="nestCanvas"'} viewBox="-5 -12 ${W + 10} ${z.B + 24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${preview?"":canvasGrid(z)}${h}${!preview&&!full?edgeLayer(z):""}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text></svg>`;
+  return `<svg ${preview ? 'class="mini"' : 'id="nestCanvas"'} viewBox="-5 -12 ${W + 10} ${z.B + 24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${preview?"":canvasGrid(z)}${h}${!preview&&!full?edgeLayer(z)+bridgeDimension(z):""}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text></svg>`;
 }
 function validPlan(z = current(), bad = new Set()) {
   let a = z.parts.map((p) => partAt(p.a, p.x, p.y)),
