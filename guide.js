@@ -60,7 +60,7 @@ function render() {
     i = pages.indexOf(tab);
   if (welcome) {
     root.innerHTML = `<div class="welcome"><div><small>TECHNOLOG  /  DÍLNA</small><h2>Co chceš navrhnout?</h2><p>Začni výkresem a krok za krokem vytvoř protokol.</p>
- <button class="primary" id="start" onclick="welcome=false;go(0)">Střižník →</button> <a href="?v=043&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a> <a href="?v=043&ukazka=doraz" target="_blank" rel="noopener">Spodní doraz ↗</a> <a href="?v=043&ukazka=3d" target="_blank" rel="noopener">3D pracovní cyklus ↗</a> <label class="file">Otevřít projekt<input hidden type="file" accept=".tech" onchange="load(this.files[0])"></label></div><div class="drawing">${partView()}</div></div>`;
+ <button class="primary" id="start" onclick="welcome=false;go(0)">Střižník →</button> <a href="?v=044&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a> <a href="?v=044&ukazka=vedeni" target="_blank" rel="noopener">Rozmístit dorazy ↗</a> <a href="?v=044&ukazka=doraz" target="_blank" rel="noopener">Spodní doraz ↗</a> <a href="?v=044&ukazka=3d" target="_blank" rel="noopener">3D pracovní cyklus ↗</a> <label class="file">Otevřít projekt<input hidden type="file" accept=".tech" onchange="load(this.files[0])"></label></div><div class="drawing">${partView()}</div></div>`;
     return;
   }
   if (i < 0) {
@@ -110,6 +110,7 @@ function render() {
       "afterbegin",
       '<p class="attention">Geometrie se změnila. Ruční dorazy a časování zůstaly uložené. V Dorazech ověř celý cyklus.</p>',
     );
+  if(tab===2&&stopDraft)return;
   const reason = guideBlock();
   $("next").innerHTML =
     `<button onclick="welcome=${i === 0};go(${tab === 9 && !partReady ? 0 : (pages[i - 1] ?? 0)})">← Zpět</button><span role="status">${esc(reason || "")}</span>${i < 7 ? `<button class="primary" id="forward" ${reason ? "disabled" : ""} onclick="go(${pages[i + 1]})">Dál →</button>` : '<button class="primary" onclick="save()">Uložit projekt</button>'}`;
@@ -196,6 +197,7 @@ function guidePlan(z, p, num) {
  ${arrayControls(z)}${savedLayouts()}${trimControls()}${linkPanel(z, p)}<details><summary>Poloha a úhel</summary><div class="fields">${num("move", "Posun (mm)", moveStep)}${num("angle", "Úhlový krok", angleStep)}${num("x", "X", p.x, locked)}${num("y", "Y", p.y, locked)}${num("a", "Úhel (°)", p.a, locked)}</div></details></aside></div>`;
 }
 function guideCycle() {
+  if(stopDraft)return simpleStops();
   const v = sim(cursor),
     n = Math.ceil(cursor);
   return `<div class="editor"><div>${passSelector()}${feedStrip()}<div class="row">${cycleButtons()}</div>${picture(cursor, true)}

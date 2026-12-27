@@ -182,47 +182,6 @@ function stopSetup(auto) {
     stops = stops.filter((d) => d.type === "fixed");
     actions = actions.filter((a) => ["feed", "cut"].includes(a[0])).slice(0,2*contourStation()+3);
     sel = stops[0]?.id || 0;
-  } else if (!c.cutter) {
-    // Search for a spring pin in a previously punched opening before falling back to the leading edge.
-    for (let i = 1; i < stops.length; i++) {
-      if(stops[i].indexPin)continue;
-      const at = actions.findIndex(
-        (a) => a[0] === "out" && a[1] === stops[i].id,
-      );
-      const state = sim(at);
-      state.shift += layout().P;
-      for (const h of existingHoles(state)) {
-        let pin;
-        try {
-          pin = {
-            id: stops[i].id,
-            ...fittedPin(
-              "spring",
-              h,
-              undefined,
-              opts.pinClearance,
-              opts.pinTolerance ?? 0,
-            ),
-          };
-        } catch {
-          continue;
-        }
-        if (
-          collision(pin) ||
-          stops.some(
-            (d, j) =>
-              j !== i && Math.hypot(pin.x - d.x, pin.y - d.y) < pin.r + d.r,
-          )
-        )
-          continue;
-        const old = stops[i];
-        stops[i] = pin;
-        [actions[at], actions[at + 1]] = [actions[at + 1], actions[at]];
-        if (!sim(actions.length).error) break;
-        stops[i] = old;
-        [actions[at], actions[at + 1]] = [actions[at + 1], actions[at]];
-      }
-    }
   }
   render();
   queueDraft();
@@ -230,7 +189,7 @@ function stopSetup(auto) {
 function feedStrip() {
   let number = 0;
   const shift=sim(cursor).shift;
-  return `<div class="row"><button id="proposeStops" class="primary" onclick="stopSetup(true)">Navrhnout dorazy</button><button id="manualStops" onclick="stopSetup(false)">Rozmístit ručně</button></div>
+  return `<div class="row"><button id="proposeStops" class="primary" onclick="stopSetup(true)">Navrhnout dorazy</button>${!c.cutter&&stock(current()).groups?'<button id="guidedStops" onclick="beginStops()">Rozmístit krok za krokem</button>':""}<button id="manualStops" onclick="stopSetup(false)">Pokročilé ruční nastavení</button></div>
  <div class="row parts" style="flex-wrap:nowrap;overflow-x:auto;max-width:100%"><button class="${cursor === 0 ? "primary" : ""}" onclick="seekCycle(0)">Začátek</button>${phases()
    .filter((t) => actions[t.at][0] === "feed")
    .map(

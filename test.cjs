@@ -21,6 +21,22 @@ const server = require("http")
     console.log(d.message());
     d.accept();
   });
+  await p.goto("http://127.0.0.1:8412/index.html?ukazka=vedeni");
+  const source=await p.locator("#dragStop").boundingBox();
+  const target=await p.locator("#stopMap [data-target]").first().boundingBox();
+  await p.mouse.move(source.x+12,source.y+12);
+  await p.mouse.down();
+  await p.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:10});
+  await p.mouse.up();
+  await p.waitForFunction(()=>stopDraft.chosen.length===1);
+  await p.locator("#stopMap [data-target]").first().click();
+  await p.locator("#stopMap [data-target]").first().click();
+  await p.click("#acceptStops");
+  await p.evaluate(()=>{
+    if(stopDraft||!stops[2].indexPin||sim(actions.length).error)throw Error("guided stop cycle");
+    opts.customCycle=false;c.emptyStations=1;opts.pinClearance=.4;resetCycle();
+    if(!stops.some(d=>d.contact)||sim(actions.length).error)throw Error("hole stop");
+  });
   await p.goto("http://127.0.0.1:8412/index.html?ukazka=otoceni");
   await p.click("#showTurn");
   await p.waitForFunction(()=>stripOverview && overviewFrame(stripOverview).angle > 60 && document.querySelector("#cycle"));
