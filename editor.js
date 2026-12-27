@@ -235,6 +235,7 @@ function nestRender() {
     svg.innerHTML = guided?`<g transform="translate(0 ${offset})">${tmp.firstChild.innerHTML}${alignment(z,t)}</g>`:tmp.firstChild.innerHTML;
     for(const k of ['P','B'])$('num-'+k).value=+z[k].toFixed(5)
     $("feedback").innerHTML = feedback();
+    if($("repeatPreview"))$("repeatPreview").innerHTML=groupStrip(current());
     for (const k of ["x", "y", "a"]) $("num-" + k).value = +z.parts[chosenPart][k].toFixed(5);
   };
   svg.onpointerup = svg.onpointercancel = (e) => {

@@ -276,6 +276,7 @@ for(const mode of ["reverse","across"]){
   await p.click('[data-page="2"]');
   await p.click('[data-stop="2"] circle');
   if (!(await p.evaluate(() => sel === 2))) throw Error("select stop");
+  await p.click("#cycleDetails summary");
   const cell = p
     .locator(".timing tbody tr")
     .first()
@@ -303,6 +304,7 @@ for(const mode of ["reverse","across"]){
   await p.screenshot({ path: "/tmp/guide.png", fullPage: true });
   await p.click("#forward");
   await p.click("#forward");
+  await p.click("#advancedStops summary");
   await p.click("#manualStops");
   await p.locator(".pick").first().click();
   const origin = await p.locator(".pick").first().boundingBox();
@@ -403,6 +405,7 @@ for(const mode of ["reverse","across"]){
     go(2);
     seekCycle(5);
   });
+  await p.click("#advancedStops summary");
   await p.click("#partsMenu summary");
   await p.locator(".pick").nth(1).click();
   const pinPoint = await p.evaluate(() => {

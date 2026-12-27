@@ -305,3 +305,41 @@
   word-break: normal;
   overflow-wrap: anywhere;
 }
+.patternPicker,.segments,.repeatStrip,.stopChoices {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.patternPicker,.stopChoices {background:#eff6ff;padding:14px;border-radius:14px;margin-bottom:12px}
+.patternPicker>div:last-child {flex:1 1 200px;font-size:15px;line-height:1.45}
+.segments {margin-top:5px;gap:4px}
+.guided .segments button {padding:8px 12px}
+.guided .segments [aria-pressed=true] {opacity:1;background:#155fbc;color:white;border-color:#155fbc;cursor:default}
+.repeatStrip svg {width:42%;height:64px}
+.repeatStrip small {flex:1 1 150px}
+.repeatStrip {padding:10px 0}
+.guided details>summary {cursor:pointer;padding:9px 0;font-weight:600}
+.guided .simpleCycle {display:block;min-width:0}
+.simpleCycle #cycle {max-height:52vh}
+.guided .stopChoices button {flex:1 1 175px}
+.guided .stopChoices small {flex-basis:100%}
+.guided #stopMap {max-height:46vh}
+@media(max-width:600px){
+.guided .patternPicker>div{flex:1 1 100%}
+.guided .segments button{flex:1}
+.guided .row{flex-wrap:wrap}
+.guided #content{padding:10px}
+.guided .tools button {flex:auto}
+}
+.guided .playBar button {font-size:14px;padding:8px 10px}
+.guided .playBar {margin:10px 0}
+.guided aside .row>label {max-width:100%;flex-wrap:wrap}
+.guided aside .row input {max-width:110px}
+.guided .editor .bar {margin:8px 0}
+.guided #stopMap {margin:10px 0}
+@media(max-width:600px){
+.guided .worktabs {display:flex;overflow:auto;gap:4px}
+.guided .worktabs button {min-width:84px;flex-shrink:0}
+.guided .worktabs button svg {height:18px}
+.guided .patternPicker {padding:8px;gap:6px}
+}
+@media(min-width:781px){
+ .simpleCycle:has(#advancedStops[open]) {display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+ .simpleCycle>div,.simpleCycle details {min-width:0}
+}
