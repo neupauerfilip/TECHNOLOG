@@ -59,6 +59,24 @@ const server = require("http")
  c.cutter=0
 });
   await p.reload();
+  await p.evaluate(()=>{
+    welcome=false;partReady=materialReady=true;stockMode="strip";opts.fitStock=true;
+    manual=plan("across",0);applyPlan();go(2);
+    actions.forEach(a=>a[2]=.1);opts.speed=4;playCycle();
+  });
+  await p.waitForFunction(()=>stripOverview?.pass===1&&overviewFrame(stripOverview).angle>5);
+  await p.evaluate(()=>{
+    playCycle();
+    if(playing||!document.querySelector("#cycle [data-row='1']"))throw Error("pause during turn");
+    playCycle();
+  });
+  await p.waitForFunction(()=>stripPass===2&&stripOverview?.done);
+  await p.evaluate(()=>{
+    if(document.querySelectorAll("#cycle [data-row]").length!==2)throw Error("both rows");
+    restartStrip();
+    if(stripPass!==1||cursor||stripOverview)throw Error("restart strip");
+  });
+  await p.reload();
   p.setDefaultTimeout(3500);
   await p.setViewportSize({ width: 390, height: 844 });
   await p.screenshot({ path: "/tmp/intro033.png" });

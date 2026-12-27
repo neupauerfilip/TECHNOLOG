@@ -1,4 +1,5 @@
 function resetCycle() {
+  stripOverview=null;stripPass=1;
   opts.customCycle = false;
   opts.review = false;
   sel = 1;
@@ -169,6 +170,7 @@ function sim(n) {
   return v;
 }
 function picture(n, interactive = false, pass = interactive ? stripPass : 1) {
+  if(interactive && stripOverview && acrossRows(current()))return overviewSVG(stripOverview);
   const prior = pass===2 && acrossRows(current()) ? current().parts[1] : null;
   const previousShape = prior && partAt(prior.a,prior.x,prior.y);
   const available = prior ? stock(current()).groups : 0;
@@ -256,7 +258,7 @@ ${v.error.includes("D" + d.id + " ") ? `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r=
   return `<svg ${interactive ? 'id="cycle" onclick="insertStop(event)"' : ""} viewBox="0 0 650 260">${h}</svg>`;
 }
 function insertStop(e, old) {
-  if (!placing) return;
+  if (!placing || stripOverview) return;
   let l = layout(),
     s = Math.min(450 / ((contourStation() + 2) * l.P), 150 / l.B),
     p = e.currentTarget.createSVGPoint();
@@ -361,6 +363,8 @@ function playCycle() {
     playing = 0;
     return render();
   }
+  if(stripOverview && !stripOverview.done)return playOverview();
+  if(stripOverview?.done){stripOverview=null;stripPass=1;cursor=0;}
   if (cursor >= actions.length) cursor = 0;
   const origin = cursor,
     speed = opts.speed || 1;
@@ -371,6 +375,10 @@ function playCycle() {
       advanceCycle(origin, (Math.max(0, now - start) * speed) / 1000),
     );
     let v = sim(cursor);
+    if (!v.error && cursor>=actions.length && startOverview(v)) {
+      playing=0;
+      return playOverview();
+    }
     if (v.error || cursor >= actions.length) {
       if (v.error && v.at && v.at < cursor) cursor = v.at;
       playing = 0;
@@ -412,16 +420,17 @@ function moveA(i, d) {
   render();
 }
 function seekCycle(n) {
+  stripOverview=null;
   cancelAnimationFrame(playing);
   playing = 0;
   cursor = Math.min(actions.length, Math.max(0, n));
   render();
 }
 function cycleButtons() {
-  return `<button onclick="seekCycle(0)">Na začátek</button><button onclick="seekCycle(Math.ceil(cursor)-1)">◀ Předchozí</button><button onclick="seekCycle(Math.floor(cursor)+1)">Další ▶</button>
- <button class="primary" onclick="playCycle()">${playing ? "Pauza" : cursor && cursor < actions.length ? "Pokračovat" : "Přehrát cyklus"}</button>
- <button onclick="seekCycle(0)">Stop</button>
- <label>Rychlost<select onchange="seekCycle(cursor);opts.speed=+this.value">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;
+  return `<button onclick="restartStrip()">Na začátek</button><button onclick="seekCycle(Math.ceil(cursor)-1)">◀ Předchozí</button><button onclick="seekCycle(Math.floor(cursor)+1)">Další ▶</button>
+ <button class="primary" onclick="playCycle()">${playing ? "Pauza" : stripOverview?.done ? "Přehrát znovu" : stripOverview || cursor && cursor < actions.length ? "Pokračovat" : acrossRows(current()) && stripPass===1 ? "Přehrát oba průchody" : "Přehrát cyklus"}</button>
+ <button onclick="restartStrip()">Stop</button>${stripOverview?'<button onclick="seekCycle(0)">Zpět k dorazům</button>':''}
+ <label>Rychlost<select onchange="changeSpeed(+this.value)">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;
 }
 // Replay the entire timeline with the new hardware present from the start.
 function verifyPlacement(d) {
@@ -455,5 +464,106 @@ let stripPass = 1;
 function passSelector(){
   if(!acrossRows(current()))return "";
   return `<div class="row">${[1,2].map(n=>`<button class="${stripPass===n?'primary':''}" onclick="stripPass=${n};seekCycle(0)">${n}. průchod${n===2?' · otočeno o 180°':''}</button>`).join('')}</div>
-  <small>${stripPass===2?'Bílé výřezy s modrým okrajem zůstaly po první řadě. ':' '}Stejné stanice a časování. Ověř nové ustavení čela a kontakty dorazů ve druhém průchodu.</small>`;
+  <small>${stripPass===2?'Bílé výřezy s modrým okrajem zůstaly po první řadě. ':' '}Po zadaných krocích následuje zrychlený náhled zbytku řady. Druhé ustavení a kontakty dorazů ověř zvlášť.</small>`;
+}
+
+
+// Only the programmed strokes are a simulation of the stops. The overview
+// completes the remaining positions geometrically, outside the tool.
+let stripOverview = null;
+function startOverview(v) {
+  const z = current();
+  if (!acrossRows(z) || v.error || validPlan(z).length) return false;
+  const r = reverseRegistration(z);
+  if (r.error) return false;
+  const completed = Math.min(r.groups, v.cuts.filter(i => i >= contourStation()).length);
+  stripOverview = {
+    pass: stripPass, completed, r, elapsed: 0,
+    sweep: completed < r.groups ? 2.4 : 0,
+    done: false
+  };
+  return true;
+}
+function overviewFrame(state) {
+  const {pass, completed, elapsed, sweep, r} = state;
+  const progress = sweep ? Math.min(1,elapsed/sweep) : 1;
+  const count = completed + Math.floor((r.groups-completed)*progress);
+  const u = pass===2 ? 1 : Math.max(0, Math.min(1,(elapsed-sweep-0.8)/3));
+  const angle = 180*u*u*(3-2*u);
+  const title = progress<1 ? `${pass}. řada · ${count} / ${r.groups} poloh`
+    : pass===2 ? `Obě řady hotové · ${2*r.groups} poloh`
+    : u===0 ? "První řada dokončena · vyjmutí pásu"
+    : u<1 ? `Otáčení celého pásu · ${Math.round(angle)}°`
+    : "Otočeno o 180° · vložení druhým koncem";
+  return {count,angle,title};
+}
+function overviewSVG(state) {
+  const z=current(), {pass,r}=state, {count,angle,title}=overviewFrame(state);
+  const L=r.length, B=z.B, P=z.P;
+  // Screen coordinates have Y pointing down. Feeding towards +X cuts
+  // the rightmost position first. The same strip rotates about its centre.
+  const radians=angle*Math.PI/180;
+  const h=L*Math.abs(Math.sin(radians))+B*Math.abs(Math.cos(radians));
+  const scale=Math.min(546/Math.hypot(L,B),180/h);
+  function holes(i,n,color){
+    if(!n)return "";
+    const p=z.parts[i], q=partAt(p.a,p.x,p.y);
+    const start=L-r.start-(i===0?n:r.groups)*P;
+    const points=q.p.map(([x,y])=>[x,B-y].join(",")).join(" ");
+    // Repeating SVG tiles avoid one DOM element per part on long strips.
+    return `<defs><pattern id="rowTile${i}" x="${start}" y="0" width="${P}" height="${B}" patternUnits="userSpaceOnUse" viewBox="0 0 ${P} ${B}" preserveAspectRatio="none"><polygon points="${points}" fill="#fff" stroke="${color}" stroke-width="${Math.min(1.5,B/80)}"/></pattern></defs>
+      <rect data-row="${i+1}" data-count="${n}" x="${start}" y="0" width="${n*P}" height="${B}" fill="url(#rowTile${i})"/>`;
+  }
+  const cap=12/scale;
+  return `<svg id="cycle" viewBox="0 0 650 260" role="img" aria-label="${title}">
+    <text x="325" y="21" text-anchor="middle" fill="#153d63" font-size="16" font-weight="600">${title}</text>
+    <g transform="translate(325 128) rotate(${angle}) scale(${scale}) translate(${-L/2} ${-B/2})">
+      <rect width="${L}" height="${B}" fill="#bbd1df" stroke="#52758b" vector-effect="non-scaling-stroke"/>
+      ${holes(0,pass===1?count:r.groups,"#175998")}${holes(1,pass===2?count:0,"#00785e")}
+      <path d="M0 0V${B}" stroke="#db7626" stroke-width="4" vector-effect="non-scaling-stroke"/>
+      <path d="M${L} 0V${B}" stroke="#145aa1" stroke-width="4" vector-effect="non-scaling-stroke"/>
+      <circle cx="${-cap*1.6}" cy="${B/2}" r="${cap}" fill="#db7626"/>
+      <circle cx="${L+cap*1.6}" cy="${B/2}" r="${cap}" fill="#145aa1"/>
+    </g>
+    <text x="325" y="243" text-anchor="middle" fill="#365e82" font-size="13">Celý pás · ${f(L)} × ${f(B)} mm · posuv →</text>
+  </svg>`;
+}
+function playOverview(){
+  const state=stripOverview;
+  const start=performance.now(), elapsed=state.elapsed, speed=opts.speed||1;
+  function tick(now){
+    if(stripOverview!==state)return;
+    state.elapsed=elapsed+Math.max(0,now-start)*speed/1000;
+    if(state.elapsed>=state.sweep+(state.pass===1?4.7:0.6)){
+      playing=0;
+      if(state.pass===1){
+        stripOverview=null;
+        stripPass=2;
+        cursor=0;
+        playCycle();
+      }else{
+        state.done=true;
+        render();
+      }
+      return;
+    }
+    const svg=$("cycle");
+    if(svg)svg.outerHTML=overviewSVG(state);
+    if($("cycleStatus"))$("cycleStatus").textContent=overviewFrame(state).title;
+    playing=requestAnimationFrame(tick);
+  }
+  playing=requestAnimationFrame(tick);
+  render();
+}
+function restartStrip(){
+  stripPass=1;
+  seekCycle(0);
+}
+function changeSpeed(speed){
+  const wasPlaying=!!playing;
+  cancelAnimationFrame(playing);
+  playing=0;
+  opts.speed=speed;
+  if(wasPlaying)playCycle();
+  else render();
 }

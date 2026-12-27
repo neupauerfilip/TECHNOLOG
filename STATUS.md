@@ -105,3 +105,6 @@ Tato aktualizace má v případě změny přednost před historickými záznamy.
 
 Přibyla samostatná čtvrtá strategie pro dvě řady po jednom průchodu na řadu. Kontrola ověřuje transformaci celého pásu, stejný nástroj, podélné okraje, souvislou mezeru mezi řadami a konce period. Pro svitek se musí nejprve určit konečný pás. Ostřih s druhým průchodem není podporován. První řada zůstává po otočení viditelná ve schématu. Kontrola dorazů dosud nesimuluje jejich kontakty s odpadem po prvním průchodu. Počet udává geometricky dostupné polohy, nikoli garantovaný výnos při rozběhu a doběhu.
 Regrese výpočtů v JavaScriptu ověřila sílu a těžiště pro pět úhlů, oba režimy dvojice, chybnou registraci a náhledy. Úplná regrese v Chromiu pro toto vydání nebyla dostupná.
+
+## 0.38 · D3 a D14 · rozpracováno
+Časová simulace v JavaScriptu ověřila průchod oběma řadami, pauzu při 90°, otočení o 180°, zachování výřezů, restart, kolizi a jednořadý režim. Po konci zadané posloupnosti zobrazuje přehled zbylé geometrické polohy zrychleně. Neověřuje dodatečné zdvihy, manipulaci mimo nástroj ani bezpečnost druhého ustavení. Nový test v Chromiu dosud nebylo možné spustit.

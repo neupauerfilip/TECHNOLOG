@@ -200,9 +200,9 @@ function guideCycle() {
     n = Math.ceil(cursor);
   return `<div class="editor"><div>${passSelector()}${feedStrip()}<div class="row">${cycleButtons()}</div>${picture(cursor, true)}
  <div class="row"><button id="verify" onclick="checkPass()">Ověřit celý cyklus</button><span id="checked" role="status"></span></div>
- <small class="attention">Vedení, pružiny a odchod odpadu ověř v CAD.</small><p id="cycleStatus" role="status" class="${v.error ? "bad" : ""}">${n} / ${actions.length} · ${esc(v.error || (n ? labelA(actions[n - 1]) : "Čistý pás"))}</p>
- ${timingGrid()}${timeline()}</div>
- <aside>${stopPanel(v)}<details id="partsMenu" ${placing || !stops.length ? "open" : ""}><summary>＋ Přidat doraz</summary><small>Chyť doraz a přetáhni ho na zelenou hranu či otvor.</small>
+ <small class="attention">Vedení, pružiny a odchod odpadu ověř v CAD.</small><p id="cycleStatus" role="status" class="${v.error ? "bad" : ""}">${stripOverview ? overviewFrame(stripOverview).title : n+" / "+actions.length+" · "+esc(v.error || (n ? labelA(actions[n - 1]) : "Čistý pás"))}</p>
+ ${stripOverview?"":timingGrid()+timeline()}</div>
+ <aside ${stripOverview?"inert":""}>${stopPanel(v)}<details id="partsMenu" ${placing || !stops.length ? "open" : ""}><summary>＋ Přidat doraz</summary><small>Chyť doraz a přetáhni ho na zelenou hranu či otvor.</small>
  ${["side", "spring", "pilot"].map((t, i) => `<button class="pick ${placing === t ? "primary" : ""}" style="touch-action:none" onpointerdown="stopDrag(event,'${t}')" onclick="placing='${t}';render()">${["▰  Boční doraz", "◉  Pružinový doraz", "◎  Hledáček"][i]}</button>`).join("")}
  <button class="pick" ${!c.cutter || stops.some((d) => d.type === "fixed") ? "disabled" : ""} onclick="fixedStop()">▣ Pevný do zářezu</button></details>
  ${placing && placing !== "side" && !existingHoles(v).length ? "<p>Nejdřív vyraz otvor.</p>" : ""}
