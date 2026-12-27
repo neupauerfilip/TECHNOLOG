@@ -106,3 +106,17 @@ ${identification()}<div class="editor"><div><div class="bar"><b>${esc(G.name || 
 
 optimize();
 render();
+
+if (new URLSearchParams(location.search).get("ukazka")==="otoceni") {
+  welcome=false;
+  partReady=true;
+  materialReady=true;
+  stockMode="strip";
+  opts.fitStock=true;
+  c.L=740;
+  suggestPlans();
+  manual=plan("across",0);
+  applyPlan();
+  go(2);
+  showTurn();
+}

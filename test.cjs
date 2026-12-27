@@ -1,7 +1,7 @@
 const { chromium } = require("playwright");
 const server = require("http")
   .createServer((req, res) => {
-    const path = req.url.slice(1);
+    const path = req.url.split("?")[0].slice(1);
     if (!/^(vendor\/)?[\w.-]+$/.test(path) || !path.includes("."))
       return res.end();
     require("fs").readFile(__dirname + "/" + path, (err, data) =>
@@ -21,6 +21,10 @@ const server = require("http")
     console.log(d.message());
     d.accept();
   });
+  await p.goto("http://127.0.0.1:8412/index.html?ukazka=otoceni");
+  await p.click("#showTurn");
+  await p.waitForFunction(()=>stripOverview && overviewFrame(stripOverview).angle > 60 && document.querySelector("#cycle"));
+  await p.waitForFunction(()=>stripPass===2);
   await p.goto("http://127.0.0.1:8412/index.html");
   await p.evaluate(function verifyRows(){
  const check=(v,m)=>{if(!v)throw Error(m)}

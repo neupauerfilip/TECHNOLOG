@@ -1,3 +1,7 @@
+## 0.39
+
+Přímé přehrání otočení v editoru dvouřadého dvouprůchodového nástřihu. Odkaz na ukázku spouští stejný editor s příkladem. Verze skriptů v URL pro obnovu mezipaměti.
+
 # Změny
 
 ## 0.32
