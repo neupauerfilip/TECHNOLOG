@@ -1,4 +1,5 @@
 function resetCycle() {
+  opts.customCycle=false;opts.review=false;
   sel = 1;
   placing = "";
   let P = layout().P;
@@ -267,11 +268,13 @@ function insertStop(e,old) {
     stops.push(d)
   }
   queueDraft()
+  flagCycle()
   sel = d.id;
   placing = "";
   render();
 }
 function removeStop() {
+  flagCycle()
   stops = stops.filter((d) => d.id !== sel);
   actions = actions.filter(
     ([a, id]) => id !== sel || !["out", "in"].includes(a),
@@ -281,6 +284,7 @@ function removeStop() {
   render();
 }
 function addA() {
+  flagCycle()
   let a = $("actionType").value;
   const needsStop = ["out", "in"].includes(a);
   if (needsStop && !stops.some((d) => d.id === sel && d.type !== "fixed"))
@@ -321,6 +325,7 @@ function playCycle() {
   render();
 }
 function moveA(i, d) {
+  flagCycle()
   let j = i + d;
   if (j >= 0 && j < actions.length)
     [actions[i], actions[j]] = [actions[j], actions[i]];

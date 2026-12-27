@@ -42,7 +42,7 @@ function changeStations(count, index, station) {
   c.emptyStations = count - 1;
   c.holeStations = assignments;
   clearHistory();
-  resetCycle();
+  downstream();
   render();
 }
 function operationsView() {

@@ -3,15 +3,14 @@ let guided = true,
   partReady = false,
   materialReady = false,
   customMaterial = false;
-const pages = [0, 7, 1, 6, 2, 4, 5],
+const pages = [0, 7, 1, 6, 2, 4, 8, 5, 9],
   names = [
-    "Výstřižek",
+    "Projekt a výstřižek",
     "Materiál",
     "Nástřihový plán",
-    "Stříhání a těžiště",
-    "Dorazy",
-    "Výpočty",
-    "Protokol",
+    "Pracovní operace",
+    "Cyklus a dorazy",
+    "Výpočty a těžiště","Konstrukční parametry","Výstupy","Knihovna",
   ];
 function switchMode() {
   guided = !guided;
@@ -41,7 +40,7 @@ function guideBlock() {
   )
     return "Vyber materiál a zadej tloušťku.";
   if (tab === 1 || tab === 6) return planIssues()[0] || toolingIssue();
-  if (tab === 4 && sim(actions.length).error) return "Nejdřív oprav časování dorazů."
+  if ([4,8].includes(tab) && sim(actions.length).error) return "Nejdřív oprav časování dorazů."
   if (tab === 2)
     return playing
       ? "Počkej na konec nebo přehrávání zastav."
@@ -87,11 +86,14 @@ function render() {
         calcTable() +
         "</details>";
   }
+  if(tab===8)root.innerHTML=practice()?"Samostatná práce":warnings()+reportBody(reportNames[7])+strength28()
+  if(tab===9)root.innerHTML=libraryView()
   if (tab === 5)
     root.innerHTML = `<h3>Ulož protokol jako PDF</h3><p>V okně tisku vyber Uložit jako PDF.</p><div class="row"><button class="primary" onclick="printReport(1)">Postup s obrázky</button><button onclick="printReport(2)">Výpočty</button><button onclick="guided=false;go(5)">Vybrat obsah</button></div><div id="report"></div>`;
+  if(opts.review&&[1,6,2].includes(tab))root.insertAdjacentHTML("afterbegin",'<p class="attention">Geometrie se změnila. Ruční dorazy a časování zůstaly uložené. V Dorazech ověř celý cyklus.</p>')
   const reason = guideBlock();
   $("next").innerHTML =
-    `<button onclick="welcome=${i === 0};go(${pages[i - 1] ?? 0})">← Zpět</button><span role="status">${esc(reason || "")}</span>${i < 6 ? `<button class="primary" id="forward" ${reason ? "disabled" : ""} onclick="go(${pages[i + 1]})">Dál →</button>` : '<button class="primary" onclick="save()">Uložit projekt</button>'}`;
+    `<button onclick="welcome=${i === 0};go(${tab===9&&!partReady?0:pages[i - 1] ?? 0})">← Zpět</button><span role="status">${esc(reason || "")}</span>${i < 7 ? `<button class="primary" id="forward" ${reason ? "disabled" : ""} onclick="go(${pages[i + 1]})">Dál →</button>` : '<button class="primary" onclick="save()">Uložit projekt</button>'}`;
 }
 function summaryRows() {
   if (planIssues().length || toolingIssue()) return warnings();
@@ -162,16 +164,17 @@ function guidePlan(z, p, num) {
   return `<div class="row"><label>Polotovar<select id="stock" onchange="stockMode=this.value;suggestPlans();render()">${["strip", "coil", "sheet"].map((m, i) => `<option value="${m}" ${stockMode === m ? "selected" : ""}>${["Pás", "Svitek", "Tabule"][i]}</option>`).join("")}</select></label>
  ${stockMode === "coil" ? "" : field("L", "Délka (mm)")}${stockMode === "sheet" ? field("W", "Šířka tabule (mm)") : ""}
  <label>Max. kusů na zdvih<input type="number" min="1" value="${opts.limit || 1}" onchange="if(+this.value>0&&Number.isInteger(+this.value))opts.limit=+this.value;render()"></label>
- <button class="primary" ${fixed} onclick="refineRows(()=>{render();document.querySelector('.variants').open=true})">Navrhnout nejlepší variantu</button><div id="searchStatus"></div></div>
- <details class="variants"><summary>Porovnat rozložení</summary><div class="choices">${variants.map((v, i) => `<button ${fixed} onclick="pickRow(${i})">${nestSVG(false, v, true)}<span>${["Jedna řada", "Dvě řady", "Otočit pás · 2 průchody"][i]}<br><b>${!canUse(v) ? "Nevyhovuje" : practice() ? "" : f(score(v)) + " %"}</b> ${i === best && !practice() ? "✓ Doporučeno" : i === 2 ? "Pouze náhled" : toolingIssue(v) ? "Potřebuje 2 střižníky" : ""}</span></button>`).join("")}</div></details>
+ <button onclick="manualStart()">Vlastní plán</button><button class="primary" ${fixed} onclick="refineRows(()=>{render();document.querySelector('.variants').open=true})">Navrhnout nejlepší variantu</button><div id="searchStatus"></div></div>
+ <details class="variants"><summary>Porovnat rozložení</summary><div class="choices">${variants.map((v,i)=>strategyCard(v,i,best,fixed)).join("")}</div></details>
  <div class="editor"><div><div class="bar"><b>Uprav si rozložení</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Upravit skupinu" : "Ukázat celý pás"}</button></div>
  ${fullNest?"":blankTools(z,p)}
- <small>${fullNest ? "Náhled má nejvýše 500 skupin, u svitku 12." : "Táhni díl. Modrým bodem ho otočíš. Změny obnoví dorazy."}</small>
- ${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>
+ <small>${fullNest ? "Náhled má nejvýše 500 skupin, u svitku 12." : "Táhni díl. Modrým bodem ho otočíš. Po změně zkontroluj dorazy."}</small>
+ ${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
+<div class="row"><button onclick="zoomPlan(.8)">＋ Přiblížit</button><button onclick="zoomPlan(1.25)">− Oddálit</button><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${p.locked?'Odemknout':'Zamknout'}</button></div>
  </div>
  <aside><label><input type="checkbox" id="snapGuide" ${opts.freeMove?'':'checked'} onchange="opts.freeMove=!this.checked;render()"> Přichytit k mřížce a dílům</label><h3>Pás (mm)</h3><div class="fields">${num("B", "Šířka", z.B)}${num("P", z.P === feedPattern(z).step ? "Krok" : "Délka skupiny", z.P)}${num("m", "Min. můstek", c.m)}${num("b", "Min. okraj", c.b)}</div>
  ${["B", "P"].map((k, i) => `<p><label><input type="checkbox" ${z["auto" + k] ? "checked" : ""} onchange="edit(z=>z.auto${k}=this.checked)"> Automatická ${i ? "délka skupiny" : "šířka"}</label></p>`).join("")}
- ${trimControls()}<details><summary>Poloha a úhel</summary><div class="fields">${num("x", "X", p.x, locked)}${num("y", "Y", p.y, locked)}${num("a", "Úhel (°)", p.a, locked)}</div></details></aside></div>`;
+ ${trimControls()}${linkPanel(z,p)}<details><summary>Poloha a úhel</summary><div class="fields">${num('move','Posun (mm)',moveStep)}${num('angle','Úhlový krok',angleStep)}${num("x", "X", p.x, locked)}${num("y", "Y", p.y, locked)}${num("a", "Úhel (°)", p.a, locked)}</div></details></aside></div>`;
 }
 function guideCycle() {
   const v = sim(cursor),

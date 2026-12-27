@@ -1,4 +1,5 @@
 const relations = {
+  bridge:"Minimální můstek [mm]",coax:"Souosost otvorů",tangent:"Tečnost kruhových otvorů",
   parallel: "Rovnoběžnost",
   square: "Kolmost",
   angle: "Úhel [°]",
@@ -34,7 +35,7 @@ function solveLinks(z) {
     else {
       solve(parent);
       const base = z.parts[parent];
-      if (["parallel", "square", "angle"].includes(kind)) {
+      if(["bridge","coax","tangent"].includes(kind))axisLink(next,p,base,kind,from,to,value);else if (["parallel","square","angle"].includes(kind)) {
         const angle = kind === "angle" ? value : kind === "square" ? 90 : 0;
         next.a =
           (((base.a + edgeAngle(from) - edgeAngle(to) + angle) % 360) + 360) %
@@ -90,7 +91,7 @@ function linkPanel(z, p) {
   const features = (id, title) =>
     `<label>${title}<select id="${id}">${G.outer.map((_, i) => `<option value="${i}" ${l[id] === i ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label>`;
   return `<details id="links"><summary>Vazba dílu ${chosenPart + 1} · ${relations[l.kind] || "volný"} ${l.off ? "(potlačeno)" : ""}</summary>
- <p><small>Hrana začíná stejně očíslovaným vrcholem. Na díl lze použít jednu vazbu.</small></p>
+ <p><small>Hrana začíná stejně očíslovaným vrcholem. U souososti a tečnosti vybírej čísla otvorů. Vazba může způsobit překrytí dílů. Na díl lze použít jednu vazbu.</small></p>
  <div class="fields"><label>Řídicí díl<select id="parent">${z.parts.map((_, i) => (i === chosenPart ? "" : `<option value="${i}" ${l.parent === i ? "selected" : ""}>${i + 1}</option>`)).join("")}</select></label>
  <label>Typ<select id="kind">${Object.entries(relations)
    .map(

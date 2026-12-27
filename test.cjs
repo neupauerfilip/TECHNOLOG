@@ -176,6 +176,7 @@ const server = require("http")
   await p.click('[data-page="2"]');
   await p.click("#forward");
   await p.click("#forward");
+  await p.click("#forward");
   await p.evaluate(() => {
     window.print = () => {};
     printReport(1);

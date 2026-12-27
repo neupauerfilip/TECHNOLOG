@@ -36,7 +36,7 @@ function optimize() {
 function applyPlan() {
   c.mode = manual.mode;
   c.a = manual.parts[0].a;
-  resetCycle();
+  downstream();
 }
 function current() {
   return manual || plan(c.mode, c.a);

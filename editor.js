@@ -127,7 +127,7 @@ function planIssues() {
 function feedback() {
   const errors = planIssues(),
     z = current();
-  return `${errors.length ? "" : stockSummary() + registrationText(z)}<p>${patternSummary(z)} · nejmenší mezera ${f(nearestContours(z))} mm</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
+  return `${errors.length ? "" : stockSummary() + registrationText(z)}<p>${patternSummary(z)} · okraj ${f(measuredBorder(z))} mm · nejmenší mezera ${f(nearestContours(z))} mm</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
 }
 function nestRender() {
   const z = current()

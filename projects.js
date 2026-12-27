@@ -311,6 +311,7 @@ async function load(file) {
       variants = o.variants;
     cursor = Math.min(actions.length, o.cursor || 0);
     partReady=true; materialReady=true; welcome=false;
+    opts.customCycle=true;
     chosenPart = 0;
     render();
   } catch (e) {

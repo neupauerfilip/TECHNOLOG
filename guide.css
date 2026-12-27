@@ -197,7 +197,7 @@
 }
 .worktabs {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   gap: 5px;
 }
 .guided .worktabs button {
@@ -272,3 +272,4 @@
     font-size: 12px;
   }
 }
+.attention{background:#fff1d2;color:#874800;padding:12px}.guided .replay input{width:100%}.replay svg{max-height:160px}.guided .choices small{font-weight:400}.guided .choices button{padding:10px}
