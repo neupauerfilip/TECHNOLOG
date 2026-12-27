@@ -1,3 +1,7 @@
+## 0.42
+
+Otočný prostorový pohled pracovního cyklu se společným časováním, zvýrazněním zjištěných půdorysných kolizí a návratem do půdorysu při umisťování dorazů. Otočení pásu se sleduje shora. Výšky nástrojů a zdvih jsou schematické. Protokol pracovního cyklu přidává síly a těžiště při jednotlivých platných zdvizích podle modelu současného střihu.
+
 ## 0.41
 
 Živá kóta nejmenší mezery v detailu skupiny, kontrola dorazu během přetahování, synchronizovaný schematický boční pohled a souhrn kontrol v jednoduchém editoru cyklu. Boční pohled promítá stanice do jedné roviny a nezobrazuje konstrukční rozměry ani prostorové kolize.

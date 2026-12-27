@@ -107,7 +107,8 @@ ${identification()}<div class="editor"><div><div class="bar"><b>${esc(G.name || 
 optimize();
 render();
 
-if (new URLSearchParams(location.search).get("ukazka")==="otoceni") {
+const exampleView=new URLSearchParams(location.search).get("ukazka");
+if (exampleView==="otoceni" || exampleView==="3d") {
   welcome=false;
   partReady=true;
   materialReady=true;
@@ -117,6 +118,7 @@ if (new URLSearchParams(location.search).get("ukazka")==="otoceni") {
   suggestPlans();
   manual=plan("across",0);
   applyPlan();
+  spatial=exampleView==="3d";
   go(2);
-  showTurn();
+  if(spatial){opts.speed=.5;playCycle()}else showTurn();
 }

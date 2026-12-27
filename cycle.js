@@ -182,6 +182,7 @@ function picture(n, interactive = false, pass = interactive ? stripPass : 1) {
     X = (x) => 160 + x * s,
     Y = (y) => 200 - y * s,
     parts = geom();
+  if(interactive && spatial && !placing)return spatialCycle(n,v,previousShape);
   let h = `<rect x="10" y="${Y(B) - 12}" width="630" height="12" fill="#9aafbf"/><rect x="10" y="200" width="630" height="12" fill="#9aafbf"/><rect x="10" y="${Y(B)}" width="${Math.min(630, X(P + v.shift) - 10)}" height="${B * s}" fill="#d5e0e9" stroke="#718596"/>`;
   for (
     let j = 0;
@@ -440,10 +441,10 @@ function seekCycle(n) {
   render();
 }
 function cycleButtons() {
-  return `${twoPassCycle() ? `<strong>${stripOverview && stripPass===1?"Otočení pásu":stripPass+". průchod ze 2"}</strong>` : ""}${twoPassCycle(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=041&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button id="cyclePrev" onclick="stepCycle(-1)">◀ Předchozí</button><button id="cycleNext" onclick="stepCycle(1)">Další ▶</button>
+  return `${twoPassCycle() ? `<strong>${stripOverview && stripPass===1?"Otočení pásu":stripPass+". průchod ze 2"}</strong>` : ""}${twoPassCycle(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=042&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button id="cyclePrev" onclick="stepCycle(-1)">◀ Předchozí</button><button id="cycleNext" onclick="stepCycle(1)">Další ▶</button>
  <button class="primary" onclick="playCycle()">${playing ? "Pauza" : stripOverview?.done ? "Přehrát znovu" : stripOverview || cursor && cursor < actions.length ? "Pokračovat" : twoPassCycle(current()) && stripPass===1 ? "Přehrát oba průchody" : "Přehrát cyklus"}</button>
  <button onclick="restartStrip()">Stop</button>${stripOverview?'<button onclick="seekCycle(0)">Zpět k dorazům</button>':''}
- ${stripOverview?"":`<button id="sectionView" aria-pressed="${showSection}" class="${showSection?"primary":""}" onclick="showSection=!showSection;render()">Boční pohled</button>`} <label>Rychlost<select onchange="changeSpeed(+this.value)">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;
+ ${stripOverview?"":`${cameraControls()}<button id="sectionView" aria-pressed="${showSection}" class="${showSection?"primary":""}" onclick="spatial=false;showSection=!showSection;render()">Boční pohled</button>`} <label>Rychlost<select onchange="changeSpeed(+this.value)">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;
 }
 // Replay the entire timeline with the new hardware present from the start.
 function verifyPlacement(d) {
