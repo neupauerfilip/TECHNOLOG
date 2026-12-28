@@ -1,3 +1,5 @@
+> [0.53 – svitek a dva průchody](docs/SVITEK-053.md).
+
 > [0.52 – offline režim ve vývojové větvi](docs/OFFLINE-2E.md).
 
 > [0.51 – nasazené rozhraní 2D](docs/VZHLED-2D.md).
