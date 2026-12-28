@@ -60,7 +60,7 @@ function render() {
     i = pages.indexOf(tab);
   if (welcome) {
     root.innerHTML = `<div class="welcome"><div><small>TECHNOLOG  /  DÍLNA</small><h2>Co chceš navrhnout?</h2><p>Začni výkresem a krok za krokem vytvoř protokol.</p>
- <button class="primary" id="start" onclick="welcome=false;go(0)">Střižník →</button> <a href="?v=045&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a> <a href="?v=045&ukazka=vedeni" target="_blank" rel="noopener">Rozmístit dorazy ↗</a> <a href="?v=045&ukazka=doraz" target="_blank" rel="noopener">Spodní doraz ↗</a> <a href="?v=045&ukazka=3d" target="_blank" rel="noopener">3D pracovní cyklus ↗</a> <label class="file">Otevřít projekt<input hidden type="file" accept=".tech" onchange="load(this.files[0])"></label></div><div class="drawing">${partView()}</div></div>`;
+ <button class="primary" id="start" onclick="welcome=false;go(0)">Střižník →</button> <a href="?v=046&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a> <a href="?v=046&ukazka=vedeni" target="_blank" rel="noopener">Rozmístit dorazy ↗</a> <a href="?v=046&ukazka=doraz" target="_blank" rel="noopener">Spodní doraz ↗</a> <a href="?v=046&ukazka=3d" target="_blank" rel="noopener">3D pracovní cyklus ↗</a> <label class="file">Otevřít projekt<input hidden type="file" accept=".tech" onchange="load(this.files[0])"></label></div><div class="drawing">${partView()}</div></div>`;
     return;
   }
   if (i < 0) {
@@ -177,7 +177,8 @@ function pickRow(i) {
   edit(() => {
     chosenPart = 0;
     manual = structuredClone(variants[i]);
-    manual.autoB = manual.autoP = i < 2;
+    manual.autoB = true;
+    manual.autoP = i < 2 || acrossRows(manual);
   });
 }
 function guidePlan(z, p, num) {
@@ -185,6 +186,9 @@ function guidePlan(z, p, num) {
     fixed = protectedGroup(z) ? "disabled" : "",
     locked = p.locked ? "disabled" : "";
   return `${patternPicker(z)}<div class="editor"><div><div class="bar"><b>${fullNest?"Celý pás":"Skupina · "+z.parts.length+" ks"}</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Upravit skupinu" : "Ukázat celý pás"}</button></div>
+ <div class="widthBar">${num("B","Šířka pásu (mm)",z.B)}
+ <label><input id="autoB" type="checkbox" ${z.autoB?"checked":""} onchange="setAutoWidth(this.checked)"> Automaticky</label>
+ ${acrossRows(z)?'<button id="fitRows" onclick="setAutoWidth(true)">Usadit obě řady</button>':""}</div>
  ${nestSVG(fullNest)}<div id="repeatPreview">${groupStrip(z)}</div>${fullNest ? "" : blankTools(z,p)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
 <div class="row"><button onclick="zoomPlan(.8)">＋ Přiblížit</button><button onclick="zoomPlan(1.25)">− Oddálit</button><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${p.locked ? "Odemknout" : "Zamknout"}</button></div>
  </div>
@@ -193,8 +197,8 @@ function guidePlan(z, p, num) {
  <label>Max. kusů na zdvih<input type="number" min="1" value="${opts.limit || 1}" onchange="if(+this.value>0&&Number.isInteger(+this.value))opts.limit=+this.value;render()"></label>
  <button onclick="manualStart()">Vlastní plán</button><button class="primary" ${fixed} onclick="refineRows(()=>{render();document.querySelector('.variants').open=true})">Navrhnout nejlepší variantu</button><div id="searchStatus"></div></div>
  <details class="variants"><summary>Porovnat rozložení</summary><div class="choices">${variants.map((v, i) => strategyCard(v, i, best, fixed)).join("")}</div></details>
- <label><input type="checkbox" id="snapGuide" ${opts.freeMove ? "" : "checked"} onchange="opts.freeMove=!this.checked;render()"> Přichytit k mřížce a dílům</label><h3>Pás (mm)</h3><div class="fields">${num("B", "Šířka", z.B)}${num("P", z.P === feedPattern(z).step ? "Krok" : "Délka skupiny", z.P)}${num("m", "Min. můstek", c.m)}${num("b", "Min. okraj", c.b)}</div>
- ${acrossRows(z) ? "<small>Rozměry obou řad řídí šířka pásu a krok.</small>" : ["B", "P"].map((k, i) => `<p><label><input type="checkbox" ${z["auto" + k] ? "checked" : ""} onchange="edit(z=>z.auto${k}=this.checked)"> Automatická ${i ? "délka skupiny" : "šířka"}</label></p>`).join("")}
+ <label><input type="checkbox" id="snapGuide" ${opts.freeMove ? "" : "checked"} onchange="opts.freeMove=!this.checked;render()"> Přichytit k mřížce a dílům</label><h3>Pás (mm)</h3><div class="fields">${num("P", z.P === feedPattern(z).step ? "Krok" : "Délka skupiny", z.P)}${num("m", "Min. můstek", c.m)}${num("b", "Min. okraj", c.b)}</div>
+ ${acrossRows(z) ? "<small>Šířku nastavíš nad výkresem nebo tahem za modrou hranu.</small>" : ["P"].map((k, i) => `<p><label><input type="checkbox" ${z["auto" + k] ? "checked" : ""} onchange="edit(z=>z.auto${k}=this.checked)"> Automatická délka skupiny</label></p>`).join("")}
  ${arrayControls(z)}${savedLayouts()}${trimControls()}${linkPanel(z, p)}<details><summary>Poloha a úhel</summary><div class="fields">${num("move", "Posun (mm)", moveStep)}${num("angle", "Úhlový krok", angleStep)}${num("x", "X", p.x, locked)}${num("y", "Y", p.y, locked)}${num("a", "Úhel (°)", p.a, locked)}</div></details></aside></div>`;
 }
 function guideCycle() {

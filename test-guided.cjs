@@ -26,11 +26,48 @@ const assert=require("node:assert/strict");
  for(const [button,mode,tools] of [["rows2","double",2],["passes2","across",1],["rows1","reverse",1],["passes1","single",1]]){
  await click("#"+button);
  assert.deepEqual(await p.evaluate(()=>[acrossRows(manual)?"across":manual.mode,feedPattern().tools.length,planIssues()]),[mode,tools,[]]);
+ const initial=await p.evaluate(()=>manual.B);
+ await p.fill("#num-B",String(initial+6.37));
+ await p.locator("#num-B").blur();
+ assert.deepEqual(await p.evaluate(()=>[manual.B,manual.autoB,planIssues()]),[initial+6.37,false,[]]);
+ await click("#autoB");
+ assert.equal(await p.evaluate(()=>manual.B),initial);
+ await p.evaluate(()=>changeNumber("b","4.25"));
+ assert.ok(await p.evaluate(()=>manual.B)>initial);
+ await p.evaluate(()=>changeNumber("b","3"));
+ assert.equal(await p.evaluate(()=>manual.B),initial);
  }
  await click("#addBlank");
  assert.equal(await p.locator("#repeatPreview polygon").count(),6);
  await click("button:text-is('Odebrat')");
  await click("#rows2");await click("#passes2");
+ await click("button:text-is('↷ 90°')");
+ assert.deepEqual(await p.evaluate(()=>[Math.round(manual.B),Math.round(manual.P),planIssues()]),[189,63,[]]);
+ await p.fill("#num-B","200.25");
+ await p.locator("#num-B").blur();
+ assert.deepEqual(await p.evaluate(()=>[manual.B,manual.autoB]),[200.25,false]);
+ await p.evaluate(()=>{manual.B=200;manual.parts[0].y=22;mirrorRow(manual,0);applyPlan();render()});
+ assert.ok(await p.evaluate(()=>!!reverseRegistration(manual).error));
+ await click("#fitRows");
+ assert.deepEqual(await p.evaluate(()=>[Math.round(manual.B),manual.autoB,planIssues()]),[189,true,[]]);
+ const handle=p.locator("[data-width] rect");
+ await handle.scrollIntoViewIfNeeded();
+ const b=await handle.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
+ if(mobile){
+   const session=await p.context().newCDPSession(p);
+   for(const [type,dy] of [["touchStart",0],["touchMove",27],["touchEnd",27]]){
+     await session.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y:y+dy}]});
+   }
+ }else{
+   await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+27,{steps:5});await p.mouse.up();
+ }
+ assert.ok(await p.evaluate(()=>manual.B>190&&!manual.autoB&&!planIssues().length));
+ await click("button:text-is('Zpět o úpravu')");
+ assert.ok(await p.evaluate(()=>Math.round(manual.B)===189&&manual.autoB));
+ await click("button:text-is('Znovu')");
+ assert.ok(await p.evaluate(()=>manual.B>190&&!manual.autoB));
+ await click("#autoB");
+ assert.ok(await p.evaluate(()=>Math.round(manual.B)===189&&manual.autoB));
  await click('[data-page="2"]');
  await screen("cycle");
  await click("#guidedStops");
@@ -38,6 +75,24 @@ const assert=require("node:assert/strict");
  for(let i=0;i<3;i++)await click("#stopMap [data-target='0']");
  await click("#acceptStops");
  assert.deepEqual(await p.evaluate(()=>[stops.map(d=>d.type),sim(actions.length).error]),[["side","side","spring"],""]);
+ assert.ok(await p.evaluate(async()=>{
+    const expected=JSON.stringify([manual,actions,stops]);
+    const file=new File([archive()],"width.tech");
+    await newProject();
+    await load(file);
+    return expected===JSON.stringify([manual,actions,stops]);
+ }));
+ if(process.argv[2]){
+   const bytes=require("fs").readFileSync(process.argv[2]).toString("base64");
+   assert.ok(await p.evaluate(async encoded=>{
+     const file=new File([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))],"old.tech");
+     const old=await unpack(file);
+     await load(file);
+     const data=await unpack(new File([archive()],"again.tech"));
+     return ["G","manual","actions","stops"].every(k=>JSON.stringify(data[k])===JSON.stringify(old[k])) &&
+       data.opts.library[0].data===old.opts.library[0].data;
+   },bytes));
+ }
  await p.close();console.log(mobile?"mobile OK":"desktop OK");
  }
  }finally{server.close();await browser.close()}

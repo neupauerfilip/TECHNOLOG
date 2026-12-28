@@ -187,7 +187,8 @@ function choosePattern(rows,passes){
   if(manual.parts.length>2&&!confirm("Rozmístit díly znovu? Původní skupinu obnovíš tlačítkem Zpět o úpravu."))return;
   edit(()=>{
     manual=next;
-    manual.autoP=manual.autoB=passes===1;
+    manual.autoB=true;
+    manual.autoP=passes===1||acrossRows(manual);
     chosenPart=0;
     selectedParts.clear();
     edgePick=null;
