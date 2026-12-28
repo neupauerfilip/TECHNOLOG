@@ -1,4 +1,4 @@
-> [0.51 – neveřejný náhled 2D](docs/VZHLED-2D.md).
+> [0.51 – nasazené rozhraní 2D](docs/VZHLED-2D.md).
 
 > [0.50 – 2C, střižná síla v ustáleném zdvihu](docs/VYPOCTY-2C.md).
 

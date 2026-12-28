@@ -42,7 +42,7 @@ Každé písmeno představuje samostatně vratnou dodávku s testem uvedeným ve
 2. Přidat malé licenčně čisté archivy v32 s původní i automatickou šířkou a anonymní starší projekty podle dostupnosti. Porovnat po otevření, uložení a opětovném otevření souřadnice, orientace, ID, zdroje, geometrii, originální přílohy, vlastní karty, ruční časování a výsledky. Nepoužívat školní soubory v Gitu bez oprávnění.
 3. Přijmout při shodě diskrétních hodnot a příloh, číselných tolerancích podle TESTING.md, bez změny originálu a při průchodu obou sad v čistém profilu včetně mobilu na výšku i na šířku. Zaznamenat prostředí, očekávání a odchylky. Chybný původní výsledek evidovat jako rozpor, nezafixovat ho jako správný. Při odchylce zastavit další přesun. Návrat odebráním jediného testovacího commitu.
 
-2B schválena a ověřena. [Rozhraní, test a návrat](MODULY-2B.md). [2C ověřena pro střižnou sílu](VYPOCTY-2C.md). [2D v náhledu](VZHLED-2D.md), veřejné nasazení čeká na schválení.
+2B schválena a ověřena. [Rozhraní, test a návrat](MODULY-2B.md). [2C ověřena pro střižnou sílu](VYPOCTY-2C.md). [2D nasazena](VZHLED-2D.md) v 8d126aa.
 
 - **2B** Připojit stávající stříhání pod identifikátorem cutting jako první modul. Ponechat index.html, pořadí skriptů, původní navigaci, adresy a načítání .tech. Čtecí adaptér dostane kopii projectData(), bez zápisu zpět. Volitelný vstup vypnout přepínačem bez migrace. Ověřit shodu se snímky 2A.
 - **2C** Na jedné ověřené veličině vrátit vstupy, jednotky, postup, předpoklady, verzi metody, zdroj, výsledek a stav. Starý výpočet ponechat autoritativní do porovnání. Při neshodě zobrazit příčinu, zachovat revizi. Převody zavádět po jednotlivých výpočtech.
