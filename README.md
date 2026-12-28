@@ -1,4 +1,6 @@
-# TECHNOLOG 0.34
+# TECHNOLOG
+
+[Hlavní zadání](docs/TECHNOLOG_kompletni_zadani.txt) · [Vývoj a schvalování](docs/PLAN.md) · [Testy šířky 0.46](docs/REGRESE-046.md)
 
 Český výukový prototyp technologické přípravy stříhání. Rozbalte celý archiv a otevřete index.html v aktuálním prohlížeči. Všechny běhové knihovny jsou přiložené. Jeden vstup využívá běžné skripty, aby šlo pracovat offline bez sestavení a webového serveru.
 

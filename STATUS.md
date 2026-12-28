@@ -1,3 +1,5 @@
+> [Aktuální audit](docs/AUDIT-0.md) · [Evidence a plán](docs/PLAN.md) · [Ověření 0.46](docs/REGRESE-046.md). Níže je ponechána starší evidence.
+
 # Evidence požadavků TECHNOLOG 0.34
 
 Čísla navazují na [REQUIREMENTS.md](REQUIREMENTS.md). „rozpracováno“ znamená, že zbývá implementace nebo akceptační test. Sloupec ověření rozlišuje čtení kódu od scénářů automatické regrese v test.cjs. Testy příkladů nedokládají výrobní bezpečnost.
