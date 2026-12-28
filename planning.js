@@ -242,7 +242,7 @@ function patternPicker(z){
       return `<button id="${kind}${i}" aria-pressed="${i===current}" ${i===current||rows>2||passes===2&&(stockMode==="coil"||c.cutter)?"disabled":""} onclick="choosePattern(${rows},${passes})">${kind==="rows"?(i===1?"1 řada":"2 řady"):(i===1?"1 průchod":"2 průchody")}</button>`;
     }).join("")}</div></div>`;
   }
-  const msg=k===2?(n===2?"Nejdřív spodní řada. Po otočení pásu druhá řada stejným nástrojem.":"Nejdřív každý druhý díl. Po otočení pásu se vystřihnou mezery."):n===1?"Díly jdou za sebou v jedné řadě.":n+" řady se stříhají současně.";
+  const msg=k===2?(n===2?"Nejdřív zelený díl. Po otočení pásu modrý díl stejným nástrojem.":"Nejdřív každý druhý díl. Po otočení pásu se vystřihnou mezery."):n===1?"Díly jdou za sebou v jedné řadě.":n+" řady se stříhají současně.";
   const tools=p.tools.length;
   return `<div class="patternPicker">${choices("Kolik řad?","rows",n)}${choices("Kolik průchodů?","passes",k)}
   <div><b>${tools} ks na zdvih</b><br>${msg}
@@ -255,5 +255,5 @@ function groupStrip(z){
   const drawings=Array.from({length:3},(_,j)=>`<g transform="translate(${j*z.P} 0)" opacity="${j?0.48:1}">
     <rect width="${z.P}" height="${z.B}" fill="${j?'#e7edf5':'#e0f6f1'}" stroke="#718fad" vector-effect="non-scaling-stroke" />
     ${parts.map((p,i)=>`<polygon points="${p.p.map(([x,y])=>x+','+(z.B-y)).join(' ')}" fill="${z.mode==="reverse"&&i?'#3775bf':'#148474'}" stroke="white" vector-effect="non-scaling-stroke"/>`).join("")}</g>`).join("");
-  return `<div class="repeatStrip"><svg viewBox="0 0 ${3*z.P} ${z.B}" aria-label="Skupina a dvě ukázkové kopie">${drawings}</svg><small>Táhni díl ve velkém výkresu. Modrým bodem ho otočíš. Světlé kopie se mění s ním. Skupina se opakuje po ${f(z.P)} mm.</small></div>`;
+  return `<div class="repeatStrip"><svg viewBox="0 0 ${3*z.P} ${z.B}" aria-label="Skupina a dvě ukázkové kopie">${drawings}</svg><small>Táhni díl, modrým bodem ho otočíš. ${z.parts.length===1?"Tento díl":"Tyto díly tvoří skupinu. Celé rozmístění"} se na pásu opakuje každých ${f(z.P)} mm. Světlé kopie se mění automaticky.</small></div>`;
 }

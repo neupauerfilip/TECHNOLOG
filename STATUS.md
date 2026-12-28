@@ -1,3 +1,5 @@
+> [0.55 – ruční rozmístění při otočení pásu](docs/ROZMISTENI-055.md).
+
 > [0.54 – větší náhledy rozložení](docs/POROVNANI-054.md).
 
 > [0.53 – svitek a dva průchody](docs/SVITEK-053.md).
