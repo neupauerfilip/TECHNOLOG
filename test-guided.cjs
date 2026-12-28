@@ -110,6 +110,27 @@ const assert=require("node:assert/strict");
    +reverseRegistration(manual).second.toFixed(6),planIssues(),sim(actions.length).error,
  ]),[2000,62,300,300,1,47,[],""]);
  await screen("interlock");
+ await click('[data-page="4"]');
+ await click("[data-force-check] summary");
+ const checkText=await p.locator("[data-force-check]").innerText();
+ assert.match(checkText,/shodují/);
+ assert.match(checkText,/732,0502/);
+ assert.match(checkText,/τ je odhad/);
+ assert.equal(await p.locator("[data-force-check]").count(),1);
+ assert.ok(await p.evaluate(()=>{
+   const before=JSON.stringify(projectData());
+   const rows=calcRows();
+   rows[11][2]+=1;
+   const warning=forceCheckView(rows);
+   return warning.includes('role="alert"') && warning.includes("tloušťku") &&
+     before===JSON.stringify(projectData()) && report(2).includes("data-force-check") &&
+     !report(1).includes("data-force-check");
+ }));
+ if(!mobile){
+   await p.evaluate(()=>{go(5);$("report").innerHTML=report(2)});
+   await p.pdf({path:"/tmp/technolog-050-force.pdf",format:"A4"});
+ }
+ await p.evaluate(()=>go(4));
  await click('[data-page="5"]');
  const summary=await p.evaluate(()=>{
    const before=JSON.stringify([actions,stops,cursor,stripPass]);
@@ -139,6 +160,21 @@ const assert=require("node:assert/strict");
    actions.push(["cut"]);
    return [single.includes("data-turn"),fixed,cycleReport().includes("Opakovaný zdvih")];
  }),[false,["Rozběh · D1","První hotový kus · D1"],true]);
+ assert.ok(await p.evaluate(()=>{
+   opts.shear=333;
+   opts.revision="B";
+   opts.source="<test>";
+   opts.limit=2;
+   for (const cutter of [0,1,2]) for(const mode of ["single","double"]){
+     c.cutter=cutter;
+     manual=plan(mode,45);
+     const record=forceCheck(calcRows());
+     if(record.status!=="match" || record.estimated || record.revision!=="B" ||
+       !forceCheckView(calcRows()).includes("&lt;test&gt;")) return false;
+   }
+   opts.formula="check";
+   return !calcTable().includes("data-force-check") && !report(2).includes("data-force-check");
+ }));
  await p.close();console.log(width,height,"OK");
  }
  }finally{server.close();await browser.close()}

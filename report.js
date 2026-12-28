@@ -110,7 +110,7 @@ function reportBody(n) {
     case reportNames[6]:
       return practice() && !planIssues().length
         ? answerTable(true)
-        : calcTable();
+        : calcTable("print");
     case reportNames[7]:
       return G.holes
         .filter((h) => !h.axis)

@@ -62,6 +62,7 @@ async function check(browser,width,height,v) {
       const result = {
         shift,cuts,error,issues:planIssues(),stock:stock(manual),area:net(),
         first:resultant(activeLoads(0)),last:resultant(activeLoads()),
+        comparison:forceCheck(calcRows()),
         stations:activeLoads().map(x=>x.station),
         waste:Array.from(new DOMParser().parseFromString(wasteView(),"text/html")
           .querySelectorAll("p"), p=>Number(p.textContent.split("·")[1].replace(/\s/g,"").replace(",","."))),
@@ -148,6 +149,8 @@ async function check(browser,width,height,v) {
     assert.deepEqual(result.waste,waste.map(x=>+x.toFixed(2)));
     checkForce(result.first,false);
     checkForce(result.last,true);
+    assert.equal(result.comparison.status,"match");
+    close(result.comparison.result.value,732.0502028287892);
   }
   assert.deepEqual(fs.readFileSync(file),bytes);
   console.log(width,height,v,"kontroly dokončeny");

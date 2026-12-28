@@ -1,3 +1,5 @@
+> [0.50 – 2C, střižná síla v ustáleném zdvihu](docs/VYPOCTY-2C.md).
+
 > [2B – volitelný čtecí přístup ke stříhání](docs/MODULY-2B.md).
 
 > [0.49 – oprava 2A-03 a kontrola příloh](docs/REGRESE-049.md).
