@@ -343,3 +343,8 @@
  .simpleCycle:has(#advancedStops[open]) {display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
  .simpleCycle>div,.simpleCycle details {min-width:0}
 }
+.widthBar {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:6px 0 10px}
+.widthBar label {display:flex;align-items:center;gap:6px;margin:0}
+.widthBar #num-B {width:98px}
+.widthBar #autoB {width:20px;min-height:20px}
+.tools button { touch-action: manipulation; }

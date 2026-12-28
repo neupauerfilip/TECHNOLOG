@@ -48,7 +48,7 @@ function blankTools(z, p) {
   const lock = p.locked ? "disabled" : "";
   return `<div class="row tools">${z.mode==="reverse"?"":`<button class="primary" id="addBlank" onclick="addBlank(false)">＋ Vložit vedle</button><button onclick="addBlank(true)">＋ Nad díl</button>`}<button ${lock} onclick="changeNumber('a',String(${p.a}-90))">↶ 90°</button><button ${lock} onclick="changeNumber('a',String(${p.a}+90))">↷ 90°</button>
  <button ${lock || z.parts.length === 1 || z.mode==="reverse" ? "disabled" : ""} onclick="edit(removePart)">Odebrat</button>
- <button ${past.length ? "" : "disabled"} onclick="restore(past,future)">Zpět o úpravu</button><button ${future.length ? "" : "disabled"} onclick="restore(future,past)">Znovu</button></div>
+ <button ${past.length ? "" : "disabled"} ontouchend="tapHistory(event)" onclick="restore(past,future)">Zpět o úpravu</button><button ${future.length ? "" : "disabled"} ontouchend="tapHistory(event)" onclick="restore(future,past)">Znovu</button></div>
  <div class="row parts">${edgeTools(z, p)}${z.parts.map((t, i) => `<button class="${i === chosenPart ? "primary" : ""}" onclick="selectedParts.clear();chosenPart=${i};render()">Díl ${i + 1} · ${f(t.a)}°</button>`).join("")}</div>`;
 }
 function selectStop(id) {
@@ -343,4 +343,12 @@ function designChecks(){
     row(4,"Ustálený zdvih",valid?"":"Ověř vstupy a nástřih",valid?`${f(r.F)} kN · Xₜ ${f(r.x)} mm · Yₜ ${f(r.y)} mm`:"");
   }
   return `<div style="display:grid;gap:5px;margin:6px 0">${rows.join("")}</div><small>${twoPassCycle()?"Druhé ustavení ověř samostatně. ":""}Kontrola půdorysu nezahrnuje pevnost ani prostorové kolize.</small>`;
+}
+
+// Some touch browsers suppress the synthetic click immediately after a drag.
+function tapHistory(event){
+  const button=event.currentTarget, t=event.changedTouches[0];
+  if(!event.cancelable||event.touches.length||button.disabled||!t)return;
+  event.preventDefault();
+  if(button.contains(document.elementFromPoint(t.clientX,t.clientY)))button.click();
 }

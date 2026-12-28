@@ -1,3 +1,8 @@
+## 0.46 · vývojová verze, čeká na schválení nasazení
+
+- Šířka pásu v mm nad výkresem. Tažení modré hrany nebo zadání čísla přepíná na ruční režim. U dvou řad se dvěma průchody volba Usadit obě řady obnoví automatické okraje a minimální souvislý středový můstek.
+- Editor odvozuje druhou polohu otočením. Nemění počet současných střižníků. Opraveno dotykové Zpět a Znovu po tažení. Viz docs/REGRESE-046.md.
+
 ## 0.45
 
 - Nástřih se volí samostatně podle řad a průchodů. Změna rozložení použije úhel prvního dílu a lze ji vrátit. Dva průchody vyžadují konečný pás bez ostřihovače.

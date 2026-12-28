@@ -1,0 +1,11 @@
+# Etapa 1 · kontrola 0.46
+
+Výchozí stav a reprodukci popisuje [audit](AUDIT-0.md). Změny v editor.js, nesting.js, planning.js a guide.js řeší šířku, workspace.js obsluhu dotyku, guide.css ovládání, index.html a cycle.js verzi odkazů. Výpočty sil a časování zůstaly beze změny.
+
+- Chromium 156 na Debianu, Playwright. `node test.cjs` prošel (PASS). Pokrývá referenční výpočty a geometrii §59, DXF, STEP a IGES na vzorcích, vazby, přesuny dílů i dorazů, obě otočení při krokování vpřed a vzad, časování, kolize, archiv, zálohu a výstupy. Rozsah jednotlivých tvrzení určuje kód testu, ne všechny testy běží na mobilu.
+- `node test-guided.cjs` prošel na desktopu 1300 × 840 a v dotykové emulaci 390 × 840. Pro všechny čtyři strategie přepnutí, počet nástrojů, ruční navýšení o 6,37 mm, automatický návrat, zvětšení i zmenšení okraje. Pro 2 × 2 navíc otáčení, zadání 200,25 mm, chybná poloha při 200 mm, usazení, tažení okraje myší nebo dotykem, zpět, znovu, následné rozmístění dorazů a uložení i otevření.
+- Kontrolní příklad při výšce 90 mm, okrajích 3 mm a požadovaném můstku 3 mm dává 2 × (90 + 3) + 3 = 189 mm. Při B = 200 mm a odsazení 22 mm vychází mezera mezi obálkami 200 − 2 × (90 + 22) = −24 mm. V takové poloze nelze doložit přímý souvislý středový můstek. Jde o konzervativní geometrickou podmínku, nikoli pevnostní důkaz. Obrysové kontroly zůstávají samostatné.
+- `node test-guided.cjs ../Referencni-032.tech` ověřil také skutečný lokální archiv v32 na obou displejích. Po otevření a novém zabalení souhlasila geometrie, ruční plán, akce, dorazy i obsah první přílohy. Soubor zůstal mimo Git. ZIP a verze 32 se nemění. Nepovinné manual.rowGap v mm zachovává požadovanou mezeru při změně šířky. Bez ní se použije m. Starší projekt se při pouhém načtení nepřerovnává.
+- Neověřeno na fyzickém telefonu, Windows, různých prohlížečích, všech historických archivech a reálném lisu. Výsledky nejsou schválením výroby. Neřeší se tu úplná mechanická soudržnost, společný střih ani nové normové hodnoty.
+
+Pro návrat ke zdroji použít samostatný worktree z tagu backup/technolog-0.45. Před změnou verze exportovat vlastní projekty do .tech, databázi nemažte. Kandidát je označen backup/technolog-0.46. Vývojovou opravu lze vrátit pomocí git revert jejího commitu na nové větvi. Obnova nebo přepnutí Pages vyžaduje souhlas.
