@@ -40,7 +40,7 @@ function edit(change, reset = true) {
   try {
     change(manual, manual.parts[chosenPart]);
     solveLinks(manual);
-    adjustEnvelope(manual)
+    adjustEnvelope(manual,previous.manual)
     if(previous.manual.parts.length!==manual.parts.length)selectedParts.clear()
 
   } catch (e) {
@@ -165,6 +165,12 @@ function nestRender() {
   svg.onpointerdown = (e) => {
     const g = e.target.closest("[data-part]");
     if (drag) return;
+    if(e.target.closest("[data-width]")){
+      if(acrossRows(z)&&protectedGroup(z))return alert("Nejdřív uvolni zámky a vazby.");
+      drag={id:e.pointerId,width:true,startY:e.clientY,scale:svg.getScreenCTM().d,before:snapshot()};
+      svg.setPointerCapture(e.pointerId);
+      return;
+    }
     if (!g) {
       drag = { id: e.pointerId, pan: true, x: e.clientX, y: e.clientY };
       svg.setPointerCapture(e.pointerId);
@@ -191,6 +197,26 @@ function nestRender() {
       view.y -= (e.clientY - drag.y) / svg.getScreenCTM().d;
       drag.x = e.clientX;
       drag.y = e.clientY;
+      return;
+    }
+    if(drag.width){
+      const before=drag.before.manual;
+      const next=Math.max(.01,before.B+(e.clientY-drag.startY)/drag.scale);
+      Object.assign(z,structuredClone(before));
+      if(Math.abs(next-before.B)>1e-7){
+        z.B=next;
+        z.autoB=false;
+        if(acrossRows(z))mirrorRow(z,0);
+      }
+      drag.changed=z.B!==before.B;
+      const tmp=document.createElement("div");
+      tmp.innerHTML=nestSVG(false);
+      svg.innerHTML=tmp.firstChild.innerHTML;
+      svg.setAttribute("viewBox",tmp.firstChild.getAttribute("viewBox"));
+      $("num-B").value=+z.B.toFixed(5);
+      if($("autoB"))$("autoB").checked=!!z.autoB;
+      $("feedback").innerHTML=feedback();
+      if($("repeatPreview"))$("repeatPreview").innerHTML=groupStrip(z);
       return;
     }
     if(guided&&z.autoB) Object.assign(z,structuredClone(drag.before.manual))
@@ -224,7 +250,7 @@ function nestRender() {
     try {
       solveLinks(z)
       shiftY=fitVertical(z)
-      adjustEnvelope(z)
+      adjustEnvelope(z,drag.before.manual)
     } catch {
       Object.assign(z,structuredClone(drag.before.manual))
     }
@@ -356,10 +382,28 @@ function togglePart(i){
  else selectedParts.add(i)
  render()
 }
-function adjustEnvelope(z){
+function adjustEnvelope(z,before){
  if(acrossRows(z)){
-   z.autoP=z.autoB=false;
-   mirrorRow(z,chosenPart===1?1:0);
+   const anchor=chosenPart===1?1:0;
+   const p=z.parts[anchor],q=box(p);
+   const previous=before&&acrossRows(before)?before.parts[anchor]:null;
+   const resized=previous&&!z.autoB&&before.B!==z.B;
+   if(z.autoB&&!protectedGroup(z)){
+     // Measure the spacing between the two swept rows. An outward drag
+     // increases it while the edge margins stay equal after rotation.
+     if(previous&&before.autoB&&previous.a===p.a&&p.y!==previous.y){
+       const gap=before.parts[1].y-before.parts[0].y-q.h;
+       z.rowGap=Math.max(c.m,gap+(anchor?1:-1)*(p.y-previous.y));
+     }
+     const gap=Math.max(c.m,z.rowGap??0);
+     z.B=2*(q.h+c.b)+gap;
+     p.y=anchor?z.B-c.b-q.h:c.b;
+     if(z.autoP&&previous&&(p.a!==previous.a||c.m+q.w>z.P+1e-7)){
+       z.P=q.w+Math.max(.001,c.m);
+       p.x=c.m/2;
+     }
+   }
+   mirrorRow(z,resized?0:anchor);
    return;
  }
  if(!z.autoP&&!z.autoB)return
@@ -371,7 +415,7 @@ function adjustEnvelope(z){
 }
 function selectionControls(z){
  return `<div class="row"><label><input id="autoP" ${acrossRows(z)?"disabled":""} type="checkbox" ${z.autoP?'checked':''} onchange="edit(z=>z.autoP=this.checked)">Automatická perioda</label>
- <label><input id="autoB" ${acrossRows(z)?"disabled":""} type="checkbox" ${z.autoB?'checked':''} onchange="edit(z=>z.autoB=this.checked)">Automatická šířka</label>
+ <label><input id="autoB" type="checkbox" ${z.autoB?'checked':''} onchange="setAutoWidth(this.checked)">Automatická šířka</label>
  <label><input type="checkbox" ${opts.freeMove?'':'checked'} onchange="opts.freeMove=!this.checked">Krok při tažení</label></div>
  ${z.parts.length>1?`<div class="row"><small>Společný posun · Ctrl nebo výběr</small>
  ${z.parts.map((t,i)=>`<label><input type="checkbox" aria-label="Posunout díl ${i+1}" onchange="togglePart(${i})" ${selectedParts.has(i)?'checked':''} ${t.locked?'disabled':''}>${i+1}</label>`).join('')}
@@ -440,4 +484,25 @@ function bridgeDimension(z){
   const tx=Math.max(0,Math.min(z.P,x)),ty=y<z.B/2?y+size*2:y-size*2;
   const ghost=pair.k?`<polygon points="${pair.b.map(([a,b])=>[a,z.B-b].join(",")).join(" ")}" fill="none" stroke="#69849a" stroke-dasharray="2 1" stroke-width=".35"/>`:"";
   return `<g data-bridge="${width}" pointer-events="none" fill="${color}">${ghost}${mark}<path d="M${x} ${y}L${tx} ${ty}" stroke="${color}" stroke-width="${size*.07}"/><text x="${tx}" y="${ty}" text-anchor="${tx<z.P*.25?"start":tx>z.P*.75?"end":"middle"}" font-size="${size}" font-weight="bold" stroke="white" stroke-width="${size*.24}" paint-order="stroke">${label}</text></g>`;
+}
+
+function setAutoWidth(enabled){
+  if(enabled&&acrossRows(manual)&&protectedGroup(manual)){
+    alert("Nejdřív uvolni zámky a vazby.");
+    return render();
+  }
+  edit(z=>{
+    z.autoB=enabled;
+    if(enabled)delete z.rowGap;
+  });
+}
+function widthGrip(z){
+  const size=Math.min(z.P*.7,Math.max(5,z.B*.22));
+  return `<g data-width="" transform="translate(${z.P/2} ${z.B})" style="cursor:ns-resize;touch-action:none">
+    <title>Táhni pro ruční změnu šířky pásu</title>
+    <path d="M${-z.P/2} 0H${z.P/2}" stroke="#1262cc" stroke-width="3" vector-effect="non-scaling-stroke"/>
+    <rect x="${-size/2}" width="${size}" height="7" rx="2" fill="#1262cc"/>
+    <path d="M${-size*.3} 3.5h${size*.6}" stroke="white" stroke-width="1.3"/>
+    <path d="M${-z.P/2} 2H${z.P/2}" stroke="transparent" stroke-width="18" vector-effect="non-scaling-stroke"/>
+  </g>`;
 }

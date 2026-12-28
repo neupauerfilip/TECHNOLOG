@@ -31,6 +31,29 @@ const assert=require("node:assert/strict");
  assert.equal(await p.locator("#repeatPreview polygon").count(),6);
  await click("button:text-is('Odebrat')");
  await click("#rows2");await click("#passes2");
+ await click("button:text-is('↷ 90°')");
+ assert.deepEqual(await p.evaluate(()=>[Math.round(manual.B),Math.round(manual.P),planIssues()]),[189,63,[]]);
+ await p.fill("#num-B","200.25");
+ await p.locator("#num-B").blur();
+ assert.deepEqual(await p.evaluate(()=>[manual.B,manual.autoB]),[200.25,false]);
+ await p.evaluate(()=>{manual.B=200;manual.parts[0].y=22;mirrorRow(manual,0);applyPlan();render()});
+ assert.ok(await p.evaluate(()=>!!reverseRegistration(manual).error));
+ await click("#fitRows");
+ assert.deepEqual(await p.evaluate(()=>[Math.round(manual.B),manual.autoB,planIssues()]),[189,true,[]]);
+ const handle=p.locator("[data-width] rect");
+ await handle.scrollIntoViewIfNeeded();
+ const b=await handle.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
+ if(mobile){
+   const session=await p.context().newCDPSession(p);
+   for(const [type,dy] of [["touchStart",0],["touchMove",27],["touchEnd",27]]){
+     await session.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y:y+dy}]});
+   }
+ }else{
+   await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+27,{steps:5});await p.mouse.up();
+ }
+ assert.ok(await p.evaluate(()=>manual.B>190&&!manual.autoB&&!planIssues().length));
+ await click("button:text-is('Zpět o úpravu')");
+ assert.ok(await p.evaluate(()=>Math.round(manual.B)===189&&manual.autoB));
  await click('[data-page="2"]');
  await screen("cycle");
  await click("#guidedStops");
