@@ -1,0 +1,200 @@
+/* Screen only. Paper and dimensioned drawings keep their light drafting palette. */
+:root {
+  color-scheme:dark;
+  --bg:light-dark(#edf0f3,#181b1f);
+  --panel:light-dark(#fff,#21252a);
+  --rail:light-dark(#f4f6f8,#282d33);
+  --line:light-dark(#cdd3da,#3c4249);
+  --edge:light-dark(#aab3be,#535b65);
+  --ink:light-dark(#1e252c,#f1f3f5);
+  --muted:light-dark(#505c68,#b2bdc7);
+  --accent:light-dark(#a83d00,#ff913e);
+  --selected:light-dark(#fff0e5,#402f24);
+  --danger:light-dark(#962917,#ffb6a8);
+  --ok:light-dark(#005e4d,#76dfbd);
+  --key:#ff8834;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=system]{color-scheme:light dark}
+body,body.guided{
+  background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;accent-color:var(--accent)
+}
+body header,body.guided header{
+  background:var(--panel);border-bottom:1px solid var(--line);color:var(--ink);
+  padding:10px clamp(14px,3vw,52px);gap:10px;display:flex;align-items:center
+}
+body h1,body.guided h1{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:750;letter-spacing:2px}
+h1:before{display:none}
+body h1 svg,body .uiIcon{background:none;border:0;border-radius:0;color:var(--accent);width:29px;height:29px}
+body .uiIcon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:inherit;flex:none}
+body main,body.guided main{max-width:1640px;padding:12px clamp(12px,2.4vw,40px);margin:auto}
+body section,body.guided #content,body dialog{
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:5px;
+  padding:clamp(12px,1.3vw,20px);box-shadow:none
+}
+body :is(aside,.editor aside,.rail,.patternPicker,.stopChoices,.timing th:first-child),body.guided aside{
+  background:var(--rail);border-radius:4px;padding:12px;color:var(--ink)
+}
+body :is(button,.file,input,select,textarea),body.guided :is(button,.file,input,select,textarea){
+  border-radius:4px;border:1px solid var(--edge);background:var(--rail);color:var(--ink);
+  font:inherit;line-height:1.3;padding:7px 11px;min-height:36px
+}
+body :is(button,.file):hover:not(:disabled),body.guided button:hover:not(:disabled){background:var(--line);border-color:var(--muted)}
+body :is(input,textarea,select):not([type=checkbox],[type=radio]),body.guided .fields :is(input,select){
+  background:var(--bg);color:var(--ink);padding:6px 9px
+}
+body.guided input:is([type=checkbox],[type=radio]),body input:is([type=checkbox],[type=radio]){min-height:0;width:17px;height:17px}
+body :is(button,.file).primary,body.guided :is(button,.file).primary{
+  background:var(--key);border-color:var(--key);color:#201810;font-weight:650
+}
+body :is(button,.file).primary:hover:not(:disabled),body.guided :is(button,.file).primary:hover:not(:disabled){background:#ffa861;border-color:#ffa861}
+body :focus-visible,body .file:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+body :is(small,.fields label,.rail h3,.welcome p),body.guided .fields label{color:var(--muted)}
+body a{color:var(--accent)}
+body #next{color:var(--danger)}
+body #next:empty{display:none}
+body.guided h2,body h2{font-size:21px;letter-spacing:-.02em;margin:0}
+body :is(th,.timing th:first-child){background:var(--rail)}
+body :is(td,th){border-color:var(--line)}
+body .choices b{color:var(--ok)}
+body .timing tr.selected{outline-color:var(--accent)}
+body .timing button[aria-pressed=true]{background:#cef3e7;color:#084736}
+body .attention,body .bad,body .feedback,body .upload{border-radius:4px}
+body .attention small,body .feedback small,body .bad small{color:inherit}
+body .drawing{border-radius:4px}
+body #mode{color:var(--muted);background:none;border-color:transparent;font-size:13px;font-weight:550}
+body #theme{font-size:13px}
+body main>small{display:block;font-size:11px;margin:12px 0}
+body .worktabs{gap:0;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto;display:flex}
+body.guided .worktabs button{
+  border:none;border-radius:0;background:transparent;flex:1;min-width:105px;
+  padding:8px 4px;gap:4px;color:var(--muted);font-size:13px;align-content:center;
+  font-weight:550;min-height:61px;position:relative
+}
+body .worktabs svg{width:21px;height:21px}
+body.guided .worktabs button[aria-current=page],body.guided .segments button[aria-pressed=true],body nav button[aria-current=page]{
+  background:var(--selected);color:var(--accent);border-color:var(--accent);opacity:1
+}
+body.guided .worktabs button[aria-current=page]{box-shadow:inset 0 -3px var(--accent)}
+body .worktabs button:focus-visible{outline-offset:-3px}
+body #steps>.bar{margin:11px 0;gap:8px}
+body.guided .editor,body .editor{gap:16px;margin-top:8px}
+body .patternPicker{gap:18px;border-bottom:1px solid var(--line)}
+body .patternPicker>div:last-child{font-size:13px;color:var(--muted)}
+body .segments{margin-top:4px}
+body.guided .segments button{padding:6px 12px}
+body .editor svg,body #cycle,body #stopMap{border-radius:3px;color:#213245}
+body.guided #nestCanvas{max-height:clamp(350px,48vh,610px)!important;height:clamp(350px,48vh,610px);padding:8px}
+body .widthBar{margin:8px 0}
+body.guided .editor .bar{margin-top:0}
+body .editor aside>.row>label{justify-content:space-between;width:100%}
+body .editor aside>.row>label:has([type=checkbox]){justify-content:start}
+body .editor aside details{border-top:1px solid var(--line);margin-top:9px}
+body .editor aside details details{border:0}
+body .editor aside>.row>button{flex:auto}
+body .editor aside>h3{margin-top:20px}
+body .editor aside .row>label :is(select,input[type=number]){width:110px}
+body .repeatStrip svg{height:65px}
+body .repeatStrip small{color:var(--muted)}
+body .simpleCycle .playBar{gap:5px}
+body .simpleCycle .playBar button{padding-inline:8px}
+body .bar .row{margin:0}
+body button[style*="color:"]{background:#f5f7fa}
+body .worktabs button:disabled{opacity:.64}
+
+/* Start area */
+body.guided main:has(.startScreen){max-width:1340px;padding-top:clamp(22px,6vh,84px)}
+body.guided #content:has(.startScreen){background:none;border:0;padding:0;overflow:visible}
+.startPanel{display:grid;grid-template-columns:45% 55%;border:1px solid var(--line);background:var(--panel);border-radius:6px;overflow:hidden}
+.startActions{align-self:center;padding:clamp(26px,4vw,64px)}
+.discipline{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700;display:flex;align-items:center;gap:10px}
+.discipline:before{content:"";width:26px;height:2px;background:currentColor}
+body.guided .startActions h2{font-size:clamp(44px,5vw,68px);font-weight:650;letter-spacing:-.048em;line-height:1.1;margin:14px 0}
+.startActions p{color:var(--muted);font-size:17px;max-width:34ch;margin:0 0 30px}
+body.guided .startActions button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 16px;font-weight:600}
+.studyPanel{
+  border-left:1px solid var(--line);display:grid;place-items:center;min-height:400px;
+  background-color:light-dark(#f2f5f7,#20252b);
+  background-image:linear-gradient(90deg, #8b9caf15 1px, transparent 1px),linear-gradient(#8b9caf15 1px,transparent 1px);
+  background-size:24px 24px;color:var(--muted)
+}
+body svg.study{background:none;border:0;width:97%;max-height:490px}
+body.guided .startScreen h3{margin:32px 0 12px;font-size:17px;font-weight:600}
+.samples{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.samples a{display:flex;align-items:center;gap:13px;text-decoration:none;background:var(--panel);padding:21px 16px;color:var(--ink);border-left:1px solid var(--line)}
+.samples a:first-child{border:0}
+.samples a:hover{background:var(--rail)}
+.samples a:focus-visible{outline-offset:-3px}
+.samples small{display:block;margin-top:3px}
+.samples b{font-weight:600}
+.samples .uiIcon{color:var(--accent);width:25px;height:25px;stroke-width:1.55}
+.samples i{margin-left:auto;color:var(--muted);font-style:normal;align-self:start}
+@media(max-width:1100px){
+  .samples{grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+  .samples a{border:none}
+  .startActions{padding:26px}
+  .studyPanel{min-height:340px}
+}
+@media(max-width:780px){
+  body.guided main,body main{padding:8px}
+  body.guided header,body header{gap:4px;padding:9px}
+  body.guided h1,body h1{font-size:14px;letter-spacing:1px;gap:6px}
+  body h1 svg{width:23px}
+  body #mode,body #theme{font-size:12px;padding:5px;min-height:40px}
+  body #theme{width:92px}
+  body #mode{max-width:110px}
+  body.guided .worktabs button{font-size:12px;min-width:88px;padding:6px}
+  body #steps>.bar{margin:8px 2px}
+  body #steps h2{font-size:17px}
+  body #steps .row button{padding:6px;font-size:13px}
+  body.guided #content{padding:10px}
+  body.guided main:has(.startScreen){padding:14px}
+  .startPanel,.samples{grid-template-columns:1fr}
+  .studyPanel{border:none;border-top:1px solid var(--line);min-height:0}
+  body .studyPanel .study{height:clamp(174px,52vw,255px)}
+  .startActions{padding:22px 18px}
+  .startActions p{font-size:15px;margin-bottom:18px}
+  body.guided .startActions button{flex:auto;padding:8px;font-size:13px;gap:5px}
+  body.guided .startScreen h3{margin:18px 0 10px}
+  .samples a{padding:12px 16px}
+  .samples i{align-self:center}
+  body .patternPicker{gap:8px;padding:8px;display:grid;grid-template-columns:1fr 1.35fr;font-size:13px}
+  body .patternPicker>div:last-child{grid-column:1/-1}
+  body.guided .segments button{font-size:12px;padding:7px 2px;flex:auto}
+  body.guided .segments{flex-wrap:nowrap}
+  body .widthBar{gap:8px}
+  body .widthBar #num-B{width:74px}
+  body.guided .editor #nestCanvas{height:300px;max-height:300px!important}
+  body .fields input{min-width:0}
+  body .bar{gap:6px}
+  body #next{flex-wrap:wrap}
+  body #next span{order:3;flex-basis:100%}
+}
+@media(pointer:coarse){
+  body.guided :is(button,.file,input,select),body :is(button,.file,input,select){min-height:42px}
+}
+@media(max-width:370px){
+  body header{flex-wrap:wrap}
+  body #mode{max-width:80px}
+  body .patternPicker{grid-template-columns:1fr}
+  body .patternPicker .segments button{font-size:13px}
+}
+.samples i .uiIcon{width:15px;height:15px;color:var(--muted);stroke-width:1.75}
+.samples a:hover i .uiIcon{color:var(--accent)}
+body .status{color:var(--muted)}
+body #showTurn.primary{background:var(--rail);color:var(--ink);border-color:var(--edge)}
+body #showTurn.primary:hover{background:var(--line)}
+body .worktabs button:hover:not(:disabled){color:var(--ink)}
+body .worktabs button[aria-current=page]:hover{color:var(--accent)}
+@media(max-width:600px){
+ body #mode{max-width:84px;font-weight:500;line-height:1.15}
+ body .patternPicker .segments button{min-height:42px}
+ body.guided .patternPicker>div:last-child{line-height:1.35}
+ body .patternPicker>div:last-child br{display:none}
+ body .patternPicker>div:last-child b{margin-right:6px}
+ body .widthBar button{flex:auto}
+ body .widthBar{column-gap:12px}
+ body.guided .widthBar #num-B{width:68px}
+ body .worktabs button{scroll-margin-inline:10px}
+}

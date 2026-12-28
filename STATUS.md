@@ -1,3 +1,5 @@
+> [0.51 – neveřejný náhled 2D](docs/VZHLED-2D.md).
+
 > [0.50 – 2C, střižná síla v ustáleném zdvihu](docs/VYPOCTY-2C.md).
 
 > [2B – volitelný čtecí přístup ke stříhání](docs/MODULY-2B.md).

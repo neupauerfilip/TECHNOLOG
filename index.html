@@ -197,14 +197,15 @@
     }
   </style>
   <header>
-    <h1>TECHNOLOG</h1><button id="mode" onclick="switchMode()"></button>
-    <span>STROJÍRENSKÁ TECHNOLOGIE / STŘÍHÁNÍ</span>
+    <h1><svg aria-hidden="true" viewBox="0 0 34 32"><path fill="currentColor" d="M1 2h32l-4 7H1zM13 12h8v18h-8zM1 12h9v6H1zM24 12h5l-4 6h-1z"/></svg>TECHNOLOG</h1>
+    <button id="mode" onclick="switchMode()"></button>
+    <select id="theme"></select>
   </header>
   <main>
     <div id="steps"></div><nav id="nav"></nav>
     <section id="content"></section><div id="next"></div>
     <small
-      >TECHNOLOG / 0.50 · vývojový prototyp · neověřený výrobní návrh</small
+      >TECHNOLOG / 0.51 · vývojový prototyp · neověřený výrobní návrh</small
     >
   </main>
   <link rel="stylesheet" href="style.css?v=046" />
@@ -221,7 +222,7 @@
   <script src="spatial.js?v=046"></script>
   <script src="stop-guide.js?v=048"></script>
   <script src="indexing.js?v=046"></script>
-  <script src="cycle.js?v=046"></script>
+  <script src="cycle.js?v=051"></script>
   <script src="forces.js?v=046"></script>
   <script src="calculation-core.js?v=050"></script>
   <script src="force-check.js?v=050"></script>
@@ -237,7 +238,9 @@
   <script src="planning.js?v=046"></script>
   <script src="hardware.js?v=046"></script>
   <script src="workspace.js?v=046"></script>
-  <link rel="stylesheet" href="guide.css?v=046" /><script src="guide.js?v=050"></script>
+  <link rel="stylesheet" href="guide.css?v=046" /><link rel="stylesheet" href="interface.css?v=051" media="screen">
+  <script src="interface.js?v=051"></script>
+  <script src="guide.js?v=051"></script>
   <script src="modules.js?v=049"></script>
   <script src="app.js?v=048"></script>
   <style>
