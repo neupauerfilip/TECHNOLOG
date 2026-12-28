@@ -42,15 +42,23 @@ const assert=require("node:assert/strict");
  assert.equal(await p.locator("#repeatPreview polygon").count(),6);
  await click("button:text-is('Odebrat')");
  await click("#rows2");await click("#passes2");
+ // 189 mm, okraj 18 mm. Výběžky přesahují do druhé řady o 27 mm.
+ assert.deepEqual(await p.evaluate(()=>{
+   const z=plan("across",90);
+   z.B=189;z.parts[0].y=18;mirrorRow(z,0);
+   const ok=[validPlan(z),reverseRegistration(z).error||"",stock(z).pieces];
+   z.B=188.99;mirrorRow(z,0);
+   return [...ok,!!reverseRegistration(z).error,validPlan(z).length>0];
+ }),[[],"",22,true,true]);
  await click("button:text-is('↷ 90°')");
- assert.deepEqual(await p.evaluate(()=>[Math.round(manual.B),Math.round(manual.P),planIssues()]),[189,63,[]]);
+ assert.deepEqual(await p.evaluate(()=>[Math.round(manual.B),Math.round(manual.P),planIssues()]),[159,63,[]]);
  await p.fill("#num-B","200.25");
  await p.locator("#num-B").blur();
  assert.deepEqual(await p.evaluate(()=>[manual.B,manual.autoB]),[200.25,false]);
- await p.evaluate(()=>{manual.B=200;manual.parts[0].y=22;mirrorRow(manual,0);applyPlan();render()});
+ await p.evaluate(()=>{manual.B=200;manual.parts[0].y=24;mirrorRow(manual,0);applyPlan();render()});
  assert.ok(await p.evaluate(()=>!!reverseRegistration(manual).error));
  await click("#fitRows");
- assert.deepEqual(await p.evaluate(()=>[Math.round(manual.B),manual.autoB,planIssues()]),[189,true,[]]);
+ assert.deepEqual(await p.evaluate(()=>[Math.round(manual.B),manual.autoB,planIssues()]),[159,true,[]]);
  const handle=p.locator("[data-width] rect");
  await handle.scrollIntoViewIfNeeded();
  const b=await handle.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
@@ -62,13 +70,13 @@ const assert=require("node:assert/strict");
  }else{
    await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+27,{steps:5});await p.mouse.up();
  }
- assert.ok(await p.evaluate(()=>manual.B>190&&!manual.autoB&&!planIssues().length));
+ assert.ok(await p.evaluate(()=>manual.B>160&&!manual.autoB&&!planIssues().length));
  await click("button:text-is('Zpět o úpravu')");
- assert.ok(await p.evaluate(()=>Math.round(manual.B)===189&&manual.autoB));
+ assert.ok(await p.evaluate(()=>Math.round(manual.B)===159&&manual.autoB));
  await click("button:text-is('Znovu')");
- assert.ok(await p.evaluate(()=>manual.B>190&&!manual.autoB));
+ assert.ok(await p.evaluate(()=>manual.B>160&&!manual.autoB));
  await click("#autoB");
- assert.ok(await p.evaluate(()=>Math.round(manual.B)===189&&manual.autoB));
+ assert.ok(await p.evaluate(()=>Math.round(manual.B)===159&&manual.autoB));
  await click('[data-page="2"]');
  await screen("cycle");
  await click("#guidedStops");
@@ -94,6 +102,14 @@ const assert=require("node:assert/strict");
        data.opts.library[0].data===old.opts.library[0].data;
    },bytes));
  }
+ await p.goto("http://127.0.0.1:8422/index.html?ukazka=zapadnuti");
+ assert.equal(await p.inputValue("#num-B"),"159");
+ assert.deepEqual(await p.evaluate(()=>[
+   c.L,stock(manual).pieces,Math.round(nearestContours(manual)*100),
+   Math.round(measuredBorder(manual)*100),feedPattern().tools.length,
+   +reverseRegistration(manual).second.toFixed(6),planIssues(),sim(actions.length).error,
+ ]),[2000,62,300,300,1,47,[],""]);
+ await screen("interlock");
  await p.close();console.log(width,height,"OK");
  }
  }finally{server.close();await browser.close()}

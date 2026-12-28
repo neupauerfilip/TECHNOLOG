@@ -7,6 +7,7 @@ function plan(mode, a) {
   if (mode === "across") {
     const z=plan("double",a);
     z.mode="reverse"; z.across=true; z.autoB=z.autoP=true;
+    if (!c.cutter) z.B = turnedWidth(z, a, c.m / 2);
     mirrorRow(z,0);
     return z;
   }
@@ -238,10 +239,9 @@ function reverseRegistration(z) {
     };
   if (z.parts.length !== 2)
     return { error: "Pro dva průchody je nutná dvojice poloh." };
-  if(acrossRows(z)){
-    const low=partAt(z.parts[0].a,z.parts[0].x,z.parts[0].y);
-    if(low.y+low.height+c.m>z.parts[1].y+1e-6)
-      return {error:"Mezi řadami nezbývá souvislý můstek. Zvětši šířku pásu."};
+  if (acrossRows(z)) {
+    const issue = validPlan(z)[0];
+    if (issue) return { error: issue + ". Zkus „Přisunout řady“ nebo uprav krok." };
   }
   const length = s.length - 2 * s.trim,
     start = opts.startWaste || 0;
@@ -285,6 +285,33 @@ function registrationText(z) {
 function acrossRows(z) {
   return z.mode === "reverse" && z.across === true && z.parts.length === 2;
 }
+// A point (x,y) of the lower contour meets its turned neighbour at
+// (k*P-x, B-y). Find first contact as B decreases, including clearance.
+// Vertex/edge pairs suffice in both directions by half-turn symmetry.
+function turnedWidth(z, angle, x) {
+  const part = partAt(angle, x, c.b);
+  const m = Math.max(c.m, 0.001);
+  const segments = edges(part.p);
+  let width = part.height + 2*c.b;
+  for (const [px,py] of part.p) {
+    for (const k of [0,1,2]) {
+      const u = k*z.P-px;
+      if (u <= x-m+1e-9 || u >= x+part.w+m-1e-9) continue;
+      for (const [[ax,ay],[bx,by]] of segments) {
+        if (py+Math.max(ay,by)+m <= width) continue;
+        if (u <= Math.min(ax,bx)-m+1e-9 || u >= Math.max(ax,bx)+m-1e-9) continue;
+        // Top of the segment expanded by a disk of radius m.
+        const dx = bx-ax, dy = by-ay;
+        const t = dx ? Math.max(0, Math.min(1,
+          (u-ax + Math.sign(dx)*m*dy/Math.hypot(dx,dy))/dx)) : Number(by>ay);
+        const d = u-ax-t*dx;
+        width = Math.max(width, py+ay+t*dy+Math.sqrt(Math.max(0,m*m-d*d)));
+      }
+    }
+  }
+  return Math.ceil((width-1e-9)*100)/100;
+}
+
 function mirrorRow(z, anchor) {
   const part = z.parts[anchor], q = partAt(part.a,0,0);
   const target = z.parts[1-anchor];

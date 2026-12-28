@@ -399,19 +399,19 @@ function adjustEnvelope(z,before){
    const previous=before&&acrossRows(before)?before.parts[anchor]:null;
    const resized=previous&&!z.autoB&&before.B!==z.B;
    if(z.autoB&&!protectedGroup(z)){
-     // Measure the spacing between the two swept rows. An outward drag
-     // increases it while the edge margins stay equal after rotation.
      if(previous&&before.autoB&&previous.a===p.a&&p.y!==previous.y){
        const gap=before.parts[1].y-before.parts[0].y-q.h;
-       z.rowGap=Math.max(c.m,gap+(anchor?1:-1)*(p.y-previous.y));
+       z.rowGap=gap+(anchor?1:-1)*(p.y-previous.y);
      }
-     const gap=Math.max(c.m,z.rowGap??0);
-     z.B=2*(q.h+c.b)+gap;
-     p.y=anchor?z.B-c.b-q.h:c.b;
      if(z.autoP&&previous&&(p.a!==previous.a||c.m+q.w>z.P+1e-7)){
        z.P=q.w+Math.max(.001,c.m);
        p.x=c.m/2;
      }
+     const angle=anchor?(p.a+180)%360:p.a;
+     const x=anchor?z.P-p.x-q.w:p.x;
+     const minimum=turnedWidth(z,angle,x);
+     z.B=Math.max(minimum,2*(q.h+c.b)+(z.rowGap??-q.h));
+     p.y=anchor?z.B-c.b-q.h:c.b;
    }
    mirrorRow(z,resized?0:anchor);
    return;
