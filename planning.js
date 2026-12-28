@@ -253,7 +253,7 @@ function groupStrip(z){
   if(fullNest)return "";
   const parts=z.parts.map(t=>partAt(t.a,t.x,t.y));
   const drawings=Array.from({length:3},(_,j)=>`<g transform="translate(${j*z.P} 0)" opacity="${j?0.48:1}">
-    <rect width="${z.P}" height="${z.B}" fill="${j?'#e7edf5':'#e0f6f1'}" stroke="#718fad" vector-effect="non-scaling-stroke" />
+    <rect width="${z.P}" height="${z.B}" fill="${j?'none':'#e0f6f1'}" stroke="#718fad" vector-effect="non-scaling-stroke" />
     ${parts.map((p,i)=>`<polygon points="${p.p.map(([x,y])=>x+','+(z.B-y)).join(' ')}" fill="${z.mode==="reverse"&&i?'#3775bf':'#148474'}" stroke="white" vector-effect="non-scaling-stroke"/>`).join("")}</g>`).join("");
-  return `<div class="repeatStrip"><svg viewBox="0 0 ${3*z.P} ${z.B}" aria-label="Skupina a dvě ukázkové kopie">${drawings}</svg><small>Táhni díl, modrým bodem ho otočíš. ${z.parts.length===1?"Tento díl":"Tyto díly tvoří skupinu. Celé rozmístění"} se na pásu opakuje každých ${f(z.P)} mm. Světlé kopie se mění automaticky.</small></div>`;
+  return `<div class="repeatStrip"><svg viewBox="0 0 ${3*z.P+endExtra(z)} ${z.B}" aria-label="Skupina a dvě ukázkové kopie">${drawings}</svg><small>Táhni díl, modrým bodem ho otočíš. ${z.parts.length===1?"Tento díl":"Tyto díly tvoří skupinu. Celé rozmístění"} se na pásu opakuje každých ${f(z.P)} mm. Světlé kopie se mění automaticky.</small></div>`;
 }

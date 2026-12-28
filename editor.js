@@ -195,7 +195,7 @@ function nestRender() {
  <div class="editor"><div><div class="bar"><b>${esc(G.name || "Ukázkový díl")} · ${z.parts.length} ks ve skupině</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Detail skupiny" : "Náhled pásu"}</button></div>
  <div class="row"><button onclick="zoomPlan(0.8)">＋</button><button onclick="zoomPlan(1.25)">−</button><button onclick="render()">Celý pohled</button><small>Posun tažením pozadí</small></div>
  ${selectionControls(z)}
- ${rowSwitch(z)}${pairTools(z)}<div id="widthChoice">${widthChoice(z)}</div>${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
+ ${rowSwitch(z)}${pairTools(z)}${spacingFields(z)}<div id="widthChoice">${widthChoice(z)}</div>${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
  <small>Táhněte díl myší nebo prstem. Souřadnice určují levý dolní roh obálky v mm. Změna geometrie obnoví cyklus a dorazy.</small>
  <p class="row"><label><input type="checkbox" ${opts.snap ? "checked" : ""} onchange="opts.snap=this.checked"> Přichytit obálky do 1 mm</label>
  <button ${z.mode === "reverse" || z.parts.every((t) => t.locked) ? "disabled" : ""} onclick="compact()">Přerovnat odemčené díly</button></p><h3>Automatické varianty</h3>${planOptions()}
@@ -268,6 +268,7 @@ function nestRender() {
       svg.setAttribute("viewBox",tmp.firstChild.getAttribute("viewBox"));
       $("num-B").value=+z.B.toFixed(5);
       if($("autoB"))$("autoB").checked=!!z.autoB;
+      refreshSpacing(z);
       $("feedback").innerHTML=feedback();
       if($("repeatPreview"))$("repeatPreview").innerHTML=groupStrip(z);
       return;
@@ -313,7 +314,11 @@ function nestRender() {
         // Keep the grabbed point under the pointer while the strip origin moves.
         shiftX=x-t.x;
         shiftY=t.y-y;
-      }else adjustEnvelope(z,drag.before.manual)
+      }else {
+        const x=t.x;
+        adjustEnvelope(z,drag.before.manual);
+        if(z.mode!=="reverse")shiftX=x-t.x;
+      }
     } catch {
       Object.assign(z,structuredClone(drag.before.manual))
     }
@@ -323,6 +328,7 @@ function nestRender() {
     const offset=drag.before.manual.B-z.B+shiftY
     svg.innerHTML = guided||acrossRows(z)?`<g transform="translate(${shiftX} ${offset})">${tmp.firstChild.innerHTML}${alignment(z,t)}</g>`:tmp.firstChild.innerHTML;
     for(const k of ['P','B'])$('num-'+k).value=+z[k].toFixed(5)
+    refreshSpacing(z);
     $("feedback").innerHTML = feedback();
     if($("repeatPreview"))$("repeatPreview").innerHTML=groupStrip(current());
     for (const k of ["x", "y", "a"]) $("num-" + k).value = +z.parts[chosenPart][k].toFixed(5);
@@ -450,9 +456,9 @@ function togglePart(i){
 function placeTurnedPair(z){
  const [a,b]=z.parts, {w,h}=box(a);
  const dx=b.x-a.x,dy=b.y-a.y;
- if(z.autoP)z.P=w+Math.abs(dx)+Math.max(.001,c.m);
+ if(z.autoP)matchCopies(z);
  if(z.autoB)z.B=h+Math.abs(dy)+2*c.b;
- a.x=(z.P-w-dx)/2;
+ a.x=(z.P+endExtra(z)-w-dx)/2;
  a.y=(z.B-h-dy)/2;
  mirrorRow(z,0);
  z.rowGap=dy-h;
@@ -480,23 +486,28 @@ function adjustEnvelope(z,before){
    const resized=previous&&!z.autoB&&before.B!==z.B;
    if(z.autoB&&!protectedGroup(z)){
      if(z.autoP&&previous&&(p.a!==previous.a||c.m+q.w>z.P+1e-7)){
+       delete z.endExtra;
        z.P=q.w+Math.max(.001,c.m);
        p.x=c.m/2;
      }
      const angle=anchor?(p.a+180)%360:p.a;
-     const x=anchor?z.P-p.x-q.w:p.x;
+     const x=anchor?z.P+endExtra(z)-p.x-q.w:p.x;
      const minimum=turnedWidth(z,angle,x);
      z.B=z.rowGap==null?minimum:q.h+2*c.b+Math.abs(q.h+z.rowGap);
      p.y=(anchor===1)!==(z.rowGap < -q.h)?z.B-c.b-q.h:c.b;
    }
    mirrorRow(z,resized?0:anchor);
+   if(z.autoP&&!protectedGroup(z)&&previous)matchCopies(z);
    return;
  }
  if(!z.autoP&&!z.autoB)return
  fitVertical(z)
  const fitted={...z}
  fitGroup(fitted)
- if(z.autoP)z.P=Math.max(.01,fitted.P)
+ if(z.autoP){
+   if(z.parts.length>1&&!protectedGroup(z)&&!c.cutter)matchCopies(z);
+   else {z.P=Math.max(.01,fitted.P);delete z.endExtra}
+ }
  if(z.autoB)z.B=Math.max(.01,fitted.B)
 }
 function selectionControls(z){
@@ -599,8 +610,8 @@ function widthGrip(z){
 // Minimum horizontal offset reached when approaching from the right.
 // Check each vertex against the opposing segments expanded by the bridge.
 // Swapping the polygons and reversing X also covers edge/vertex contacts.
-function horizontalOffset(left,right) {
-  const m=Math.max(.001,c.m);
+function horizontalOffset(left,right,exact) {
+  const m=exact??Math.max(.001,c.m);
   let offset=-Infinity;
   function contact(vertices,segments,sign){
     for(const [x,y] of vertices){
@@ -617,15 +628,15 @@ function horizontalOffset(left,right) {
   }
   contact(left,edges(right),1);
   contact(right,edges(left),-1);
-  return Math.ceil((offset-1e-9)*100)/100;
+  return exact==null?Math.ceil((offset-1e-9)*100)/100:offset;
 }
 
 function pairTools(z){
   if(fullNest||z.parts.length!==2||(z.mode==="reverse"&&!acrossRows(z)))return "";
   if(protectedGroup(z))return "<small>Pro společné zarovnání odemkni oba díly a uvolni vazby.</small>";
-  return `<div class="row"><button id="sidePair" onclick="alignPair('side')">Vedle sebe</button>
-    <button id="stackPair" onclick="alignPair('stack')">Nad sebe</button>
-    <button class="primary" id="closePair" onclick="alignPair('close')">Přisunout k sobě</button>
+  return `<div class="row"><button id="sidePair" ontouchend="tapHistory(event)" onclick="alignPair('side')">Vedle sebe</button>
+    <button id="stackPair" ontouchend="tapHistory(event)" onclick="alignPair('stack')">Nad sebe</button>
+    <button class="primary" id="closePair" ontouchend="tapHistory(event)" onclick="alignPair('close')">Přisunout k sobě</button>
     <small>${opts.freeMove?"Přichycení je vypnuté.":`Táhni díl k druhému. Přichytí se na mezeru ${f(c.m)} mm. Tažením dál ho uvolníš.`}</small></div>`;
 }
 
@@ -665,7 +676,7 @@ function alignPair(kind){
   }
   z.autoP=z.autoB=true;
   if(acrossRows(z))placeTurnedPair(z);
-  else fitGroup(z);
+  else {fitGroup(z);if(!c.cutter)matchCopies(z);}
   const issue=validPlan(z)[0];
   if(issue)return alert(issue+". Zkus jiné natočení dílů.");
   remember(snapshot());
@@ -720,7 +731,7 @@ function snapPair(z,t,scale){
   if(acrossRows(z)){
     const dx=b.x-a.x+(best.key==="x"?best.shift:0);
     const dy=b.y-a.y+(best.key==="y"?best.shift:0);
-    if((!z.autoP&&Math.abs(dx)+a.w>z.P+1e-7)||(!z.autoB&&Math.abs(dy)+a.height+2*c.b>z.B+1e-7))return false;
+    if((!z.autoP&&Math.abs(dx)+a.w>z.P+endExtra(z)+1e-7)||(!z.autoB&&Math.abs(dy)+a.height+2*c.b>z.B+1e-7))return false;
   }
   t[best.key]+=best.shift;
   return true;

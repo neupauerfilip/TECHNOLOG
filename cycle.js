@@ -535,11 +535,11 @@ function overviewSVG(state) {
   function holes(i,n,color){
     if(!n)return "";
     const p=z.parts[i], q=partAt(p.a,p.x,p.y);
-    const start=L-r.start-(i===0?n:r.groups)*P;
-    const points=q.p.map(([x,y])=>[x,B-y].join(",")).join(" ");
+    const start=L-r.start-(i===0?n:r.groups)*P-endExtra(z)+p.x;
+    const points=q.p.map(([x,y])=>[x-p.x,B-y].join(",")).join(" ");
     // Repeating SVG tiles avoid one DOM element per part on long strips.
     return `<defs><pattern id="rowTile${i}" x="${start}" y="0" width="${P}" height="${B}" patternUnits="userSpaceOnUse" viewBox="0 0 ${P} ${B}" preserveAspectRatio="none"><polygon points="${points}" fill="#fff" stroke="${color}" stroke-width="${Math.min(1.5,B/80)}"/></pattern></defs>
-      <rect data-row="${i+1}" data-count="${n}" x="${start}" y="0" width="${n*P}" height="${B}" fill="url(#rowTile${i})"/>`;
+      <rect data-row="${i+1}" data-count="${n}" x="${start}" y="0" width="${(n-1)*P+q.w}" height="${B}" fill="url(#rowTile${i})"/>`;
   }
   const cap=12/scale;
   return `<svg id="cycle" viewBox="0 0 650 260" role="img" aria-label="${title}">

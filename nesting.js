@@ -57,7 +57,7 @@ function nestSVG(full = false, z = current(), preview = false, repeats = 1, snap
         ? 12
         : Math.min(500, stock(z).groups)
       : preview ? repeats : 1,
-    W = z.P * Math.max(1, n),
+    W = z.P * Math.max(1, n)+endExtra(z),
     h = "";
   for (let j = 0; j < Math.max(1, n); j++)
     z.parts.forEach((p, i) => {
@@ -81,7 +81,7 @@ function validPlan(z = current(), bad = new Set()) {
   for (let p of a)
     if (
       p.x < 0 ||
-      p.x + p.w > z.P + 1e-7 ||
+      p.x + p.w > z.P + endExtra(z) + 1e-7 ||
       p.y < c.b + (c.cutter === 2 ? c.trim : 0) - 1e-7 ||
       p.y + p.height > z.B - c.b - (c.cutter ? c.trim : 0) + 1e-7
     ) {
@@ -109,6 +109,10 @@ function validPlan(z = current(), bad = new Set()) {
             bad.add(j);
             err.push("Kolize nebo nedostatečný můstek");
           }
+  if(endExtra(z)&&z.P<repeatPitch(z,Math.max(1e-7,c.m))-1e-7){
+    z.parts.forEach((_,i)=>bad.add(i));
+    err.push("Krok je příliš malý pro navazující díly");
+  }
   return [...new Set(err)];
 }
 function followsLayout(){
@@ -134,7 +138,7 @@ function stock(z, turn = opts.turn) {
     : Number(width + 1e-8 >= z.B);
   const groups = continuous
     ? 1
-    : Math.max(0, Math.floor((available + 1e-8) / z.P));
+    : Math.max(0, Math.floor((available - endExtra(z) + 1e-8) / z.P));
   const pieces = groups * strips * z.parts.length;
   return {
     groups,
@@ -251,7 +255,7 @@ function reverseRegistration(z) {
   }
   const length = s.length - 2 * s.trim,
     start = opts.startWaste || 0;
-  const second = length - start - s.groups * z.P;
+  const second = length - start - s.groups * z.P - endExtra(z);
   const [a, b] = z.parts,
     first = partAt(a.a, a.x, a.y),
     other = partAt(b.a, b.x, b.y);
@@ -323,7 +327,7 @@ function mirrorRow(z, anchor) {
   const target = z.parts[1-anchor];
   const pose = {
     a: (part.a+180)%360,
-    x: z.P-part.x-q.w,
+    x: z.P+endExtra(z)-part.x-q.w,
     y: z.B-part.y-q.height
   };
   if (target.locked || target.link || part.link) {

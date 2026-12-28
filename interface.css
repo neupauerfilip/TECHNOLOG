@@ -245,3 +245,6 @@ body.guided .choices .layoutDrawing{grid-column:1;grid-row:2;display:block;paddi
   body.guided .choices .chooseLayout{width:100%}
   body.guided .compareHead h2{font-size:17px}
 }
+body .liveGaps input{width:82px;min-width:0;font-variant-numeric:tabular-nums}
+body #gapError:not(:empty){padding:8px;background:#fff0e8;color:#8f2d16}
+body .liveGaps input[type=checkbox]{width:20px;min-height:20px}
