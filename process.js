@@ -20,7 +20,7 @@ function stockSummary() {
       : 0);
   const extra =
     s.continuous && coilLength
-      ? ` · přibližně ${Math.floor(coilLength / current().P) * s.pieces} ks ze svitku bez koncových ztrát`
+      ? ` · přibližně ${Math.max(0,Math.floor((coilLength-endExtra(current())) / current().P)) * s.pieces} ks ze svitku bez koncových ztrát`
       : "";
   return `<p>${s.continuous ? "Svitek · využití na jednu periodu" : s.strips + " pásů × " + s.groups + " skupin × " + current().parts.length + " ks = <b>" + s.pieces + " ks</b> · odpad na koncích " + f(opts.startWaste || 0) + " + " + f(opts.endWaste || 0) + " mm"} · šířka polotovaru ${f(s.width)} mm${extra}</p>`;
 }

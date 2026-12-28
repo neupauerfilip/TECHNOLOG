@@ -73,8 +73,9 @@ function wasteView() {
   const stripWidth = stockMode === "sheet" ? z.B : s.width;
   const trimmedLength = s.continuous ? z.P : s.length - 2 * s.trim;
   const stripArea = stripWidth * s.strips * trimmedLength;
-  const consumed = s.groups * z.P * stripWidth * s.strips;
-  const edge = c.b * 2 * s.groups * z.P * s.strips;
+  const usedLength=s.groups*z.P+(s.continuous?0:endExtra(z));
+  const consumed = usedLength * stripWidth * s.strips;
+  const edge = c.b * 2 * usedLength * s.strips;
   const trimWaste = c.cutter * c.trim * z.P * s.groups * s.strips;
   const values = {
     Ostřih: trimWaste,
