@@ -11,7 +11,7 @@ Každé písmeno představuje samostatně vratnou dodávku s testem uvedeným ve
 | Etapa, řádky TXT | Stav | Dodávky a minimální kontrola |
 |---|---|---|
 | 0, 1–5 | V | Audit 5a77c89 a zálohy. Porovnat vzdálené větve, HTTP, tagy, lokální diff a původní chybu. |
-| 1, 14–15 | V pro šířku | e406e86, viz REGRESE-046. Nasazení čeká. Celý modul zůstává R. |
+| 1, 14–15 | V pro šířku | e406e86, viz REGRESE-046. Nasazeno na gh-pages v 2e4c3ff. Celý modul zůstává R. |
 | 2, 8–12 a 76–90 | R | A zachytit dosavadní vstupy a výsledky. B čtecí adaptér. C samostatný výpočet. D české klíče, motivy a dostupnost. E lokální PWA. Podrobnosti níže. |
 | 3, 88–97 | R | A jednotný záznam a první doložená materiálová karta včetně licence. B editace, kopie a historie bez přepisu originálu. C CSV, pak XLSX s náhledem, jednotkami a duplicitami. D archiv knihovny, snapshot a graf závislostí. E migrovat kopii starého projektu, obnovit po chybě zápisu. Aktualizace knihovny nesmí změnit starý výpočet. |
 | 4, 14–15 | R | A schválit školní referenční výpočty a nezávisle zkontrolovat síly, vůli, souřadnice a práci. B označit nejisté vstupy a chybějící tabulky. C prověřit vynechání kroků, více řad, soudržnost a společnou hranu na kladném i záporném případě. D ověřit náběh, doběh, kolize a druhé ustavení se skutečnými nástroji. E porovnat každý zdvih s výpočtem a výkresem v protokolu. |
@@ -36,7 +36,7 @@ Každé písmeno představuje samostatně vratnou dodávku s testem uvedeným ve
 
 ## Ochrana stříhání a plán nejbližší etapy
 
-Navrhuji schválit pouze 2A. Ta smí přidat testy, anonymní referenční data a dokumentaci. Nesmí měnit běhové soubory, schéma, adresu aplikace ani úložiště.
+2A schválena. [Výsledky 2A](REGRESE-2A.md) – přejímka pozastavena kvůli typu přílohy. Ta smí přidat testy, anonymní referenční data a dokumentaci. Nesmí měnit běhové soubory, schéma, adresu aplikace ani úložiště.
 
 1. Na kopii tagu backup/technolog-0.46 zachytit geometrické vstupy, počty kusů, odpad, stanice, akce, první a ustálené síly ze vzoru §59. Referenční výsledky přepočítat nezávisle podle CALCULATIONS.md. Porovnat i nulové a neplatné vstupy, dvě řady, zámky, ruční dorazy a příliš malý můstek.
 2. Přidat malé licenčně čisté archivy v32 s původní i automatickou šířkou a anonymní starší projekty podle dostupnosti. Porovnat po otevření, uložení a opětovném otevření souřadnice, orientace, ID, zdroje, geometrii, originální přílohy, vlastní karty, ruční časování a výsledky. Nepoužívat školní soubory v Gitu bez oprávnění.

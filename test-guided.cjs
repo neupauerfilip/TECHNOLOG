@@ -14,14 +14,15 @@ const assert=require("node:assert/strict");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||"/usr/bin/chromium"});
  try{
- for(const mobile of [false,true]){
- const p=await browser.newPage({viewport:{width:mobile?390:1300,height:840},isMobile:mobile,hasTouch:mobile});
+ for(const [width,height] of [[1300,840],[390,840],[840,390]]){
+ const mobile=width<1000;
+ const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
  p.setDefaultTimeout(4000);
  p.on("pageerror",e=>{throw e});
  p.on("dialog",d=>d.accept());
  const click=selector=>mobile?p.tap(selector):p.click(selector);
  await p.goto("http://127.0.0.1:8422/index.html?ukazka=plan");
- const screen=async name=>p.screenshot({path:"/tmp/"+name+mobile+".png"});
+ const screen=async name=>p.screenshot({path:"/tmp/"+name+width+".png"});
  await screen("plan");
  for(const [button,mode,tools] of [["rows2","double",2],["passes2","across",1],["rows1","reverse",1],["passes1","single",1]]){
  await click("#"+button);
@@ -93,7 +94,7 @@ const assert=require("node:assert/strict");
        data.opts.library[0].data===old.opts.library[0].data;
    },bytes));
  }
- await p.close();console.log(mobile?"mobile OK":"desktop OK");
+ await p.close();console.log(width,height,"OK");
  }
  }finally{server.close();await browser.close()}
 })()

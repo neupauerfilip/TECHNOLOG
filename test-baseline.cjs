@@ -1,0 +1,123 @@
+const {chromium}=require("playwright");
+
+const server = require("http")
+  .createServer((req, res) => {
+    const path = req.url.split("?")[0].slice(1);
+    if (!/^(vendor\/)?[\w.-]+$/.test(path) || !path.includes("."))
+      return res.end();
+    require("fs").readFile(__dirname + "/" + path, (err, data) =>
+      res.end(data),
+    );
+  })
+  .listen(8462, "127.0.0.1");
+const assert=require("node:assert/strict");
+const fs = require("node:fs");
+const close = (actual, expected) =>
+  assert.ok(Number.isFinite(actual) && Math.abs(actual - expected) < 1e-6,
+    actual + " ≠ " + expected);
+
+// §59. Délka a lokální střed hrany v mm, bez volání geometrie aplikace.
+const inner = [[12*Math.PI,18,18],[10*Math.PI,44,44],[44+10*Math.PI,41,17]];
+const outer = [[90,45,0],[25,90,12.5],[30,75,25],[35,60,42.5],
+  [45,37.5,60],[15*Math.SQRT2,7.5,52.5],[45,0,22.5]];
+function checkForce(actual, steady) {
+  const edges = steady ? inner.concat(outer.map(([l,x,y])=>[l,x+93,y])) : inner;
+  const length = edges.reduce((s,[l])=>s+l,0);
+  close(actual.length,length);
+  close(actual.Ft,length*1.2);
+  close(actual.F,length*1.68);
+  close(actual.x,1.5+edges.reduce((s,[l,x])=>s+l*x,0)/length);
+  close(actual.y,3+edges.reduce((s,[l,,y])=>s+l*y,0)/length);
+}
+
+const differences = [];
+async function check(browser,width,height,v) {
+  const file = __dirname + "/fixtures/v32-" + v + ".tech";
+  const bytes = fs.readFileSync(file);
+  const errors = [];
+  let input = bytes.toString("base64"), previous;
+  for (let pass=0; pass<2; pass++) {
+    const page = await browser.newPage({viewport:{width,height},isMobile:width<1000,hasTouch:width<1000});
+    page.on("pageerror", e=>errors.push(e.message));
+    page.on("dialog", d=>{errors.push(d.message()); return d.dismiss()});
+    await page.goto("http://127.0.0.1:8462/index.html?ukazka=plan");
+    const {saved,source,now,result} = await page.evaluate(async data=>{
+      const file = new File([Uint8Array.from(atob(data),x=>x.charCodeAt(0))],"ref.tech");
+      const source = await unpack(file);
+      await load(file);
+      const now = JSON.parse(JSON.stringify(projectData()));
+      const saved = btoa(String.fromCharCode(...archive()));
+      const {shift,cuts,error} = sim(actions.length);
+      const result = {
+        shift,cuts,error,issues:planIssues(),stock:stock(manual),area:net(),
+        first:resultant(activeLoads(0)),last:resultant(activeLoads()),
+        stations:activeLoads().map(x=>x.station),
+        waste:Array.from(new DOMParser().parseFromString(wasteView(),"text/html")
+          .querySelectorAll("p"), p=>Number(p.textContent.split("·")[1].replace(/\s/g,"").replace(",","."))),
+        invalid:[0,-1,null].map(t=>{
+          const copy=structuredClone(now);
+          copy.c.t=t;
+          try { checkProject(copy); return false } catch { return true }
+        })
+      };
+      manual.P=92;
+      result.bridge=validPlan();
+      result.blocked=projectData().calculations===null;
+      return {saved,source,now,result};
+    }, input);
+    await page.close();
+    assert.deepEqual(errors,[]);
+    for (const k of ["G","manual","c","variants","actions","stops","calculations","stockMode"])
+      assert.deepEqual(now[k],source[k],k);
+    for(const k of ["source","materials","customCycle"])
+      assert.deepEqual(now.opts[k],source.opts[k],k);
+    const doc=now.opts.library[0];
+    assert.equal(doc.name,"obrys.json");
+    assert.equal(doc.original,true);
+    assert.equal(doc.data,source.opts.library[0].data);
+    assert.equal(Buffer.from(doc.data.split(",")[1],"base64").toString(),JSON.stringify(now.G));
+    if (previous) {
+      const original=previous.opts.library[0];
+      if(doc.prefix!==original.prefix){
+        assert.equal(original.prefix,"data:application/json;base64");
+        assert.equal(doc.prefix,"data:application/octet-stream;base64");
+        differences.push([width,height,v,original.prefix,doc.prefix]);
+        original.prefix=doc.prefix; // Pouze pro kontrolu zbytku dat.
+      }
+      assert.deepEqual(now,previous);
+    }
+    previous=now;
+    input=saved;
+    const B=v===45?66:129, n=v===45?21:42, area=4237.5-86*Math.PI-220;
+    assert.equal(now.manual.B,B);
+    assert.equal(now.manual.P,93);
+    assert.equal(v===45?now.manual.parts[0].locked:now.manual.autoB,true);
+    assert.equal(now.actions[0][2],1.7);
+    assert.deepEqual(result.issues,[]);
+    assert.equal(result.error,"");
+    assert.equal(result.shift,1953);
+    assert.deepEqual(result.cuts,Array.from({length:22},(_,i)=>i));
+    assert.deepEqual(result.stations,[0,0,0,1,1,1,1,1,1,1]);
+    assert.deepEqual(result.invalid,[true,true,true]);
+    assert.match(result.bridge.join(" "),/můstek/);
+    assert.ok(result.blocked);
+    assert.equal(result.stock.pieces,n);
+    close(result.area,area);
+    close(result.stock.eta,100*n*area/(B*2000));
+    const waste=[0,n*area,n*(4237.5-area),1953*(B-6)-n*4237.5,6*1953,47*B,0];
+    assert.deepEqual(result.waste,waste.map(x=>+x.toFixed(2)));
+    checkForce(result.first,false);
+    checkForce(result.last,true);
+  }
+  assert.deepEqual(fs.readFileSync(file),bytes);
+  console.log(width,height,v,"kontroly dokončeny");
+}
+
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||"/usr/bin/chromium"});
+  try {
+    for(const [w,h] of [[1300,840],[390,840],[840,390]])
+      for(const v of [45,46]) await check(browser,w,h,v);
+    assert.deepEqual(differences,[], "2A – změna typu přílohy po uložení");
+  } finally { await browser.close() }
+})().finally(()=>server.close()).catch(e=>{console.error(e);process.exitCode=1});

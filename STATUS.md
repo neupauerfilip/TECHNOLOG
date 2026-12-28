@@ -1,3 +1,5 @@
+> 0.46 nasazena. [2A – výsledky a otevřená chyba příloh](docs/REGRESE-2A.md). Přesun do 2B pozastaven.
+
 > [Aktuální audit](docs/AUDIT-0.md) · [Evidence a plán](docs/PLAN.md) · [Ověření 0.46](docs/REGRESE-046.md). Níže je ponechána starší evidence.
 
 # Evidence požadavků TECHNOLOG 0.34
