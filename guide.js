@@ -173,8 +173,7 @@ function pickRow(i) {
   });
 }
 function guidePlan(z, p, num) {
-  const best = bestRow(),
-    fixed = protectedGroup(z) ? "disabled" : "",
+  const fixed = protectedGroup(z) ? "disabled" : "",
     locked = p.locked ? "disabled" : "";
   return `${patternPicker(z)}<div class="editor"><div><div class="bar"><b>${fullNest?"Celý pás":"Skupina · "+z.parts.length+" ks"}</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Upravit skupinu" : "Ukázat celý pás"}</button></div>
  <div class="widthBar">${num("B","Šířka pásu (mm)",z.B)}
@@ -186,8 +185,8 @@ function guidePlan(z, p, num) {
  <aside><div class="row"><label>Polotovar<select id="stock" onchange="stockMode=this.value;suggestPlans();render()">${["strip", "coil", "sheet"].map((m, i) => `<option value="${m}" ${stockMode === m ? "selected" : ""}>${["Pás", "Svitek", "Tabule"][i]}</option>`).join("")}</select></label>
  ${stockMode === "coil" ? "" : field("L", "Délka (mm)")}${stockMode === "sheet" ? field("W", "Šířka tabule (mm)") : ""}
  <label>Max. kusů na zdvih<input type="number" min="1" value="${opts.limit || 1}" onchange="if(+this.value>0&&Number.isInteger(+this.value))opts.limit=+this.value;render()"></label>
- <button onclick="manualStart()">Vlastní plán</button><button class="primary" ${fixed} onclick="refineRows(()=>{render();document.querySelector('.variants').open=true})">Navrhnout nejlepší variantu</button><div id="searchStatus"></div></div>
- <details class="variants"><summary>Porovnat rozložení</summary><div class="choices">${variants.map((v, i) => strategyCard(v, i, best, fixed)).join("")}</div></details>
+ <button onclick="manualStart()">Vlastní plán</button><button class="primary" ${fixed} onclick="refineRows(()=>{render();compareLayouts()})">Navrhnout nejlepší variantu</button><div id="searchStatus"></div></div>
+ <button class="variants" aria-haspopup="dialog" onclick="compareLayouts()">Porovnat rozložení</button>
  <label><input type="checkbox" id="snapGuide" ${opts.freeMove ? "" : "checked"} onchange="opts.freeMove=!this.checked;render()"> Přichytit k mřížce a dílům</label><h3>Pás (mm)</h3><div class="fields">${num("P", z.P === feedPattern(z).step ? "Krok" : "Délka skupiny", z.P)}${num("m", "Min. můstek", c.m)}${num("b", "Min. okraj", c.b)}</div>
  ${acrossRows(z) ? "<small>Přisunout řady využije výřezy obou dílů. Šířku můžeš také zadat nad výkresem.</small>" : ["P"].map((k, i) => `<p><label><input type="checkbox" ${z["auto" + k] ? "checked" : ""} onchange="edit(z=>z.auto${k}=this.checked)"> Automatická délka skupiny</label></p>`).join("")}
  ${arrayControls(z)}${savedLayouts()}${trimControls()}${linkPanel(z, p)}<details><summary>Poloha a úhel</summary><div class="fields">${num("move", "Posun (mm)", moveStep)}${num("angle", "Úhlový krok", angleStep)}${num("x", "X", p.x, locked)}${num("y", "Y", p.y, locked)}${num("a", "Úhel (°)", p.a, locked)}</div></details></aside></div>`;

@@ -1,15 +1,54 @@
+function compareLayouts() {
+  const best=bestRow(), fixed=protectedGroup(manual) ? "disabled" : "";
+  const dialog=document.createElement("dialog");
+  dialog.className="layoutCompare";
+  dialog.setAttribute("aria-labelledby","comparisonTitle");
+  dialog.innerHTML=`<div class="compareHead"><h2 id="comparisonTitle">Porovnat rozložení</h2>
+    <button autofocus onclick="this.closest('dialog').close()">Zavřít ×</button></div>
+    <p>${fixed?"Pro výběr nejdřív uvolni zámky a vazby. ":""}Kliknutím zvětšíš výkres. Náhledy ukazují opakování skupiny. ${stockMode==="coil"?"Využití se počítá pro jednu periodu svitku.":""}</p>
+    <div class="choices">${variants.map((v,i)=>strategyCard(v,i,best,fixed)).join("")}</div>`;
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+function enlargeLayout(button) {
+  const zoom=document.createElement("dialog");
+  zoom.className="layoutCompare enlarged";
+  const name=button.closest("article").querySelector("h3").textContent;
+  zoom.setAttribute("aria-label",name);
+  zoom.innerHTML=`<div class="compareHead"><h2>${esc(name)}</h2><button autofocus onclick="this.closest('dialog').close()">Zpět k porovnání</button></div>`;
+  zoom.append(button.querySelector("svg").cloneNode(true));
+  zoom.onclose=()=>zoom.remove();
+  document.body.append(zoom);
+  zoom.showModal();
+}
 function strategyCard(z, i, best, fixed) {
-  const s = stock(z),
-    p = feedPattern(z);
-  const issue =
-    validPlan(z)[0] ||
-    (z.mode === "reverse" && reverseRegistration(z).error) ||
+  const s=stock(z), p=feedPattern(z);
+  const title=["Jedna řada","Dvě řady","Jedna řada · dva průchody","Dvě řady · dva průchody"][i];
+  const issue=validPlan(z)[0] ||
+    (z.mode==="reverse" && (s.continuous ? "Pro otočení zvol pás s délkou místo svitku." : reverseRegistration(z).error)) ||
     (!s.pieces && "Nevychází ani jedna skupina.");
-  const warning =
-    issue ||
-    toolingIssue(z) ||
-    (i === best ? "✓ Doporučeno podle využití" : i >= 2 ? "Ověř druhé ustavení" : "");
-  return `<button ${fixed} onclick="pickRow(${i})">${nestSVG(false, z, true)}<span>${["Jedna řada", "Dvě řady", "Jedna řada · dva průchody", "Dvě řady · dva průchody"][i]}<br><b>${issue ? "Nevyhovuje" : practice() ? "" : f(s.eta) + " %"}</b><br><small>Šířka ${f(z.B)} · krok ${f(p.step)} mm<br>${issue ? "—" : s.pieces} ks${s.continuous ? " / skupinu" : ""} · průchody ${p.passes}<br>Obvodové střižníky ${p.tools.length}</small><br>${esc(warning)}</span></button>`;
+  const limit=toolingIssue(z);
+  const recommended=!issue && !limit && i===best && !practice();
+  const note=issue || (limit ? "Zvyš limit na "+p.tools.length+" ks za zdvih." :
+    recommended ? "Doporučeno podle využití" : i>=2 ? "Ověř druhé ustavení" : "");
+  const repeats=Math.min(6,Math.max(1,Math.round(1.35*z.B/z.P)),s.continuous?6:Math.max(1,s.groups));
+  return `<article class="layoutOption ${recommended?"recommended":""}">
+    <h3>${title}</h3>
+    <div class="layoutInfo">
+      ${issue?'<strong class="problem">Nevyhovuje</strong>':practice()?"":`<div><strong>${f(s.eta)} %</strong> využití</div>`}
+      <div>Šířka ${f(z.B)} mm · krok ${f(p.step)} mm</div>
+      <div>${issue?"":s.pieces+(s.continuous?" ks ve skupině":" ks celkem")+" · "}průchody ${p.passes}</div>
+      <div>Obvodové střižníky ${p.tools.length}</div>
+      <small class="${issue||limit?"problem":""}">${esc(note)}</small>
+      <button class="chooseLayout ${recommended?"primary":""}" ${fixed||issue?"disabled":""}
+        onclick="this.closest('dialog').close();pickRow(${i})">Vybrat rozložení</button>
+    </div>
+    <button class="layoutDrawing" aria-label="Zvětšit náhled – ${title}" onclick="enlargeLayout(this)">
+      ${nestSVG(false,z,true,repeats)}
+      <span aria-hidden="true">${toolIcon("M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M6 10h8M10 6v8")}</span>
+    </button>
+  </article>`;
 }
 function reversePreview(z) {
   if (z.mode !== "reverse") return "";
