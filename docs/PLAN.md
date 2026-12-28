@@ -12,7 +12,7 @@ Každé písmeno představuje samostatně vratnou dodávku s testem uvedeným ve
 |---|---|---|
 | 0, 1–5 | V | Audit 5a77c89 a zálohy. Porovnat vzdálené větve, HTTP, tagy, lokální diff a původní chybu. |
 | 1, 14–15 | V pro šířku | e406e86, viz REGRESE-046. Nasazeno na gh-pages v 2e4c3ff. Celý modul zůstává R. |
-| 2, 8–12 a 76–90 | R | A a B ověřeny pro archiv v32 a modul cutting. C samostatný výpočet. D české klíče, motivy a dostupnost. E lokální PWA. Podrobnosti níže. |
+| 2, 8–12 a 76–90 | R | A a B ověřeny pro archiv v32 a modul cutting. C samostatný výpočet. D české klíče, motivy a dostupnost. [E lokální PWA ověřena v Chromiu](OFFLINE-2E.md). Podrobnosti níže. |
 | 3, 88–97 | R | A jednotný záznam a první doložená materiálová karta včetně licence. B editace, kopie a historie bez přepisu originálu. C CSV, pak XLSX s náhledem, jednotkami a duplicitami. D archiv knihovny, snapshot a graf závislostí. E migrovat kopii starého projektu, obnovit po chybě zápisu. Aktualizace knihovny nesmí změnit starý výpočet. |
 | 4, 14–15 | R | A schválit školní referenční výpočty a nezávisle zkontrolovat síly, vůli, souřadnice a práci. B označit nejisté vstupy a chybějící tabulky. C prověřit vynechání kroků, více řad, soudržnost a společnou hranu na kladném i záporném případě. D ověřit náběh, doběh, kolize a druhé ustavení se skutečnými nástroji. E porovnat každý zdvih s výpočtem a výkresem v protokolu. |
 | 5, 59–60 a 68–69 | N | A mezní rozměry a pole ISO 286 na hranici rozsahu. B výběr uložení a lisovaný spoj s kontrolou předpokladů. C průřez, statika a nosník se součtem reakcí. D části strojů po skupinách dle §12, přímý i inverzní příklad a zpětná kontrola. |

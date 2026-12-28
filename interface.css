@@ -198,3 +198,8 @@ body .worktabs button[aria-current=page]:hover{color:var(--accent)}
  body.guided .widthBar #num-B{width:68px}
  body .worktabs button{scroll-margin-inline:10px}
 }
+#connectivity{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0}
+#offlineState{font-size:12px}
+#localProjects{margin-top:12px;color:var(--muted)}
+#localProjects summary{font-size:13px}
+#recent button{overflow-wrap:anywhere;text-align:left}

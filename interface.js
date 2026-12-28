@@ -69,7 +69,9 @@ function startScreen(){
     <div class="startActions"><div class="discipline">${uiText.category}</div><h2>${uiText.title}</h2><p>${uiText.intro}</p>
     <div class="row"><button class="primary" id="start" onclick="welcome=false;go(0)">${toolIcon("M12 5v14M5 12h14")}${uiText.start}</button>
     <button onclick="$('openTech').click()">${toolIcon("M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8Z")}${uiText.open}</button>
-    <input id="openTech" hidden type="file" accept=".tech" onchange="load(this.files[0])"></div></div>
+    <input id="openTech" hidden type="file" accept=".tech" onchange="load(this.files[0])"></div>
+    <details id="localProjects" ontoggle="if(this.open)showRecent()"><summary>Rozpracované projekty v tomto zařízení</summary>
+      <div id="recent"></div><small>Pro trvalou zálohu ulož soubor .tech.</small></details></div>
     <div class="studyPanel">${stripStudy()}</div></div>
     <h3>${uiText.examples}</h3><div class="samples">${uiText.samples.map(([route,title,note],i)=>
       `<a href="?v=051&ukazka=${route}" target="_blank" rel="noopener">${toolIcon(paths[i])}<div><b>${title}</b><small>${note}</small></div><i aria-hidden="true">${toolIcon("M5 19 19 5M6 5h13v13")}</i></a>`).join("")}</div></div>`;
