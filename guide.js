@@ -4,17 +4,7 @@ let guided = true,
   materialReady = false,
   customMaterial = false;
 const pages = [0, 7, 1, 6, 2, 4, 8, 5, 9],
-  names = [
-    "Projekt a výstřižek",
-    "Materiál",
-    "Nástřihový plán",
-    "Pracovní operace",
-    "Cyklus a dorazy",
-    "Výpočty a těžiště",
-    "Konstrukční parametry",
-    "Výstupy",
-    "Knihovna",
-  ];
+  names = uiText.sections;
 function switchMode() {
   guided = !guided;
   if (guided) {
@@ -52,15 +42,14 @@ function guideBlock() {
 }
 function render() {
   document.body.classList.toggle("guided", guided);
-  $("mode").textContent = guided ? "Všechny nástroje" : "Jednoduchý režim";
+  $("mode").textContent = guided ? uiText.advanced : uiText.simple;
   $("nav").hidden = guided;
   $("next").innerHTML = $("steps").innerHTML = "";
   if (!guided) return renderFull();
   const root = $("content"),
     i = pages.indexOf(tab);
   if (welcome) {
-    root.innerHTML = `<div class="welcome"><div><small>TECHNOLOG  /  DÍLNA</small><h2>Co chceš navrhnout?</h2><p>Začni výkresem a krok za krokem vytvoř protokol.</p>
- <button class="primary" id="start" onclick="welcome=false;go(0)">Střižník →</button> <a href="?v=046&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a> <a href="?v=046&ukazka=vedeni" target="_blank" rel="noopener">Rozmístit dorazy ↗</a> <a href="?v=046&ukazka=doraz" target="_blank" rel="noopener">Spodní doraz ↗</a> <a href="?v=046&ukazka=3d" target="_blank" rel="noopener">3D pracovní cyklus ↗</a> <label class="file">Otevřít projekt<input hidden type="file" accept=".tech" onchange="load(this.files[0])"></label></div><div class="drawing">${partView()}</div></div>`;
+    root.innerHTML = startScreen();
     return;
   }
   if (i < 0) {
@@ -71,7 +60,7 @@ function render() {
   const activeTab=document.querySelector(".worktabs [aria-current=page]");
   if(activeTab)activeTab.parentElement.scrollLeft=activeTab.offsetLeft-activeTab.parentElement.offsetLeft-90;
   if (tab === 0)
-    root.innerHTML = `<div class="welcome"><div><h3>${partReady ? esc(G.name || "Ukázkový díl") : "Nahraj obrys výstřižku"}</h3><p>${partReady ? f(bounds(G.outer).w) + " × " + f(bounds(G.outer).h) + " mm · Otvory: " + G.holes.length : "Vyber soubor DXF z počítače nebo telefonu."}</p><label class="file primary">↑ ${partReady ? "Změnit DXF" : "Vybrat DXF"}<input hidden type="file" id="dxf" accept=".dxf" onchange="importPart(this.files[0])"></label> <span id="cadStatus"></span>${partReady ? "" : '<button onclick="startPart();render()">Zkusit ukázku</button>'}</div><div class="drawing">${partReady ? partView() : "<strong>DXF</strong>"}</div></div>`;
+    root.innerHTML = `<div class="welcome"><div><h3>${partReady ? esc(G.name || "Ukázkový díl") : "Nahraj obrys výstřižku"}</h3><p>${partReady ? f(bounds(G.outer).w) + " × " + f(bounds(G.outer).h) + " mm · Otvory: " + G.holes.length : "Vyber soubor DXF z počítače nebo telefonu."}</p><button class="primary" onclick="$('dxf').click()">↑ ${partReady ? "Změnit DXF" : "Vybrat DXF"}</button><input hidden type="file" id="dxf" accept=".dxf" onchange="importPart(this.files[0])"> <span id="cadStatus"></span>${partReady ? "" : '<button onclick="startPart();render()">Zkusit ukázku</button>'}</div><div class="drawing">${partReady ? partView() : "<strong>DXF</strong>"}</div></div>`;
   if (tab === 7) root.innerHTML = guideMaterial();
   if (tab === 1) nestRender();
   if (tab === 6)
