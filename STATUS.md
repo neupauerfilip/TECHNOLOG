@@ -1,3 +1,5 @@
+> [0.56 – přichycení dílů a šířka pásu](docs/PRICHYCENI-056.md).
+
 > [0.55 – ruční rozmístění při otočení pásu](docs/ROZMISTENI-055.md).
 
 > [0.54 – větší náhledy rozložení](docs/POROVNANI-054.md).
