@@ -227,7 +227,7 @@ async function refineRows(done) {
 function reverseRegistration(z) {
   const s = stock(z);
   if (s.continuous)
-    return { error: "Před otočením oddělte konečný pás a zadejte jeho délku." };
+    return { error: "Svitek nelze otočit pro druhý průchod. V nástřihu zvol pás s délkou nebo jeden průchod ze svitku." };
   if (c.cutter) return { error: "Druhý průchod s ostřihem není podporován." };
   if (!s.groups || !s.strips)
     return { error: "Na polotovar se nevejde úplná perioda." };

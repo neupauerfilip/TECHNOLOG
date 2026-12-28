@@ -198,3 +198,13 @@ body .worktabs button[aria-current=page]:hover{color:var(--accent)}
  body.guided .widthBar #num-B{width:68px}
  body .worktabs button{scroll-margin-inline:10px}
 }
+#connectivity{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0}
+#offlineState{font-size:12px}
+#localProjects{margin-top:12px;color:var(--muted)}
+#localProjects summary{font-size:13px}
+#recent button{overflow-wrap:anywhere;text-align:left}
+.coilOptions{padding:14px;border-left:3px solid var(--accent);background:var(--rail);margin-bottom:12px}
+.coilOptions p{margin:8px 0}
+.coilOptions label{flex-wrap:wrap}
+.coilOptions small{display:block;margin:6px 0}
+.coilOptions #keepCoil{margin:6px 8px 6px 0}

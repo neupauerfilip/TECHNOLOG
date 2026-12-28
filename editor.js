@@ -23,8 +23,15 @@ function remember(state) {
 }
 function restore(from, to) {
   if (!from.length) return;
-  to.push(snapshot());
   const state = from.pop();
+  if (state.stockChange) {
+    to.push({...snapshot(),stockChange:coilSettings()});
+    const {stockMode:mode,L,...settings}=state.stockChange;
+    stockMode=mode;
+    c.L=L;
+    Object.assign(opts,settings);
+    queueDraft();
+  } else to.push(snapshot());
   ({ manual, chosenPart, actions, stops, cursor } = state);
   Object.assign(c, {
     m: state.m,
@@ -124,9 +131,55 @@ function planIssues() {
     errors.push("Tloušťka je mimo rozsah materiálu");
   return errors;
 }
+// Both editors use the same remedy. Keep the two poses exactly as drawn.
+function coilOptions(z) {
+  const count = feedPattern({...z, mode:"double"}).tools.length;
+  const fixed = !opts.fitStock && Math.abs(opts.stripWidth-z.B)>1e-6;
+  return `<div class="coilOptions">
+    <strong>Svitek · 2 průchody</strong>
+    <p>Po prvním průchodu je potřeba pás otočit o 180°. Jak budeš podávat plech?</p>
+    <form class="row" onsubmit="event.preventDefault();resolveCoil(true)">
+      <label>Délka jednoho pásu (mm) <input id="cutLength" type="number" step="any" min="0.01" required value="${c.L}"></label>
+      <button class="primary" id="cutStrip">Použít pás šířky ${f(z.B)} mm · 2 průchody</button>
+    </form>
+    <small>Jedna sada střižníků. ${fixed?`Zadaná šířka svitku je ${f(opts.stripWidth)} mm. Potvrzením nastavíš šířku odděleného pásu na ${f(z.B)} mm. Ověř dostupnou šířku.`:"Zadej délku odstřiženého kusu, ne celého svitku."}</small>
+    <p><button id="keepCoil" onclick="resolveCoil(false)">Nechat svitek · 1 průchod</button>
+    ${count>1 ? "Obě polohy se stříhají současně. Povolíš 2 kusy na zdvih a dva obvodové střižníky." : "Jeden kus na zdvih bez otáčení pásu."}</p>
+    <small>Rozmístění dílů zůstane stejné. ${opts.customCycle?"Ruční dorazy a časování zkontroluj po změně.":""}</small>
+  </div>`;
+}
+function coilSettings() {
+  return {stockMode,L:c.L,fitStock:opts.fitStock,limit:opts.limit,review:opts.review};
+}
+function resolveCoil(cut) {
+  if (stockMode!=="coil" || manual.mode!=="reverse") return;
+  const length=$("cutLength").valueAsNumber;
+  if (cut && (!(length>0) || !Number.isFinite(length))) return;
+  remember({...snapshot(),stockChange:coilSettings()});
+  if (cut) {
+    stockMode="strip";
+    c.L=length;
+    if (Math.abs(opts.stripWidth-manual.B)>1e-6) opts.fitStock=true;
+  } else {
+    manual.mode="double";
+    delete manual.across;
+    delete manual.rowGap;
+    const tools=feedPattern(manual).tools.length;
+    if (tools>(opts.limit||1)) opts.limit=tools;
+  }
+  suggestPlans();
+  applyPlan();
+  render();
+  queueDraft();
+}
 function feedback() {
   const errors = planIssues(),
     z = current();
+  if (stockMode==="coil" && z.mode==="reverse") {
+    const other=errors.filter(message=>message!==reverseRegistration(z).error);
+    return `<p>${patternSummary(z)} · nejmenší mezera ${f(nearestContours(z))} mm</p>
+      ${other.length?`<p class="feedback bad">${esc(other.join(" · "))}</p>`:""}${coilOptions(z)}`;
+  }
   return `${errors.length ? "" : stockSummary() + registrationText(z)}<p>${patternSummary(z)} · okraj ${f(measuredBorder(z))} mm · nejmenší mezera ${f(nearestContours(z))} mm</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
 }
 function nestRender() {
@@ -146,7 +199,7 @@ function nestRender() {
  <small>Táhněte díl myší nebo prstem. Souřadnice určují levý dolní roh obálky v mm. Změna geometrie obnoví cyklus a dorazy.</small>
  <p class="row"><label><input type="checkbox" ${opts.snap ? "checked" : ""} onchange="opts.snap=this.checked"> Přichytit obálky do 1 mm</label>
  <button ${z.mode === "reverse" || z.parts.every((t) => t.locked) ? "disabled" : ""} onclick="compact()">Přerovnat odemčené díly</button></p><h3>Automatické varianty</h3>${planOptions()}
- <div class="row">${variants.map((v, i) => `<button ${fixed ? "disabled" : ""} onclick="selectPlan(${i})">${["Jedna řada", "Dvě řady", "Otočení v jedné řadě", "Dvě řady · dva průchody"][i]} ${practice() ? "" : "· " + f(score(v)) + " %"}</button>`).join("")}<button ${fixed ? "disabled" : ""} onclick="edit(()=>{chosenPart=0;optimize()})">Doporučit podle limitu</button></div>
+ <div class="row">${variants.map((v, i) => `<button ${fixed || (stockMode==="coil" && v.mode==="reverse") ? "disabled" : ""} onclick="selectPlan(${i})">${["Jedna řada", "Dvě řady", "Otočení v jedné řadě", "Dvě řady · dva průchody"][i]} ${stockMode==="coil" && v.mode==="reverse" ? "· jen pro oddělený pás" : practice() ? "" : "· " + f(score(v)) + " %"}</button>`).join("")}<button ${fixed ? "disabled" : ""} onclick="edit(()=>{chosenPart=0;optimize()})">Doporučit podle limitu</button></div>
  <p><small>${fixed ? "Pro nahrazení skupiny odemkněte díly a zrušte vazby. " : ""}Druhý průchod je orientační. Registrace po otočení není ověřená.</small></p></div>
  <aside><div class="bar"><select aria-label="Výstřižek" onchange="chosenPart=+this.value;render()">${z.parts.map((t, i) => `<option value="${i}" ${i === chosenPart ? "selected" : ""}>Díl ${i + 1}${t.locked ? " · zámek" : ""}</option>`).join("")}</select><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${locked ? "Odemknout" : "Zamknout"}</button></div>
  <div class="fields">${num("x", "X [mm]", p.x, locked)}${num("y", "Y [mm]", p.y, locked)}${num("a", "Úhel [°]", p.a, locked)}<button ${locked} onclick="changeNumber('a',String(${p.a}+90))">↻ 90°</button>
