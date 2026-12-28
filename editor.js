@@ -272,7 +272,7 @@ function nestRender() {
       if($("repeatPreview"))$("repeatPreview").innerHTML=groupStrip(z);
       return;
     }
-    if(guided&&z.autoB) Object.assign(z,structuredClone(drag.before.manual))
+    if((guided&&z.autoB)||acrossRows(z)) Object.assign(z,structuredClone(drag.before.manual))
     const t = z.parts[chosenPart],
       orig = drag.before.manual.parts[chosenPart];
     if (t.locked) return;
@@ -293,17 +293,23 @@ function nestRender() {
     } else {
       t.x = orig.x + snap(pt.x - drag.start.x);
       t.y = orig.y + snap(drag.start.y - pt.y);
-      if(guided&&!opts.freeMove){
+      if(guided&&!opts.freeMove&&!acrossRows(z)){
         t.x=snap(t.x);t.y=snap(t.y)
       }
       if (guided?!opts.freeMove:opts.snap) guides(z, t);
       translateSelection(z,drag.before.manual,t.x-orig.x,t.y-orig.y,chosenPart)
     }
-    let shiftY=0
+    let shiftY=0,shiftX=0
     try {
       solveLinks(z)
       shiftY=fitVertical(z)
-      adjustEnvelope(z,drag.before.manual)
+      if(acrossRows(z)&&!protectedGroup(z)&&!drag.rotate){
+        const x=t.x,y=t.y;
+        placeTurnedPair(z);
+        // Keep the grabbed point under the pointer while the strip origin moves.
+        shiftX=x-t.x;
+        shiftY=t.y-y;
+      }else adjustEnvelope(z,drag.before.manual)
     } catch {
       Object.assign(z,structuredClone(drag.before.manual))
     }
@@ -311,7 +317,7 @@ function nestRender() {
     const tmp = document.createElement("div");
     tmp.innerHTML = nestSVG(fullNest);
     const offset=drag.before.manual.B-z.B+shiftY
-    svg.innerHTML = guided?`<g transform="translate(0 ${offset})">${tmp.firstChild.innerHTML}${alignment(z,t)}</g>`:tmp.firstChild.innerHTML;
+    svg.innerHTML = guided||acrossRows(z)?`<g transform="translate(${shiftX} ${offset})">${tmp.firstChild.innerHTML}${alignment(z,t)}</g>`:tmp.firstChild.innerHTML;
     for(const k of ['P','B'])$('num-'+k).value=+z[k].toFixed(5)
     $("feedback").innerHTML = feedback();
     if($("repeatPreview"))$("repeatPreview").innerHTML=groupStrip(current());
@@ -435,6 +441,18 @@ function togglePart(i){
  else selectedParts.add(i)
  render()
 }
+// Keep the relative displacement. The midpoint must coincide with the
+// centre of the repeat for the same punch to work on the return pass.
+function placeTurnedPair(z){
+ const [a,b]=z.parts, {w,h}=box(a);
+ const dx=b.x-a.x,dy=b.y-a.y;
+ if(z.autoP)z.P=w+Math.abs(dx)+Math.max(.001,c.m);
+ if(z.autoB)z.B=h+Math.abs(dy)+2*c.b;
+ a.x=(z.P-w-dx)/2;
+ a.y=(z.B-h-dy)/2;
+ mirrorRow(z,0);
+ z.rowGap=dy-h;
+}
 function adjustEnvelope(z,before){
  if(z.mode==="reverse"&&z.parts.length===2&&!acrossRows(z)){
    const anchor=chosenPart===1?1:0;
@@ -450,12 +468,13 @@ function adjustEnvelope(z,before){
    const anchor=chosenPart===1?1:0;
    const p=z.parts[anchor],q=box(p);
    const previous=before&&acrossRows(before)?before.parts[anchor]:null;
+   if(previous&&!protectedGroup(z)&&p.a===previous.a&&
+      (p.x!==previous.x||p.y!==previous.y||(!before.autoP&&z.autoP))){
+     placeTurnedPair(z);
+     return;
+   }
    const resized=previous&&!z.autoB&&before.B!==z.B;
    if(z.autoB&&!protectedGroup(z)){
-     if(previous&&before.autoB&&previous.a===p.a&&p.y!==previous.y){
-       const gap=before.parts[1].y-before.parts[0].y-q.h;
-       z.rowGap=gap+(anchor?1:-1)*(p.y-previous.y);
-     }
      if(z.autoP&&previous&&(p.a!==previous.a||c.m+q.w>z.P+1e-7)){
        z.P=q.w+Math.max(.001,c.m);
        p.x=c.m/2;
@@ -463,8 +482,8 @@ function adjustEnvelope(z,before){
      const angle=anchor?(p.a+180)%360:p.a;
      const x=anchor?z.P-p.x-q.w:p.x;
      const minimum=turnedWidth(z,angle,x);
-     z.B=Math.max(minimum,2*(q.h+c.b)+(z.rowGap??-q.h));
-     p.y=anchor?z.B-c.b-q.h:c.b;
+     z.B=z.rowGap==null?minimum:q.h+2*c.b+Math.abs(q.h+z.rowGap);
+     p.y=(anchor===1)!==(z.rowGap < -q.h)?z.B-c.b-q.h:c.b;
    }
    mirrorRow(z,resized?0:anchor);
    return;
@@ -477,7 +496,7 @@ function adjustEnvelope(z,before){
  if(z.autoB)z.B=Math.max(.01,fitted.B)
 }
 function selectionControls(z){
- return `<div class="row"><label><input id="autoP" ${acrossRows(z)?"disabled":""} type="checkbox" ${z.autoP?'checked':''} onchange="edit(z=>z.autoP=this.checked)">Automatická perioda</label>
+ return `<div class="row"><label><input id="autoP" type="checkbox" ${z.autoP?'checked':''} onchange="edit(z=>z.autoP=this.checked)">Automatická perioda</label>
  <label><input id="autoB" type="checkbox" ${z.autoB?'checked':''} onchange="setAutoWidth(this.checked)">Automatická šířka</label>
  <label><input type="checkbox" ${opts.freeMove?'':'checked'} onchange="opts.freeMove=!this.checked">Krok při tažení</label></div>
  ${z.parts.length>1?`<div class="row"><small>Společný posun · Ctrl nebo výběr</small>
