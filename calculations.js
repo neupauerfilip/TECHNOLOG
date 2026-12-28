@@ -65,7 +65,7 @@ function factorInputs() {
  <p>${c.t === 5 ? "Pro 5 mm zvolte součinitel stírání ručně." : "Orientační rozsah stírání " + range.map(f).join(" až ") + (strip < range[0] || strip > range[1] ? " · mimo rozsah" : "")} · vyhazování 0,02 až 0,05 ${eject < 0.02 || eject > 0.05 ? " · mimo rozsah" : ""}</p>
  <small>Zadání §32–33. Stírání a vyhazování se nepřičítají automaticky ke střižné síle. Dráhu h ověřte podle metodiky. Nezadávejte celý zdvih lisu.</small></details>`;
 }
-function calcTable() {
+function calcTable(mode = "screen") {
   if (planIssues().length || toolingIssue()) return warnings();
   if (practice()) return answerTable();
   const rows = calcRows(),
@@ -86,9 +86,10 @@ function calcTable() {
     [opts.kv, c.t, 0.5],
   ];
   return (
+    (mode==="nested" ? "" : forceCheckView(rows, mode==="print" && detail==="full")) +
     forcePlot() +
     `<p>τ = ${f(shearStress())} MPa · ${opts.shear ? "vstup uživatele" : "odhad 0,8 Rm"} · ${esc(opts.source || "zdroj materiálu nedoplněn")}<br>Součinitele a práce · ${esc(opts.workSource || "orientačně dle zadání §32–33, ověřte metodiku")}</p>
- <table><tr><th>Veličina</th>${detail === "full" ? "<th>Vzorec / dosazení</th>" : ""}<th>Výsledek</th></tr>${rows.map(([name, formula, value, unit], i) => `<tr><td>${name}</td>${detail === "full" ? `<td>${formula}${vals[i] && value != null ? "<br>" + vals[i].map((n) => n.toLocaleString("cs-CZ", { maximumFractionDigits: 5 })).join(" × ") : ""}</td>` : ""}<td>${value == null ? "Doplňte vstup" : value.toLocaleString("cs-CZ", { maximumFractionDigits: 4 }) + " " + unit}</td></tr>`).join("")}</table>`
+ <table><tr><th>Veličina</th>${detail === "full" ? "<th>Vzorec / dosazení</th>" : ""}<th>Výsledek</th></tr>${rows.map(([name, formula, value, unit], i) => `<tr><td>${name}</td>${detail === "full" ? `<td>${i===2?"F = k × Ft":formula}${vals[i] && value != null ? "<br>" + vals[i].map((n) => n.toLocaleString("cs-CZ", { maximumFractionDigits: 5 })).join(" × ") : ""}</td>` : ""}<td>${value == null ? "Doplňte vstup" : value.toLocaleString("cs-CZ", { maximumFractionDigits: 4 }) + " " + unit}</td></tr>`).join("")}</table>`
   );
 }
 function strength28() {

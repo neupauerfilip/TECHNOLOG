@@ -98,7 +98,7 @@ function render() {
       : factorInputs() +
         summaryRows() +
         "<details><summary>Jak se to počítá?</summary>" +
-        calcTable() +
+        calcTable("nested") +
         "</details>";
   }
   if (tab === 8)
@@ -120,9 +120,11 @@ function render() {
 }
 function summaryRows() {
   if (planIssues().length || toolingIssue()) return warnings();
+  const rows=calcRows();
   return (
+    forceCheckView(rows) +
     "<table><tr><th>Veličina</th><th>Výsledek</th></tr>" +
-    calcRows()
+    rows
       .map(
         ([n, , v, u]) =>
           `<tr><td>${n}</td><td>${v == null ? "Chybí vstup" : f(v) + " " + u}</td></tr>`,
