@@ -208,3 +208,40 @@ body .worktabs button[aria-current=page]:hover{color:var(--accent)}
 .coilOptions label{flex-wrap:wrap}
 .coilOptions small{display:block;margin:6px 0}
 .coilOptions #keepCoil{margin:6px 8px 6px 0}
+
+/* Comparison is outside the narrow property panel. */
+body.guided button.variants{width:100%;margin:10px 0}
+body:has(.layoutCompare[open]){overflow:hidden}
+body dialog.layoutCompare{width:min(1160px,96vw);max-width:96vw;max-height:94dvh;padding:0 18px 18px;overscroll-behavior:contain}
+.layoutCompare::backdrop{background:#090d13ba}
+.compareHead{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--panel);padding:14px 0;z-index:1;border-bottom:1px solid var(--line)}
+.layoutCompare>p{color:var(--muted);margin:10px 0}
+.layoutCompare .choices{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.layoutOption{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(188px,1fr);grid-template-rows:auto 1fr;gap:10px 14px;padding:14px;border:1px solid var(--line);border-radius:5px;background:var(--rail)}
+.layoutOption.recommended{border-color:var(--accent)}
+body.guided .layoutOption h3{grid-column:1/-1;margin:0;font-size:16px}
+.layoutInfo{display:flex;flex-direction:column;align-items:start;gap:4px;line-height:1.4;font-variant-numeric:tabular-nums;font-size:13px}
+.layoutInfo strong{font-size:20px;line-height:1.15}
+.layoutInfo small{margin-bottom:6px}
+.layoutInfo .problem{color:var(--danger)}
+.recommended .layoutInfo small{color:var(--ok)}
+body.guided .choices .chooseLayout{margin-top:auto;flex:none;justify-content:center;padding:7px}
+body.guided .choices .layoutDrawing{grid-column:1;grid-row:2;display:block;padding:0;position:relative;background:#f8fafc;cursor:zoom-in;min-width:0;overflow:hidden}
+.layoutCompare .layoutDrawing span{position:absolute;right:4px;top:4px;background:white;color:#243649;padding:3px;border-radius:4px}
+.layoutCompare .layoutDrawing .uiIcon{width:17px;height:17px}
+.layoutCompare .choices svg.mini,.layoutCompare.enlarged svg.mini{width:100%;height:100%;min-height:188px;max-height:260px!important;padding:4px;border:none;touch-action:pan-y!important;pointer-events:none}
+.layoutCompare.enlarged svg.mini{height:73dvh;max-height:none!important;margin-top:12px}
+.layoutCompare svg.mini text{display:none}
+@media(max-width:980px){
+  .layoutCompare .choices{grid-template-columns:minmax(0,1fr)}
+  body dialog.layoutCompare{width:min(670px,96vw);padding:0 10px 10px}
+}
+@media(max-width:540px){
+  .layoutOption{grid-template-columns:1fr;padding:10px}
+  .layoutCompare .choices svg.mini{height:175px;min-height:0}
+  .layoutInfo{display:block}
+  .layoutInfo strong{display:inline-block;margin-right:4px}
+  .layoutInfo small{display:block;margin:4px 0}
+  body.guided .choices .chooseLayout{width:100%}
+  body.guided .compareHead h2{font-size:17px}
+}

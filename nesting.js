@@ -49,14 +49,14 @@ function applyPlan() {
 function current() {
   return manual || plan(c.mode, c.a);
 }
-function nestSVG(full = false, z = current(), preview = false) {
+function nestSVG(full = false, z = current(), preview = false, repeats = 1) {
   const bad = new Set();
   validPlan(z, bad);
   let n = full
       ? stockMode === "coil"
         ? 12
         : Math.min(500, stock(z).groups)
-      : 1,
+      : preview ? repeats : 1,
     W = z.P * Math.max(1, n),
     h = "";
   for (let j = 0; j < Math.max(1, n); j++)
