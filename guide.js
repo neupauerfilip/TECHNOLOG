@@ -107,7 +107,7 @@ function render() {
       : warnings() + reportBody(reportNames[7]) + strength28();
   if (tab === 9) root.innerHTML = libraryView();
   if (tab === 5)
-    root.innerHTML = `<h3>Ulož protokol jako PDF</h3><p>V okně tisku vyber Uložit jako PDF.</p><div class="row"><button class="primary" onclick="printReport(1)">Postup s obrázky</button><button onclick="printReport(2)">Výpočty</button><button onclick="guided=false;go(5)">Vybrat obsah</button></div><div id="report"></div>`;
+    root.innerHTML = `<h3>Ulož protokol jako PDF</h3><p>Do postupu se vyberou důležitá ustavení dorazů a první hotové kusy.${twoPassCycle()?" Po otočení pásu se přidá jeden obrázek.":""} V okně tisku vyber Uložit jako PDF.</p><div class="row"><button class="primary" onclick="printReport(1)">Postup s obrázky</button><button onclick="printReport(2)">Výpočty</button><button onclick="guided=false;go(5)">Vybrat obsah</button></div><div id="report"></div>`;
   if (opts.review && [1, 6, 2].includes(tab))
     root.insertAdjacentHTML(
       "afterbegin",

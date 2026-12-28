@@ -35,12 +35,17 @@ function downloadExport(type){
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 function exportControls(){
+ const frames=cycleFrames()
  return `<div class="row"><button onclick="downloadExport('dxf')">Výstřižek DXF</button><button onclick="downloadExport('svg')">Výstřižek SVG 1:1</button>${practice()||toolingIssue()||planIssues().length?'':'<button onclick="downloadExport(\'csv\')">Výpočty CSV</button>'}</div>
  <p><small>DXF a SVG používají zpracovaný obrys v mm. Aproximované křivky zůstanou úsečkami.</small></p>
- <details><summary>Kroky cyklu pro tisk</summary>${Array.from({length:actions.length+1},(_,i)=>`<label><input type="checkbox" ${opts.skipSteps?.includes(i)?'':'checked'} onchange="toggleStep(${i},this.checked)">${i}. ${i?labelA(actions[i-1]):'Výchozí stav'}</label> `).join('')}</details>
+ <details><summary>Kroky cyklu pro tisk</summary><button onclick="delete opts.skipSteps;delete opts.extraSteps;delete opts.hideTurn;render()">Pouze důležité kroky</button>
+ ${twoPassCycle()?`<label><input type="checkbox" ${opts.hideTurn?'':'checked'} onchange="opts.hideTurn=!this.checked;$('report').replaceChildren()">Po otočení pásu</label>`:""}${Array.from({length:actions.length+1},(_,i)=>`<label><input type="checkbox" ${frames.has(i)?'checked':''} onchange="toggleStep(${i},this.checked)">${i}. ${i?labelA(actions[i-1]):'Výchozí stav'}</label> `).join('')}</details>
  <div class="row"><button onclick="printReport(1)">01 · Návrh PDF</button><button onclick="printReport(2)">02 · Výpočty PDF</button></div>`
 }
 function toggleStep(i,on){
+ const extra=new Set(opts.extraSteps||[])
+ if(on)extra.add(i);else extra.delete(i)
+ opts.extraSteps=[...extra]
  const set=new Set(opts.skipSteps||[])
  if(on)set.delete(i);else set.add(i)
  opts.skipSteps=[...set];$('report').replaceChildren()

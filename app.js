@@ -78,7 +78,7 @@ ${identification()}<div class="editor"><div><div class="bar"><b>${esc(G.name || 
         .filter((n, i) => !practice() || ![3, 7, 10].includes(i))
         .map(
           (n) =>
-            `<p><label><input type="checkbox" ${opts.reportItems.includes(n) ? "checked" : ""} onchange="toggle27('${n}',this.checked)">${n}</label></p>`,
+            `<p><label><input type="checkbox" ${opts.reportItems.includes(n) ? "checked" : ""} onchange="toggle27('${n}',this.checked)">${reportTitle(n)}</label></p>`,
         )
         .join(
           "",

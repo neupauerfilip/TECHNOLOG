@@ -110,6 +110,35 @@ const assert=require("node:assert/strict");
    +reverseRegistration(manual).second.toFixed(6),planIssues(),sim(actions.length).error,
  ]),[2000,62,300,300,1,47,[],""]);
  await screen("interlock");
+ await click('[data-page="5"]');
+ const summary=await p.evaluate(()=>{
+   const before=JSON.stringify([actions,stops,cursor,stripPass]);
+   const root=document.createElement("div");
+   root.innerHTML=report(1);
+   const titles=[...root.querySelectorAll(".figure h4")].map(h=>h.textContent);
+   return [titles,root.querySelectorAll("[data-prior-row]").length>0,
+     before===JSON.stringify([actions,stops,cursor,stripPass]),actions.length>100];
+ });
+ assert.deepEqual(summary,[["Krok 2 · Rozběh · D1","Krok 6 · První hotový kus · D2",
+   "Krok 10 · Druhý hotový kus · D3","Po otočení pásu o 180° · začátek 2. průchodu"],true,true,true]);
+ if(!mobile){
+   await p.evaluate(()=>{ $("report").innerHTML=report(1) });
+   await p.pdf({path:"/tmp/technolog-048.pdf",format:"A4"});
+ }
+ await click("button:text-is('Vybrat obsah')");
+ await click("summary:text-is('Kroky cyklu pro tisk')");
+ await click("input[onchange^='toggleStep(1,']");
+ assert.equal(await p.evaluate(()=>cycleFrames().size),4);
+ await click("button:text-is('Pouze důležité kroky')");
+ assert.equal(await p.evaluate(()=>cycleFrames().size),3);
+ assert.deepEqual(await p.evaluate(()=>{
+   manual=plan("single",0);applyPlan();resetCycle();
+   const single=cycleReport();
+   c.cutter=1;manual=plan("single",0);applyPlan();resetCycle();
+   const fixed=[...cycleFrames().values()];
+   actions.push(["cut"]);
+   return [single.includes("data-turn"),fixed,cycleReport().includes("Opakovaný zdvih")];
+ }),[false,["Rozběh · D1","První hotový kus · D1"],true]);
  await p.close();console.log(width,height,"OK");
  }
  }finally{server.close();await browser.close()}

@@ -1,3 +1,5 @@
+> [0.48 – krátký postup s obrázky](docs/REGRESE-048.md).
+
 > [0.47 – zapadající řady a otočení pásu](docs/REGRESE-047.md).
 
 > 0.46 nasazena. [2A – výsledky a otevřená chyba příloh](docs/REGRESE-2A.md). Přesun do 2B pozastaven.
