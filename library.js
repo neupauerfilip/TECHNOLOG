@@ -16,8 +16,23 @@ function sourceLine(item) {
     .filter(Boolean)
     .join(" · ");
 }
+function readModuleSummary(output) {
+  try {
+    const {name,project} = technologModules.read("cutting");
+    output.textContent = [
+      name, project.c.material, project.c.t + " mm",
+      "Šířka pásu " + f(project.manual.B) + " mm",
+      "Dorazy " + project.stops.length,
+      "Přílohy " + project.opts.library.length,
+    ].join(" · ");
+  } catch {
+    output.textContent = "Přehled modulu nelze načíst. Projekt zůstává otevřený.";
+  }
+}
 function libraryView() {
-  return `<h2>Knihovna projektu</h2><p>Podklady jsou uloženy v projektu. Před sdílením ověřte práva k přílohám.</p>
+  return `<h2>Knihovna projektu</h2>
+ ${typeof technologModules !== "undefined" && technologModules ?
+   '<div class="row"><button id="moduleRead" onclick="readModuleSummary(this.nextElementSibling)">Načíst přehled modulu</button><output aria-live="polite"></output></div>' : ""}<p>Podklady jsou uloženy v projektu. Před sdílením ověřte práva k přílohám.</p>
  <div class="row"><input aria-label="Přidat podklady" type="file" multiple onchange="addDocs(this.files)">
  <input id="findSource" type="search" placeholder="Název, dokument, poznámka" oninput="filterSources()">
  <label><input id="verifiedOnly" type="checkbox" onchange="filterSources()">Ověřené uživatelem</label></div>

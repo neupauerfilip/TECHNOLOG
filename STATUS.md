@@ -1,3 +1,5 @@
+> [2B – volitelný čtecí přístup ke stříhání](docs/MODULY-2B.md).
+
 > [0.49 – oprava 2A-03 a kontrola příloh](docs/REGRESE-049.md).
 
 > [0.48 – krátký postup s obrázky](docs/REGRESE-048.md).

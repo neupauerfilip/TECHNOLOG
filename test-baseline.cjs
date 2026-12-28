@@ -40,12 +40,23 @@ async function check(browser,width,height,v) {
     const page = await browser.newPage({viewport:{width,height},isMobile:width<1000,hasTouch:width<1000});
     page.on("pageerror", e=>errors.push(e.message));
     page.on("dialog", d=>{errors.push(d.message()); return d.dismiss()});
-    await page.goto("http://127.0.0.1:8462/index.html?ukazka=plan");
-    const {saved,source,now,result} = await page.evaluate(async data=>{
+    await page.goto("http://127.0.0.1:8462/index.html?ukazka=plan&moduly="+pass);
+    const {saved,source,now,result,adapter} = await page.evaluate(async data=>{
       const file = new File([Uint8Array.from(atob(data),x=>x.charCodeAt(0))],"ref.tech");
       const source = await unpack(file);
       await load(file);
       const now = JSON.parse(JSON.stringify(projectData()));
+      const adapter = {enabled:!!technologModules};
+      if (technologModules) {
+        const snap = technologModules.read("cutting");
+        adapter.ids=technologModules.ids;
+        adapter.project=JSON.parse(JSON.stringify(snap.project));
+        adapter.immutable=Object.isFrozen(snap) && Object.isFrozen(snap.project.opts.library[0])
+          && !Reflect.set(snap.project.manual.parts[0],"x",-500);
+        adapter.isolated=snap.project.manual!==manual && snap.project.G.outer[0]!==G.outer[0];
+        try {technologModules.read("missing")} catch {adapter.unknown=true}
+        adapter.same=JSON.stringify(projectData())===JSON.stringify(now);
+      }
       const saved = btoa(String.fromCharCode(...archive()));
       const {shift,cuts,error} = sim(actions.length);
       const result = {
@@ -63,8 +74,24 @@ async function check(browser,width,height,v) {
       manual.P=92;
       result.bridge=validPlan();
       result.blocked=projectData().calculations===null;
-      return {saved,source,now,result};
+      return {saved,source,now,result,adapter};
     }, input);
+    assert.deepEqual(adapter,pass ? {enabled:true,ids:["cutting"],project:now,
+      immutable:true,isolated:true,unknown:true,same:true} : {enabled:false});
+    await page.evaluate(()=>go(9));
+    assert.equal(await page.locator("#moduleRead").count(),pass);
+    if (pass) {
+      await page.click("#moduleRead");
+      assert.match(await page.locator("#moduleRead + output").innerText(),/Stříhání.*Přílohy 1/);
+      assert.ok(await page.evaluate(()=>{
+        const first=technologModules.read("cutting");
+        const old=c.t;
+        c.t+=1;
+        const second=technologModules.read("cutting");
+        c.t=old;
+        return first.project.c.t===old && second.project.c.t===old+1;
+      }));
+    }
     if (!pass) {
       const library = await page.evaluate(async () => {
         const entries = fflate.unzipSync(archive());
