@@ -179,6 +179,7 @@ function guidePlan(z, p, num) {
  <div class="widthBar">${num("B","Šířka pásu (mm)",z.B)}
  <label><input id="autoB" type="checkbox" ${z.autoB?"checked":""} onchange="setAutoWidth(this.checked)"> Automaticky</label>
  ${acrossRows(z)?'<button id="fitRows" onclick="setAutoWidth(true)">Přisunout řady</button>':""}</div>
+ ${pairTools(z)}<div id="widthChoice">${widthChoice(z)}</div>
  ${nestSVG(fullNest)}<div id="repeatPreview">${groupStrip(z)}</div>${fullNest ? "" : blankTools(z,p)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
 <div class="row"><button onclick="zoomPlan(.8)">＋ Přiblížit</button><button onclick="zoomPlan(1.25)">− Oddálit</button><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${p.locked ? "Odemknout" : "Zamknout"}</button></div>
  </div>

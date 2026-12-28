@@ -49,7 +49,7 @@ function applyPlan() {
 function current() {
   return manual || plan(c.mode, c.a);
 }
-function nestSVG(full = false, z = current(), preview = false, repeats = 1) {
+function nestSVG(full = false, z = current(), preview = false, repeats = 1, snapped = false) {
   const bad = new Set();
   validPlan(z, bad);
   let n = full
@@ -72,7 +72,7 @@ function nestSVG(full = false, z = current(), preview = false, repeats = 1) {
     if (!p.locked)
       h += `<g data-part="${chosenPart}"><path d="M${x} ${y}v-5" stroke="#225f99" stroke-width=".5"/><circle data-rotate="" cx="${x}" cy="${y - 5}" r="2" fill="#225f99" stroke="white" stroke-width=".4" style="cursor:grab"><title>Otáčet</title></circle></g>`;
   }
-  return `<svg ${preview ? 'class="mini"' : 'id="nestCanvas"'} viewBox="-5 -12 ${W + 10} ${z.B + 24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${preview?"":canvasGrid(z)}${h}${!preview&&!full?edgeLayer(z)+bridgeDimension(z):""}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text>${!preview&&!full&&tab===1?widthGrip(z):""}</svg>`;
+  return `<svg ${preview ? 'class="mini"' : 'id="nestCanvas"'} viewBox="-5 -12 ${W + 10} ${z.B + 24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${preview?"":canvasGrid(z)}${h}${!preview&&!full?edgeLayer(z)+bridgeDimension(z,snapped):""}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text>${!preview&&!full&&tab===1?widthGrip(z):""}</svg>`;
 }
 function validPlan(z = current(), bad = new Set()) {
   let a = z.parts.map((p) => partAt(p.a, p.x, p.y)),
@@ -111,11 +111,20 @@ function validPlan(z = current(), bad = new Set()) {
           }
   return [...new Set(err)];
 }
+function followsLayout(){
+  return opts.fitStock || (stockMode==="strip" && opts.fitStock==null && opts.stripWidth===defaultOptions.stripWidth);
+}
+function stripMismatch(z){
+  return stockMode==="strip" && z.mode==="reverse" && !followsLayout() && Math.abs(z.B-opts.stripWidth)>1e-6;
+}
+function widthWarning(z){
+  return `Zadaný pás má šířku ${f(opts.stripWidth)} mm. Na výkresu je ${f(z.B)} mm.`;
+}
 function stock(z, turn = opts.turn) {
   const sheet = stockMode === "sheet",
     continuous = stockMode === "coil";
   const length = sheet && turn ? c.W : c.L;
-  const width = sheet ? (turn ? c.L : c.W) : opts.fitStock ? z.B : opts.stripWidth;
+  const width = sheet ? (turn ? c.L : c.W) : followsLayout() ? z.B : opts.stripWidth;
   const trim = sheet ? opts.sheetTrim || 0 : 0,
     kerf = sheet ? opts.kerf || 0 : 0;
   const available =
@@ -229,14 +238,11 @@ function reverseRegistration(z) {
   if (s.continuous)
     return { error: "Svitek nelze otočit pro druhý průchod. V nástřihu zvol pás s délkou nebo jeden průchod ze svitku." };
   if (c.cutter) return { error: "Druhý průchod s ostřihem není podporován." };
+  if (stripMismatch(z)) return {error:widthWarning(z)};
   if (!s.groups || !s.strips)
     return { error: "Na polotovar se nevejde úplná perioda." };
   if (c.b <= 0 || c.m <= 0)
     return { error: "Pro druhý průchod chybí souvislý okraj nebo můstek." };
-  if (stockMode === "strip" && Math.abs(z.B - s.width) > 1e-6)
-    return {
-      error: "Pro otočení zadejte skutečnou šířku pásu jako šířku skupiny.",
-    };
   if (z.parts.length !== 2)
     return { error: "Pro dva průchody je nutná dvojice poloh." };
   if (acrossRows(z)) {
