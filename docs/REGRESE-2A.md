@@ -1,5 +1,7 @@
 # Ochrana stříhání 2A
 
+> Historický záznam. [2A-03 opravena ve verzi 0.49](REGRESE-049.md).
+
 **Přejímka pozastavena.** Nasazení 0.46 na gh-pages (2e4c3ff) obsahuje strom e406e86 a .nojekyll. Veřejná index.html, editor.js, guide.js a workspace.js byly shodné po bajtech. Předchozí nasazení 2fa858f. Samotná 2A mění pouze testy, anonymní data a dokumentaci. Lze ji vrátit pomocí git revert jejího commitu.
 
 ## Reprodukce

@@ -30,7 +30,7 @@ function checkForce(actual, steady) {
   close(actual.y,3+edges.reduce((s,[l,,y])=>s+l*y,0)/length);
 }
 
-const differences = [];
+
 async function check(browser,width,height,v) {
   const file = __dirname + "/fixtures/v32-" + v + ".tech";
   const bytes = fs.readFileSync(file);
@@ -65,6 +65,26 @@ async function check(browser,width,height,v) {
       result.blocked=projectData().calculations===null;
       return {saved,source,now,result};
     }, input);
+    if (!pass) {
+      const library = await page.evaluate(async () => {
+        const entries = fflate.unzipSync(archive());
+        const snapshot = JSON.parse(fflate.strFromU8(entries["project.json"]));
+        snapshot.opts.library = [undefined,"invalid","data:application/pdf;base64",
+          "data:text/plain;charset=utf-8;base64"].map(prefix=>({...snapshot.opts.library[0],prefix}));
+        entries["project.json"]=fflate.strToU8(JSON.stringify(snapshot));
+        const legacy=await unpack(new Blob([fflate.zipSync(entries)]));
+        opts.library=legacy.opts.library;
+        const reloaded=await unpack(new Blob([archive()]));
+        return reloaded.opts.library.map(d=>[d.prefix,d.data.split(",")[1]]);
+      });
+      const fallback="data:application/octet-stream;base64";
+      assert.deepEqual(library.map(x=>x[0]),[fallback,fallback,"data:application/pdf;base64",
+        "data:text/plain;charset=utf-8;base64"]);
+      assert.ok(library.every(x=>x[1]===source.opts.library[0].data.split(",")[1]));
+      const download=page.waitForEvent("download",{timeout:5000});
+      await page.evaluate(()=>downloadDoc(2));
+      assert.equal(fs.readFileSync(await (await download).path()).toString("base64"),library[2][1]);
+    }
     await page.close();
     assert.deepEqual(errors,[]);
     for (const k of ["G","manual","c","variants","actions","stops","calculations","stockMode"])
@@ -76,16 +96,9 @@ async function check(browser,width,height,v) {
     assert.equal(doc.original,true);
     assert.equal(doc.data,source.opts.library[0].data);
     assert.equal(Buffer.from(doc.data.split(",")[1],"base64").toString(),JSON.stringify(now.G));
-    if (previous) {
-      const original=previous.opts.library[0];
-      if(doc.prefix!==original.prefix){
-        assert.equal(original.prefix,"data:application/json;base64");
-        assert.equal(doc.prefix,"data:application/octet-stream;base64");
-        differences.push([width,height,v,original.prefix,doc.prefix]);
-        original.prefix=doc.prefix; // Pouze pro kontrolu zbytku dat.
-      }
-      assert.deepEqual(now,previous);
-    }
+    assert.equal(doc.prefix,"data:application/json;base64");
+    assert.equal(doc.data.split(",")[0],doc.prefix);
+    if (previous) assert.deepEqual(now,previous);
     previous=now;
     input=saved;
     const B=v===45?66:129, n=v===45?21:42, area=4237.5-86*Math.PI-220;
@@ -118,6 +131,6 @@ async function check(browser,width,height,v) {
   try {
     for(const [w,h] of [[1300,840],[390,840],[840,390]])
       for(const v of [45,46]) await check(browser,w,h,v);
-    assert.deepEqual(differences,[], "2A – změna typu přílohy po uložení");
+
   } finally { await browser.close() }
 })().finally(()=>server.close()).catch(e=>{console.error(e);process.exitCode=1});

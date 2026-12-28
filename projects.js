@@ -14,9 +14,18 @@ async function addDocs(files, original = false) {
     queueDraft();
   }
 }
+const binaryPrefix = "data:application/octet-stream;base64";
+function attachmentPrefix(value) {
+  // FileReader MIME type, optional parameters, then base64. Older archives may omit it.
+  const token = "[a-z0-9!#$%&'*+.^_`|~-]+";
+  const pattern = new RegExp("^data:"+token+"/"+token+"(;"+token+"="+token+")*;base64$", "i");
+  return typeof value === "string" && pattern.test(value) ? value : binaryPrefix;
+}
 function downloadDoc(i) {
   let a = document.createElement("a");
-  a.href = opts.library[i].data;
+  // Download as bytes regardless of the archived media type.
+  const data = opts.library[i].data;
+  a.href = binaryPrefix + data.slice(data.indexOf(","));
   a.download = opts.library[i].name;
   a.click();
 }
@@ -108,7 +117,8 @@ async function unpack(file) {
     let binary = "";
     for (let i = 0; i < data.length; i += 32768)
       binary += String.fromCharCode(...data.subarray(i, i + 32768));
-    item.data = "data:application/octet-stream;base64," + btoa(binary);
+    item.prefix = attachmentPrefix(item.prefix);
+    item.data = item.prefix + "," + btoa(binary);
   }
   return o;
 }

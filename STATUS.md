@@ -1,8 +1,10 @@
+> [0.49 – oprava 2A-03 a kontrola příloh](docs/REGRESE-049.md).
+
 > [0.48 – krátký postup s obrázky](docs/REGRESE-048.md).
 
 > [0.47 – zapadající řady a otočení pásu](docs/REGRESE-047.md).
 
-> 0.46 nasazena. [2A – výsledky a otevřená chyba příloh](docs/REGRESE-2A.md). Přesun do 2B pozastaven.
+ > [Historie testů 2A](docs/REGRESE-2A.md).
 
 > [Aktuální audit](docs/AUDIT-0.md) · [Evidence a plán](docs/PLAN.md) · [Ověření 0.46](docs/REGRESE-046.md). Níže je ponechána starší evidence.
 

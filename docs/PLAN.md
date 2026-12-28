@@ -36,7 +36,7 @@ Každé písmeno představuje samostatně vratnou dodávku s testem uvedeným ve
 
 ## Ochrana stříhání a plán nejbližší etapy
 
-2A schválena. [Výsledky 2A](REGRESE-2A.md) – přejímka pozastavena kvůli typu přílohy. Ta smí přidat testy, anonymní referenční data a dokumentaci. Nesmí měnit běhové soubory, schéma, adresu aplikace ani úložiště.
+2A ověřena po opravě 2A-03. [Původní testy](REGRESE-2A.md) a [ověření opravy](REGRESE-049.md).
 
 1. Na kopii tagu backup/technolog-0.46 zachytit geometrické vstupy, počty kusů, odpad, stanice, akce, první a ustálené síly ze vzoru §59. Referenční výsledky přepočítat nezávisle podle CALCULATIONS.md. Porovnat i nulové a neplatné vstupy, dvě řady, zámky, ruční dorazy a příliš malý můstek.
 2. Přidat malé licenčně čisté archivy v32 s původní i automatickou šířkou a anonymní starší projekty podle dostupnosti. Porovnat po otevření, uložení a opětovném otevření souřadnice, orientace, ID, zdroje, geometrii, originální přílohy, vlastní karty, ruční časování a výsledky. Nepoužívat školní soubory v Gitu bez oprávnění.
