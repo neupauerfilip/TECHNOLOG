@@ -1,3 +1,5 @@
+> Hlavní dlouhodobé zadání je v [úplném TXT](docs/TECHNOLOG_kompletni_zadani.txt). [Evidence a plán](docs/PLAN.md) rozlišují cíle od hotových funkcí. Níže zůstávají podrobnosti stříhání včetně historických požadavků. Rozpory vyžadují výslovné rozhodnutí.
+
 # TECHNOLOG – komplexní specifikace aplikace pro Codex
 
 ## 1. Hlavní instrukce pro vývoj
