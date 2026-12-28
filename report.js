@@ -1,3 +1,58 @@
+// Keep the stored section name as a key for older .tech projects.
+function reportTitle(name) {
+  return name === reportNames[4] ? "Pracovní cyklus – důležité kroky" : name;
+}
+
+function cycleFrames() {
+  const frames = new Map();
+  const info = stock(current());
+  const perStroke = feedPattern().tools.length;
+  const lastStation = contourStation();
+  let finished = 0, prior = "";
+  for (let i=1; i<=actions.length && finished<2; i++) {
+    if (actions[i-1][0] !== "cut") continue;
+    const state = sim(i);
+    if (state.error) break;
+    const position = state.cuts.at(-1);
+    const group = position - lastStation;
+    if (!info.continuous && group >= info.groups) break;
+    const setting = stops.filter(d=>d.type==="fixed" || state.up[d.id]>.99)
+      .map(d=>"D"+d.id).join(" + ");
+    // Show the actual contact at the stroke, not each intermediate movement.
+    if (finished && setting === prior) break;
+    const done = group >= 0;
+    if (done) finished += perStroke;
+    if (done || setting !== prior) {
+      const result = !done ? "Rozběh" : perStroke>1 ? "Hotové kusy × "+finished
+        : finished===1 ? "První hotový kus" : "Druhý hotový kus";
+      frames.set(i, result+" · "+setting);
+    }
+    prior = setting;
+  }
+  for (const i of opts.extraSteps || []) {
+    if (Number.isInteger(i) && i>=0 && i<=actions.length && !frames.has(i))
+      frames.set(i,i ? labelA(actions[i-1]) : "Výchozí stav");
+  }
+  for (const i of opts.skipSteps || []) frames.delete(i);
+  return frames;
+}
+
+function cycleReport() {
+  const frames = cycleFrames();
+  const end = sim(actions.length);
+  const items = [...frames].sort(([a],[b])=>a-b).map(([i,title])=>
+    `<div class="figure" data-action="${i}"><h4>Krok ${i} · ${esc(title)}</h4>${picture(i,false,1)}${strokeProtocol(i)}</div>`);
+  if (end.error) {
+    items.push(`<p>Kontrola cyklu${end.at?" · krok "+end.at:""} — ${esc(end.error)}</p>`);
+  } else if (twoPassCycle() && !opts.hideTurn) {
+    const registration = reverseRegistration(current());
+    if (registration.error) items.push("<p>"+esc(registration.error)+"</p>");
+    else items.push(`<div class="figure" data-turn=""><h4>Po otočení pásu o 180° · začátek 2. průchodu</h4>
+      ${picture(0,false,2)}<p>Ustavení od opačného čela ${f(registration.second)} mm. Ověř dorazy pro druhý průchod.</p></div>`);
+  }
+  return items.join("");
+}
+
 function partView() {
   let q = partAt(0, 0, 0);
   return `<svg viewBox="-8 -8 ${q.w + 16} ${q.height + 20}"><polygon points="${q.p.map(([x, y]) => [x, q.height - y].join(",")).join(" ")}" fill="#c9f4ed" stroke="#087e75" stroke-width=".5"/>${q.h
@@ -44,11 +99,7 @@ function reportBody(n) {
         )
         .join("");
     case reportNames[4]:
-      return Array.from({ length: actions.length + 1 }, (_, i) =>
-        opts.skipSteps?.includes(i)
-          ? ""
-          : `<div class="figure"><h4>${i}. ${i ? labelA(actions[i - 1]) : "Výchozí stav"}</h4>${twoPassCycle()?"<b>1. průchod</b>":""}${picture(i)}${twoPassCycle()?"<b>2. průchod · otočený pás</b>"+picture(i,false,2):""}<p>${i?f(actionTime(i-1))+" s · ":""}${esc(sim(i).error || "Modelový stav")}</p>${strokeProtocol(i)}</div>`,
-      ).join("");
+      return cycleReport();
     case reportNames[5]:
       return stops
         .map(
@@ -96,7 +147,7 @@ function report(section = 0) {
             ![7, 10].includes(reportNames.indexOf(n))) &&
           (!practice() || ![3, 7, 10].includes(reportNames.indexOf(n))),
       )
-      .map((n) => `<article><h3>${n}</h3>${reportBody(n)}</article>`)
+      .map((n) => `<article><h3>${reportTitle(n)}</h3>${reportBody(n)}</article>`)
       .join("")
   );
 }
