@@ -255,3 +255,10 @@ body .liveGaps label{display:flex;align-items:center;justify-content:space-betwe
 body .liveGaps label.linkGaps{justify-content:flex-start}
 body .liveGaps input:not([type=checkbox]){width:92px;max-width:45%;text-align:right}
 body .liveGaps small{display:block;line-height:1.45}
+body .gapRow{display:flex;align-items:center;justify-content:space-between;margin:6px 0;gap:6px}
+body .gapStepper{display:grid;grid-template-columns:minmax(0,78px) 36px;grid-template-rows:repeat(2,26px);flex-shrink:0}
+body .liveGaps .gapStepper input[type=text]{grid-row:span 2;width:100%;max-width:none;height:100%;margin:0;border-radius:4px 0 0 4px}
+body .editor .gapStepper button{padding:0;min-height:0;min-width:0;height:100%;margin:0;border-radius:0 4px 0 0;border-left:0;font-size:12px}
+body .editor .gapStepper button:last-child{border-radius:0 0 4px 0;border-top:0}
+body .editor .gapStepper button:active{background:var(--key);color:#171717}
+@media(pointer:coarse){body .gapStepper{grid-template-columns:74px 44px;grid-template-rows:repeat(2,34px)}}

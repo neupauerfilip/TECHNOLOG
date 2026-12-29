@@ -22,10 +22,16 @@ function spacingFields(z,num){
   const multiple=z.parts.length>1;
   const link=multiple&&!fixed&&!c.cutter&&(z.mode!=="reverse"||acrossRows(z));
   function field(key,title){
-    return `<label>${title}<input id="gap-${key}" type="text" inputmode="decimal"
-      value="${f(values[key])}" ${fixed?"readonly":""}
-      onkeydown="if(event.key==='Enter')this.blur()"
-      onchange="setSpacing('${key}',this.value)"></label>`;
+    const id="gap-"+key;
+    const arrow=(direction,label,symbol)=>`<button type="button" id="${id}-${direction>0?"up":"down"}"
+      aria-label="${label} o 0,1 mm – ${title}" aria-controls="${id}" ${fixed?"disabled":""}
+      onpointerdown="event.preventDefault()" onclick="stepGap('${key}',${direction},this.id)">${symbol}</button>`;
+    return `<div class="gapRow"><label for="${id}">${title}</label>
+      <div class="gapStepper"><input id="${id}" type="text" inputmode="decimal"
+        value="${f(values[key])}" ${fixed?"readonly":""}
+        onkeydown="gapKey(event,'${key}')" onchange="setSpacing('${key}',this.value)">
+        ${arrow(1,"Zvětšit","▲")}${arrow(-1,"Zmenšit","▼")}
+      </div></div>`;
   }
   return `<div class="liveGaps">
     <h3>Můstky a okraje (mm)</h3>
@@ -34,7 +40,7 @@ function spacingFields(z,num){
     ${fixed?"":`<label class="linkGaps"><input id="autoP" type="checkbox" ${z.autoP?"checked":""}
       onchange="${link?"toggleGaps(this.checked)":"edit(z=>z.autoP=this.checked)"}"> ${link?"Stejný můstek mezi kopiemi":"Automatický krok"}</label>`}
     ${multiple&&(!link||!z.autoP)?field("repeat","K další kopii"):""}
-    <small>${fixed?"Pro úpravu uvolni zámky a vazby.":"Táhni díl nebo zadej rozměr a potvrď Enterem."}</small>
+    <small>${fixed?"Pro úpravu uvolni zámky a vazby.":"Šipky mění rozměr o 0,1 mm. Vlastní hodnotu potvrď Enterem."}</small>
     <div role="status" id="gapError"></div>
     <details id="gapLimits"><summary>Bezpečnostní minima</summary>
       <small>Slouží ke kontrole rozměrů a k automatickému návrhu. Vůli vedení aplikace připočítá zvlášť.</small>
@@ -42,6 +48,21 @@ function spacingFields(z,num){
       ${z.mode==="reverse"?railField("skeleton","Min. můstek kostry"):""}
     </details>
   </div>`;
+}
+function gapKey(event,key){
+  if(event.key==="Enter")return event.target.blur();
+  if(event.target.readOnly||!["ArrowUp","ArrowDown"].includes(event.key))return;
+  event.preventDefault();
+  stepGap(key,event.key==="ArrowUp"?1:-1,event.target.id);
+}
+function stepGap(key,direction,focusId){
+  const field=$("gap-"+key);
+  if(field.readOnly)return;
+  const raw=field.value.replace(/\s/g,"").replace(",",".");
+  const next=raw?(Number(raw)+direction*.1).toFixed(2):"";
+  setSpacing(key,next);
+  // Rendering replaces the editor. Keep the next keystroke on the same control.
+  $(focusId)?.focus({preventScroll:true});
 }
 function refreshSpacing(z){
   if(!$("gap-border"))return;

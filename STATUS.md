@@ -1,3 +1,5 @@
+> 0.59 – šipky u můstků a okraje mění rozměr po 0,1 mm a překreslují plán. Ruční zadání čárkou i tečkou, vazby, zámky a bezpečnostní minima zůstávají v platnosti.
+
 > Soukromá úprava 0.58 – jednotný pravý panel Můstky a okraje v obou režimech. Při shodném můstku se vzdálenost mezi kopiemi dopočítá. Ověřeno v Chromiu včetně dotykové emulace (test-place.cjs).
 
 > [0.58 – soukromý náhled, ověřené části a omezení](docs/KONTROLY-058.md).
