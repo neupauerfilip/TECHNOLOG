@@ -324,6 +324,7 @@ async function importPart(file) {
     )
       return;
     await addDocs([file], true);
+    if(!opts.customK)c.k=1.3;
     G = { ...shape, name: file.name };
     opts.customCycle=false;opts.review=false;
     opts.savedPlans=[];

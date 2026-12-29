@@ -1,3 +1,5 @@
+> [0.58 – soukromý náhled, ověřené části a omezení](docs/KONTROLY-058.md).
+
 > [0.57 – živé mezery a navazující výstřižky](docs/MEZERY-057.md).
 
 > [0.56 – přichycení dílů a šířka pásu](docs/PRICHYCENI-056.md).

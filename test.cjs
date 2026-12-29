@@ -803,6 +803,9 @@ for(const mode of ["reverse","across"]){
     timeout: 3500,
   });
   await p.evaluate(async () => {
+    if(c.k!==1.3)throw Error("Výchozí součinitel DXF");
+    // Preserve the published school reference case at k=1.4.
+    c.k=1.4;
     go(9);
     const i = opts.library.findIndex((x) => x.original);
     updateSource(i, "document", "TEST-59");

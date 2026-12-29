@@ -11,3 +11,18 @@ assert.equal(ctx.isoLimits(10,"H12")[1],.15);
 assert.equal(ctx.isoLimits(20,"js12")[0],-.105);
 assert.equal(ctx.isoLimits(501,"H12"),null);
 console.log("Rozměry OK");
+ctx.ClipperLib=require("./vendor/clipper.js");
+const shape=ctx.offsetProfile([[0,0],[20,0],[20,10],[0,10]],-.1);
+assert.ok(Math.abs(Math.max(...shape.map(p=>p[0]))-19.9)<1e-7);
+assert.ok(Math.abs(Math.max(...shape.map(p=>p[1]))-9.9)<1e-7);
+assert.equal(ctx.offsetProfile([[0,0],[2,0],[2,1],[0,1]],-1),null);
+const U=[[0,0],[20,0],[20,20],[15,20],[15,10],[5,10],[5,20],[0,20]];
+for(const p of [U,U.slice().reverse()]){
+ ctx.partAt=()=>({w:20,height:20,h:[],p});
+ ctx.opts={dimensions:{2:{range:[-.1,.1]}}};
+ const notch=ctx.sizeList()[2];
+ assert.equal(notch.D,10);
+ assert.equal(notch.rule,"pierce");
+ const s=ctx.toolDimension(notch,2,.1);
+ assert.ok(Math.abs(s.ce-10.08)<1e-9&&Math.abs(s.ku-10.28)<1e-9);
+}

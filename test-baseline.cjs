@@ -115,6 +115,14 @@ async function check(browser,width,height,v) {
     }
     await page.close();
     assert.deepEqual(errors,[]);
+    // 0.58 keeps the old eject force but requires dp to verify the guide gap.
+    if (source.opts.returns===undefined) {
+      assert.equal(now.opts.returns,true);
+      for(const row of source.calculations){
+        if(row[0]==="Vyhazovací síla") row[0]="Vracení výstřižku";
+        if(row[0]==="Mezera vodicích lišt")row.splice(1,2,"B + dp + vL",null);
+      }
+    }
     for (const k of ["G","manual","c","variants","actions","stops","calculations","stockMode"])
       assert.deepEqual(now[k],source[k],k);
     for(const k of ["source","materials","customCycle"])

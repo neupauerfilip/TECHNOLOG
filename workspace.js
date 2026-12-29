@@ -210,7 +210,7 @@ function edgeLayer(z) {
   if (!guided || !edgePick || tab !== 1) return "";
   return z.parts
     .map((t, i) =>
-      edges(partAt(t.a, t.x, t.y).p)
+      edges(partAt(t.a,t.x,t.y,t.flip).p)
         .map(
           ([[x, y], [u, v]], k) =>
             `<path data-edge="${i}-${k}" d="M${x} ${z.B - y}L${u} ${z.B - v}" stroke="${edgePick.some((a) => a.i === i && a.k === k) ? "#e97b17" : "#1763c7"}" vector-effect="non-scaling-stroke" stroke-width="7" style="cursor:pointer" onpointerdown="event.stopPropagation();pickEdge(${i},${k})"/>`,

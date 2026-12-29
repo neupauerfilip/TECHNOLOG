@@ -61,6 +61,7 @@ function render() {
   if(activeTab)activeTab.parentElement.scrollLeft=activeTab.offsetLeft-activeTab.parentElement.offsetLeft-90;
   if (tab === 0)
     root.innerHTML = `<div class="welcome"><div><h3>${partReady ? esc(G.name || "Ukázkový díl") : "Nahraj obrys výstřižku"}</h3><p>${partReady ? f(bounds(G.outer).w) + " × " + f(bounds(G.outer).h) + " mm · Otvory: " + G.holes.length : "Vyber soubor DXF z počítače nebo telefonu."}</p><button class="primary" onclick="$('dxf').click()">↑ ${partReady ? "Změnit DXF" : "Vybrat DXF"}</button><input hidden type="file" id="dxf" accept=".dxf" onchange="importPart(this.files[0])"> <span id="cadStatus"></span>${partReady ? "" : '<button onclick="startPart();render()">Zkusit ukázku</button>'}</div><div class="drawing">${partReady ? partView() : "<strong>DXF</strong>"}</div></div>`;
+  if(tab===0&&partReady)root.insertAdjacentHTML("beforeend",sizeEditor());
   if (tab === 7) root.innerHTML = guideMaterial();
   if (tab === 1) nestRender();
   if (tab === 6)
@@ -84,7 +85,7 @@ function render() {
     detail = "full";
     root.innerHTML = practice()
       ? calcTable()
-      : factorInputs() +
+      : pressInputs()+pressTable()+factorInputs() +
         summaryRows() +
         "<details><summary>Jak se to počítá?</summary>" +
         calcTable("nested") +
@@ -93,7 +94,7 @@ function render() {
   if (tab === 8)
     root.innerHTML = practice()
       ? "Samostatná práce"
-      : warnings() + reportBody(reportNames[7]) + strength28();
+      : warnings()+toolInputs()+reportBody(reportNames[7])+toolWarnings()+strengthInputs()+strength28();
   if (tab === 9) root.innerHTML = libraryView();
   if (tab === 5)
     root.innerHTML = `<h3>Ulož protokol jako PDF</h3><p>Do postupu se vyberou důležitá ustavení dorazů a první hotové kusy.${twoPassCycle()?" Po otočení pásu se přidá jeden obrázek.":""} V okně tisku vyber Uložit jako PDF.</p><div class="row"><button class="primary" onclick="printReport(1)">Postup s obrázky</button><button onclick="printReport(2)">Výpočty</button><button onclick="guided=false;go(5)">Vybrat obsah</button></div><div id="report"></div>`;
@@ -179,7 +180,7 @@ function guidePlan(z, p, num) {
  <div class="widthBar">${num("B","Šířka pásu (mm)",z.B)}
  <label><input id="autoB" type="checkbox" ${z.autoB?"checked":""} onchange="setAutoWidth(this.checked)"> Automaticky</label>
  ${acrossRows(z)?'<button id="fitRows" onclick="setAutoWidth(true)">Přisunout řady</button>':""}</div>
- ${pairTools(z)}${spacingFields(z)}<div id="widthChoice">${widthChoice(z)}</div>
+ ${pairTools(z)}${guideControls(z)}${spacingFields(z)}<div id="widthChoice">${widthChoice(z)}</div>
  ${nestSVG(fullNest)}<div id="repeatPreview">${groupStrip(z)}</div>${fullNest ? "" : blankTools(z,p)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
 <div class="row"><button onclick="zoomPlan(.8)">＋ Přiblížit</button><button onclick="zoomPlan(1.25)">− Oddálit</button><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${p.locked ? "Odemknout" : "Zamknout"}</button></div>
  </div>

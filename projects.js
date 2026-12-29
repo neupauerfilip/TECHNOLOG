@@ -212,7 +212,7 @@ function newProject() {
   fileName = "projekt.tech";
   ({ c, G } = structuredClone(initialModel));
   opts = structuredClone(defaultOptions);
-  c.material = "";
+  c.material = "";c.k=1.3;
   partReady=materialReady=false;welcome=guided;
   chosenPart = 0;
   angleStep = 5;
@@ -297,7 +297,7 @@ async function load(file) {
     detail = o.detail;
     manual = o.manual;
     stockMode = o.stockMode;
-    opts = { ...structuredClone(defaultOptions), ...o.opts };
+    opts = { ...structuredClone(defaultOptions), returns:true, ...o.opts,customK:true };
     angleStep = o.angleStep || 5;
     moveStep = o.moveStep || 1;
     fullNest = !!o.fullNest;

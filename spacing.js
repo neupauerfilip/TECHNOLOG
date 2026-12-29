@@ -1,7 +1,7 @@
 // Measurements refer to contours, not bounding rectangles. Separate distances
 // within the repeat from those across the boundary to the next repeat.
 function spacingValues(z){
-  const shapes=z.parts.map(t=>partAt(t.a,t.x,t.y));
+  const shapes=z.parts.map(t=>partAt(t.a,t.x,t.y,t.flip));
   const selected=shapes[chosenPart];
   let pair=Infinity,other=-1,repeat=Infinity;
   for(const [i,p] of shapes.entries()){
@@ -53,7 +53,7 @@ function centreSpacing(z,axis,size,padding){
 function setSpacing(key,raw){
   const value=Number(raw.replace(/\s/g,"").replace(",","."));
   const z=structuredClone(manual);
-  const min=key==="border"?c.b:c.m;
+  const min=key==="border"?borderLimit(z):bridgeLimit(z);
   function fail(message){
     refreshSpacing(manual);
     $("gapError").textContent=message;
@@ -76,13 +76,13 @@ function setSpacing(key,raw){
     for(const axis of ["x","y"]){
       for(const sign of [-1,1]){
         const orient=([x,y])=>axis==="x"?[sign*x,y]:[sign*y,x];
-        const poly=partAt(t.a,t.x,t.y).p.map(orient);
+        const poly=partAt(t.a,t.x,t.y,t.flip).p.map(orient);
         let shift=-Infinity;
         for(const p of neighbors){
           const a=box(p);
           const size=axis==="x"?"w":"h";
           if(sign*(b[axis]+b[size]/2-a[axis]-a[size]/2)<0)continue;
-          shift=Math.max(shift,horizontalOffset(partAt(p.a,p.x,p.y).p.map(orient),poly,value));
+          shift=Math.max(shift,horizontalOffset(partAt(p.a,p.x,p.y,p.flip).p.map(orient),poly,value));
         }
         if(Number.isFinite(shift))moves.push({axis,delta:sign*shift});
       }
@@ -124,13 +124,13 @@ function endExtra(z){
   return Number.isFinite(z.endExtra)&&z.endExtra>0?z.endExtra:0;
 }
 function repeatPitch(z,requested){
-  const shapes=z.parts.map(t=>partAt(t.a,t.x,t.y));
+  const shapes=z.parts.map(t=>partAt(t.a,t.x,t.y,t.flip));
   let gap=requested;
   if(gap==null){
     let nearest=Infinity;
     for(let i=0;i<shapes.length;i++)for(let j=0;j<i;j++)
       nearest=Math.min(nearest,separation(shapes[i].p,shapes[j].p));
-    gap=Math.max(.001,c.m,Number.isFinite(nearest)?nearest:0);
+    gap=Math.max(.001,bridgeLimit(z),Number.isFinite(nearest)?nearest:0);
   }
   let pitch=0;
   for(const a of shapes)for(const b of shapes){
@@ -144,7 +144,7 @@ function matchCopies(z,requested){
   if(!(pitch>0&&Number.isFinite(pitch)))throw Error("Nelze určit krok.");
   const span=centreSpacing(z,"x","w",0);
   z.P=pitch;
-  z.endExtra=Math.max(0,span+Math.max(.001,c.m)-pitch);
+  z.endExtra=Math.max(0,span+Math.max(.001,bridgeLimit(z))-pitch);
   for(const t of z.parts)t.x+=(pitch+z.endExtra-span)/2;
 }
 

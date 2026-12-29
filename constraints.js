@@ -41,8 +41,8 @@ function solveLinks(z) {
           (((base.a + edgeAngle(from) - edgeAngle(to) + angle) % 360) + 360) %
           360;
       } else {
-        const [x, y] = partAt(base.a, base.x, base.y).p[from];
-        const [u, v] = partAt(p.a, p.x, p.y).p[to];
+        const [x, y] = partAt(base.a,base.x,base.y,base.flip).p[from];
+        const [u, v] = partAt(p.a,p.x,p.y,p.flip).p[to];
         if (kind === "x") next.x += x - u;
         if (kind === "y") next.y += y - v;
         if (kind === "distance") {

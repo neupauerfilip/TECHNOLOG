@@ -64,7 +64,7 @@ function checkProject(o) {
       [k.L, k.W, k.t, k.rm, k.k, z.P, z.B, t.stripWidth, t.kv].every(positive),
   );
   requireValue(
-    [k.b, k.m, k.trim, t.guide, t.startWaste ?? 0, t.endWaste ?? 0].every(
+    [k.b, k.m, k.trim, t.guide, t.feedError ?? 0, t.startWaste ?? 0, t.endWaste ?? 0].every(
       nonnegative,
     ),
   );
@@ -118,6 +118,19 @@ function checkProject(o) {
       Object.keys(t.strength).sort().join() === "E,L,allow,n" &&
         Object.values(t.strength).every(positive),
     );
+  for(const key of ["dp","dm","feedError","stopError","skeleton","axisLimit","springs","press","punchMin","webMin","tipMin","toolShare","wearShare"])
+    requireValue(t[key]==null||nonnegative(t[key]));
+  for(const key of ["axisX","axisY"])requireValue(t[key]==null||Number.isFinite(t[key]));
+  for(const key of ["returns","pressure","face","bend"])requireValue(t[key]==null||typeof t[key]==="boolean");
+  for(const plan of [z,...(o.variants||[]),...(t.savedPlans||[])]){
+    requireValue(plan.turn==null||Object.hasOwn(turns,plan.turn));
+    requireValue(plan.endExtra==null||nonnegative(plan.endExtra));
+  }
+  for(const item of Object.values(t.dimensions||{})){
+    requireValue(item && (!item.cut||["blank","pierce"].includes(item.cut)));
+    requireValue(item.range==null||Array.isArray(item.range)&&item.range.length===2&&item.range.every(Number.isFinite)&&item.range[0]<=item.range[1]);
+    requireValue(item.code==null||typeof item.code==="string");
+  }
   requireValue(t.tolerance == null || nonnegative(t.tolerance));
   requireValue(t.re == null || positive(t.re));
   for(const key of ["stripAtFive","stripFactor","ejectFactor","workTravel","limit","shear","density"])requireValue(t[key]==null||positive(t[key]));
@@ -179,7 +192,7 @@ function measurePanel() {
   const points = measurePoints();
   const select = (id, index) =>
     `<label>${id}<select id="measure${id}" onchange="updateMeasure()">${points.map((p, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${p.label} · ${f(p.x)}, ${f(p.y)}</option>`).join("")}</select></label>`;
-  return `<details ontoggle="if(this.open)updateMeasure();else document.querySelector('#partPreview line')?.remove()"><summary>Měření a tolerance výstřižku</summary><p>Souřadnice v mm od levého dolního rohu obálky.</p><div class="row">${select("A", 0)}${select("B", 1)}</div><p id="measurement"></p>${dimTable(true)}</details>`;
+  return `<details ontoggle="if(this.open)updateMeasure();else document.querySelector('#partPreview line')?.remove()"><summary>Měření a tolerance výstřižku</summary><p>Souřadnice v mm od levého dolního rohu obálky.</p><div class="row">${select("A", 0)}${select("B", 1)}</div><p id="measurement"></p></details>`;
 }
 function updateMeasure() {
   const pts = measurePoints(),
@@ -201,23 +214,5 @@ function updateMeasure() {
   svg.insertAdjacentHTML(
     "beforeend",
     `<line x1="${a.x}" y1="${height - a.y}" x2="${b.x}" y2="${height - b.y}" stroke="#c74a30" stroke-width="3" vector-effect="non-scaling-stroke"/>`,
-  );
-}
-function dimTable(editable) {
-  const q = partAt(0, 0, 0);
-  const dims = [
-    ["Šířka", q.w],
-    ["Výška", q.height],
-    ...q.h.map((h, i) => [h.axis?"Šířka drážky "+(i+1):"Otvor " + (i + 1) + " Ø", 2 * h.r]),
-  ];
-  return (
-    "<table><tr><th>Rozměr [mm]</th><th>Jmenovitý</th><th>± [mm]</th></tr>" +
-    dims
-      .map(([label, value], i) => {
-        const t = opts.tolerances?.[i];
-        return `<tr><td>${label}</td><td>${f(value)}</td><td>${editable ? `<input type="number" step="any" min="0" aria-label="Tolerance ${label}" value="${esc(t ?? "")}" onchange="opts.tolerances??={};if(this.value && +this.value>=0)opts.tolerances[${i}]=+this.value;else{delete opts.tolerances[${i}];this.value=''}">` : esc(t ?? "—")}</td></tr>`;
-      })
-      .join("") +
-    "</table><small>Tolerance výstřižku zadává uživatel. Nezapočítávají se do rozměrů nástroje.</small>"
   );
 }

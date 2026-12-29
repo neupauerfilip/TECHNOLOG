@@ -7,7 +7,10 @@ function plan(mode, a) {
   if (mode === "across") {
     const z=plan("double",a);
     z.mode="reverse"; z.across=true; z.autoB=z.autoP=true;
-    if (!c.cutter) z.B = turnedWidth(z, a, c.m / 2);
+    z.P=q.w+Math.max(.001,bridgeLimit(z));
+    z.parts[0].x=bridgeLimit(z)/2;
+    z.parts[0].y=borderLimit(z);
+    if (!c.cutter) z.B = turnedWidth(z, a, z.parts[0].x);
     mirrorRow(z,0);
     return z;
   }
@@ -61,7 +64,7 @@ function nestSVG(full = false, z = current(), preview = false, repeats = 1, snap
     h = "";
   for (let j = 0; j < Math.max(1, n); j++)
     z.parts.forEach((p, i) => {
-      let q = partAt(p.a, p.x + j * z.P, p.y);
+      let q = partAt(p.a,p.x + j * z.P,p.y,p.flip);
       h += `<g data-part="${i}" style="cursor:move"><polygon points="${q.p.map((v) => [v[0], z.B - v[1]].join(",")).join(" ")}" fill="${bad.has(i) ? "#ffb9ae" : (!preview&&tab===1&&selectedParts.has(i))?"#70afe8":acrossRows(z) ? (i ? "#89baff" : "#81e0cc") : i === chosenPart ? "#81e0cc" : "#dce8f0"}" stroke="#126b68" stroke-width=".6"/>${q.h.map(a=>holeSVG(a,x=>x,y=>z.B-y,1,'fill="white" stroke="#126b68" stroke-width=".5"')).join("")}</g>`;
     });
   if (!preview && !full && tab === 1) {
@@ -74,46 +77,18 @@ function nestSVG(full = false, z = current(), preview = false, repeats = 1, snap
   }
   return `<svg ${preview ? 'class="mini"' : 'id="nestCanvas"'} viewBox="-5 -12 ${W + 10} ${z.B + 24}" style="max-height:420px;touch-action:none"><rect width="${W}" height="${z.B}" fill="#eef2f5" stroke="#718596" stroke-width=".5"/>${preview?"":canvasGrid(z)}${h}${!preview&&!full?edgeLayer(z)+bridgeDimension(z,snapped):""}<text x="0" y="-3" font-size="4">B = ${f(z.B)} mm · perioda ${f(z.P)} mm</text>${!preview&&!full&&tab===1?widthGrip(z):""}</svg>`;
 }
-function validPlan(z = current(), bad = new Set()) {
-  let a = z.parts.map((p) => partAt(p.a, p.x, p.y)),
-    err = [];
-  if (!(z.P > 0 && z.B > 0)) return ["Neplatné rozměry"];
-  for (let p of a)
-    if (
-      p.x < 0 ||
-      p.x + p.w > z.P + endExtra(z) + 1e-7 ||
-      p.y < c.b + (c.cutter === 2 ? c.trim : 0) - 1e-7 ||
-      p.y + p.height > z.B - c.b - (c.cutter ? c.trim : 0) + 1e-7
-    ) {
-      bad.add(a.indexOf(p));
-      err.push("Nedostatečný okraj");
-    }
-  for (let i = 0; i < a.length; i++)
-    for (let j = i; j < a.length; j++)
-      for (let k of [-1, 0, 1])
-        if (
-          (i !== j || k) &&
-          a[i].x + a[i].w + c.m + 1e-7 >= a[j].x + k * z.P &&
-          a[j].x + k * z.P + a[j].w + c.m + 1e-7 >= a[i].x &&
-          a[i].y + a[i].height + c.m + 1e-7 >= a[j].y &&
-          a[j].y + a[j].height + c.m + 1e-7 >= a[i].y
-        )
-          if (
-            separation(
-              a[i].p,
-              a[j].p.map(([x, y]) => [x + k * z.P, y]),
-            ) <
-            Math.max(c.m, 1e-7) - 1e-8
-          ) {
-            bad.add(i);
-            bad.add(j);
-            err.push("Kolize nebo nedostatečný můstek");
-          }
-  if(endExtra(z)&&z.P<repeatPitch(z,Math.max(1e-7,c.m))-1e-7){
-    z.parts.forEach((_,i)=>bad.add(i));
-    err.push("Krok je příliš malý pro navazující díly");
-  }
-  return [...new Set(err)];
+function validPlan(z=current(),bad=new Set()){
+ if(!(z.P>0&&z.B>0))return ["Neplatné rozměry"];
+ const errors=[];
+ for(const [i,t] of z.parts.entries()){
+   const q=box(t);
+   if(q.x < -1e-7||q.x+q.w>z.P+endExtra(z)+1e-7){
+     bad.add(i);errors.push("Nedostatečný okraj");
+   }
+ }
+ const issue=railIssue(z);
+ if(issue){z.parts.forEach((_,i)=>bad.add(i));errors.push(issue)}
+ return [...new Set(errors)];
 }
 function followsLayout(){
   return opts.fitStock || (stockMode==="strip" && opts.fitStock==null && opts.stripWidth===defaultOptions.stripWidth);
@@ -169,7 +144,7 @@ function layout() {
 function geom() {
   let z = current();
   return feedPattern(z).tools.map((p) => {
-    let q = partAt(p.a, p.x, p.y);
+    let q = partAt(p.a,p.x,p.y,p.flip);
     return { p: q.p, h: q.h };
   });
 }
@@ -249,22 +224,23 @@ function reverseRegistration(z) {
     return { error: "Pro druhý průchod chybí souvislý okraj nebo můstek." };
   if (z.parts.length !== 2)
     return { error: "Pro dva průchody je nutná dvojice poloh." };
-  if (acrossRows(z)) {
+  if (z.mode==="reverse") {
     const issue = validPlan(z)[0];
     if (issue) return { error: issue + ". Zkus „Přisunout řady“ nebo uprav krok." };
   }
   const length = s.length - 2 * s.trim,
     start = opts.startWaste || 0;
-  const second = length - start - s.groups * z.P - endExtra(z);
+  const tr=turnOf(z);
+  const second = tr.x<0 ? length - start - s.groups * z.P - endExtra(z) : start+z.parts[1].x-z.parts[0].x;
   const [a, b] = z.parts,
-    first = partAt(a.a, a.x, a.y),
-    other = partAt(b.a, b.x, b.y);
+    first = partAt(a.a,a.x,a.y,a.flip),
+    other = partAt(b.a,b.x,b.y,b.flip);
   // Translational periodicity makes the coordinate error identical at every interior group.
   for (const j of [0, s.groups - 1]) {
     const front = second + j * z.P;
-    const back = start + (s.groups - 1 - j) * z.P;
+    const back = start + (tr.x<0?s.groups-1-j:j)*z.P;
     const match = ([x, y], target) =>
-      gap([length - front - x - back, z.B - y], target) < 1e-5;
+      gap([tr.x<0?length-front-x-back:front+x-back,tr.y<0?z.B-y:y], target) < 1e-5;
     if (
       first.p.some((p, i) => !match(p, other.p[i])) ||
       first.h.some((h, i) => !match([h.x, h.y], [other.h[i].x, other.h[i].y]))
@@ -286,7 +262,7 @@ function registrationText(z) {
   if (z.mode !== "reverse") return "";
   const r = reverseRegistration(z);
   if (r.error) return "<p>" + r.error + "</p>";
-  return rowSummary(z)+`<p>Otočení pásu délky ${f(r.length)} mm o 180° · ustavení od čela v prvním průchodu ${f(r.start)} mm, od opačného čela ve druhém ${f(r.second)} mm · rozdíl modulo perioda ${f(r.phase)} mm · ${r.groups} poloh na průchod. Geometrický předpoklad bez ověření fyzických dorazů.</p>`;
+  return rowSummary(z)+`<p>${turnOf(z).label} · délka ${f(r.length)} mm · ustavení od čela v prvním průchodu ${f(r.start)} mm, od vstupního čela ve druhém ${f(r.second)} mm · rozdíl modulo perioda ${f(r.phase)} mm · ${r.groups} poloh na průchod. Geometrický předpoklad bez ověření fyzických dorazů.</p>`;
 }
 
 
@@ -299,10 +275,10 @@ function acrossRows(z) {
 // (k*P-x, B-y). Find first contact as B decreases, including clearance.
 // Vertex/edge pairs suffice in both directions by half-turn symmetry.
 function turnedWidth(z, angle, x) {
-  const part = partAt(angle, x, c.b);
-  const m = Math.max(c.m, 0.001);
+  const part = partAt(angle, x, borderLimit(z));
+  const m = Math.max(bridgeLimit(z), 0.001);
   const segments = edges(part.p);
-  let width = part.height + 2*c.b;
+  let width = part.height + 2*borderLimit(z);
   for (const [px,py] of part.p) {
     for (const k of [0,1,2]) {
       const u = k*z.P-px;
@@ -323,12 +299,14 @@ function turnedWidth(z, angle, x) {
 }
 
 function mirrorRow(z, anchor) {
-  const part = z.parts[anchor], q = partAt(part.a,0,0);
+  const part = z.parts[anchor], q = partAt(part.a,0,0,part.flip);
   const target = z.parts[1-anchor];
+  const tr=turnOf(z);
   const pose = {
-    a: (part.a+180)%360,
+    a: (part.a+(tr.y<0?180:0))%360,
+    flip: anchor===0&&tr.x!==tr.y,
     x: z.P+endExtra(z)-part.x-q.w,
-    y: z.B-part.y-q.height
+    y: tr.y<0?z.B-part.y-q.height:part.y
   };
   if (target.locked || target.link || part.link) {
     if (Math.abs(target.x-pose.x)>1e-6 || Math.abs(target.y-pose.y)>1e-6 ||
@@ -351,6 +329,7 @@ function rowMode(twoPass){
     z.autoP=false; z.autoB=true;
     z.rowGap=Math.max(c.m,z.parts[1].y-z.parts[0].y-box(z.parts[0]).h);
     mirrorRow(z,0);
+    if(bridgeLimit(z)>c.m||borderLimit(z)>c.b)Object.assign(z,repaired(z));
     const error=validPlan(z)[0]||reverseRegistration(z).error;
     if(error)return alert(error+" Uprav šířku, krok nebo polohu první řady.");
   }else{

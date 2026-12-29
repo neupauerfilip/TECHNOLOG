@@ -32,17 +32,35 @@ function sizeResult(D,cut,range,t,kv,share=.1,tool=.1){
  return {low,high,tv,vs,delta,ce,ku:ce-vs,warn:!!range&&share*tv+delta>tv+1e-10};
 }
 const precise=n=>Number.isFinite(n)?n.toLocaleString("cs-CZ",{maximumFractionDigits:6}):"nezkontrolováno";
+// An inward U with two perpendicular corners has the wear direction of a hole.
+function rectangularNotches(poly){
+ const n=poly.length,at=i=>poly[(n+i)%n];
+ const orientation=Math.sign(poly.reduce((s,[x,y],i)=>s+x*at(i+1)[1]-y*at(i+1)[0],0));
+ function inner(i){
+   const a=at(i-1),b=at(i),c=at(i+1);
+   const x=b[0]-a[0],y=b[1]-a[1],u=c[0]-b[0],v=c[1]-b[1];
+   return orientation*(x*v-y*u)<0&&Math.abs(x*u+y*v)<1e-8*Math.hypot(x,y)*Math.hypot(u,v);
+ }
+ const result=[];
+ for(let i=0;i<n;i++)if(inner(i)&&inner(i+1)){
+   const [x,y]=at(i),[u,v]=at(i+1);
+   result.push(["Zářez · hrana "+(i+1),Math.hypot(x-u,y-v)]);
+ }
+ return result;
+}
 function sizeList(){
  const q=partAt(0,0,0);
  const list=[["Šířka",q.w],["Výška",q.height],...q.h.map((h,i)=>[(h.axis?"Šířka drážky ":"Otvor Ø ")+(i+1),2*h.r])];
  for(let i=1;i<q.h.length;i++)list.push(["Rozteč 1–"+(i+1),Math.hypot(q.h[i].x-q.h[0].x,q.h[i].y-q.h[0].y)]);
+ const start=list.length;
+ list.push(...rectangularNotches(q.p));
  return list.map(([label,D],i)=>{
-   const pitch=i>=2+q.h.length;
+   const notch=i>=start,pitch=!notch&&i>=2+q.h.length;
    const data=opts.dimensions?.[i]||{};
    const legacy=opts.tolerances?.[i];
    const range=data.code?isoLimits(D,data.code):data.range??(legacy==null?null:[-legacy,legacy]);
-   const cut=pitch?"pitch":data.cut||(i<2?"blank":"pierce");
-   return {i,label,D,range,code:data.code,cut,pitch};
+   const cut=pitch?"pitch":(notch?opts.dimensions?.[0]?.cut||"blank":data.cut)||(i<2?"blank":"pierce");
+   return {i,label,D,range,code:data.code,cut,pitch,notch,rule:notch?(cut==="blank"?"pierce":"blank"):cut};
  });
 }
 function pickSize(event,i){
@@ -61,7 +79,7 @@ function applySizes(){
  const number=id=>$(id).value.trim()?Number($(id).value.replace(",",".")):NaN;
  const list=sizeList(),next={...opts.dimensions};
  for(const i of selected){
-   const {D,pitch}=list[i];
+   const {D,pitch,notch}=list[i];
    const data={...next[i]};
    if(mode!=="keep"){
      delete data.code;
@@ -72,7 +90,7 @@ function applySizes(){
      data.range=mode==="none"?null:range;
    }
    if(cut&&!pitch){
-     if(i<2)for(const j of [0,1])next[j]={...next[j],cut};
+     if(i<2||notch)for(const j of [0,1])next[j]={...next[j],cut};
      data.cut=cut;
    }
    next[i]=data;
@@ -97,15 +115,51 @@ function dimTable(editable){
  return '<div style="overflow:auto"><table><tr><th>Rozměr</th><th>mm</th><th>Dolní / horní [mm]</th><th>Operace</th></tr>'+sizeList().map(d=>
  `<tr><td><label>${editable?`<input type="checkbox" name="sizePick" value="${d.i}">`:""}${d.label}</label></td><td>${precise(d.D)}</td><td>${esc(d.code||"")} ${d.range?d.range.map(precise).join(" / "):d.code?"nezkontrolováno":"bez tolerance"}</td><td>${d.pitch?"Střed":d.cut==="blank"?"Vystřihování":"Děrování"}</td></tr>`).join("")+'</table></div>';
 }
+function toolDimension(d,t,kv,share,tool){
+ const s=sizeResult(d.D,d.rule,d.range,t,kv,share,tool);
+ // At a concave feature the punch opening is wider than the die opening.
+ if(d.notch&&s)[s.ce,s.ku]=[s.ku,s.ce];
+ return s;
+}
 function sizeTable(){
  const rows=sizeList().map(d=>{
-   const s=sizeResult(d.D,d.cut,d.range,c.t,opts.kv,opts.wearShare,opts.toolShare);
+   const s=toolDimension(d,c.t,opts.kv,opts.wearShare,opts.toolShare);
    if(!s||d.code&&!d.range)return '<tr><td>'+d.label+'</td><td colspan="4">Nezkontrolováno</td></tr>';
    return `<tr><td>${d.label} · ${precise(d.D)}</td><td>${d.range?[s.low,s.high,s.tv].map(precise).join(" / "):"bez tolerance"}</td>
    ${d.pitch?`<td colspan="2">Střed ${precise(s.centre)}</td>`:`<td>${precise(s.ku)} (0 / −${precise(s.delta)})</td><td>${precise(s.ce)} (+${precise(s.delta)} / 0)</td>`}
-   <td>${s.warn?"Překročena tolerance":s.ku<=s.delta?"Neplatný rozměr":d.pitch?"Rozteč":d.cut==="blank"?"Vystřihování":"Děrování"}</td></tr>`;
+   <td>${s.warn?"Překročena tolerance":s.ku<=s.delta?"Neplatný rozměr":d.pitch?"Rozteč":d.notch?"Opačné opotřebení":d.cut==="blank"?"Vystřihování":"Děrování"}</td></tr>`;
  }).join("");
- return `<p>Rozměry v mm · vₛ = ${precise(opts.kv)} × ${precise(c.t)} = ${precise(opts.kv*c.t)} · na stranu ${precise(opts.kv*c.t/2)} · δ = ${precise(opts.toolShare??.1)} × vₛ</p>
+ return `<p>${opts.kv<.05||opts.kv>.1?"Pozor, kv mimo 0,05 až 0,1. ":""}Rozměry v mm · vₛ = ${precise(opts.kv)} × ${precise(c.t)} = ${precise(opts.kv*c.t)} · na stranu ${precise(opts.kv*c.t/2)} · δ = ${precise(opts.toolShare??.1)} × vₛ</p>
  <div style="overflow:auto"><table><tr><th>Rozměr</th><th>DMRV / HMRV / Tv</th><th>Střižník</th><th>Střižnice</th><th>Kontrola</th></tr>${rows}</table></div>
- <small>Obálkové rozměry platí pro protilehlé hrany. Zářezy a neoznačené prvky nejsou zkontrolovány. Dle zadání běžný nástroj IT12–14, se sloupky IT9–11, speciální IT6–8.</small>`;
+ <small>Obálkové rozměry platí pro protilehlé hrany. Pravoúhlé zářezy se počítají opačně. Jiné zářezy a neoznačené prvky nejsou zkontrolovány. Dle zadání běžný nástroj IT12–14, se sloupky IT9–11, speciální IT6–8.</small>`;
+}
+function offsetProfile(poly,distance){
+ if(!distance)return poly;
+ const scale=1e5;
+ const path=poly.map(([x,y])=>({X:Math.round(scale*x),Y:Math.round(scale*y)}));
+ const co=new ClipperLib.ClipperOffset(2,Math.max(1,Math.min(50,Math.abs(distance)*scale/100)));
+ co.AddPath(path,ClipperLib.JoinType.jtRound,ClipperLib.EndType.etClosedPolygon);
+ const solution=[];
+ co.Execute(solution,scale*distance);
+ return solution.length===1&&solution[0].length>=3?solution[0].map(p=>[p.X/scale,p.Y/scale]):null;
+}
+function toolProfiles(){
+ const dims=sizeList();
+ const shapes=dims.map(d=>toolDimension(d,c.t,opts.kv,opts.wearShare,opts.toolShare));
+ if(!shapes[0]||!shapes[1])return "Nezkontrolováno – chybí rozměry.";
+ const q=partAt(0,0,0),vs=c.t*opts.kv;
+ const dx=(shapes[0].ce-q.w)/2,dy=(shapes[1].ce-q.height)/2;
+ if(dims.some((d,i)=>d.notch&&(!shapes[i]||Math.abs(shapes[i].ce-d.D+2*dx)>1e-7)))
+   return "Nezkontrolováno – zářez vyžaduje samostatnou korekci hran.";
+ if(Math.abs(dx-dy)>1e-7)return "Nezkontrolováno – různé korekce šířky a výšky vyžadují přiřazení konkrétních hran.";
+ const die=offsetProfile(q.p,dx),punch=offsetProfile(q.p,dx-vs/2);
+ if(!die||!punch)return "Nezkontrolováno – odsazení vytváří rozdělený nebo zaniklý obrys.";
+ const contour=(points,color)=>`<polygon points="${points.map(([x,y])=>[x,q.height-y]).join(" ")}" fill="none" stroke="${color}" stroke-width=".04"/>`;
+ const holes=q.h.map((h,i)=>{
+  const s=shapes[i+2];
+  if(!s||s.ku<=0)return "";
+  return [["#075baa",s.ce],["#a53b00",s.ku]].map(([color,d])=>holeSVG({...h,r:d/2},x=>x,y=>q.height-y,1,`fill="none" stroke="${color}" stroke-width=".04"`)).join("");
+ }).join("");
+ return `<details><summary>Obrysy obou řezných částí</summary><p>Modrá střižnice, oranžový střižník. Odsazení ${precise(vs/2)} mm. DXF křivky jsou aproximované.</p>
+ <svg style="background:white;width:100%;max-height:360px" viewBox="-2 -2 ${q.w+4} ${q.height+4}">${contour(die,"#075baa")}${contour(punch,"#a53b00")}${holes}</svg></details>`;
 }

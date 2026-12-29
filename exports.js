@@ -51,6 +51,8 @@ function toggleStep(i,on){
  opts.skipSteps=[...set];$('report').replaceChildren()
 }
 function printReport(section=0){
+ const issue=planIssues()[0];
+ if(issue)return alert(issue);
  const html=report(section)
  if(!html.includes('<article>'))return alert("Pro tento dokument vyberte alespoň jednu dostupnou položku.")
  $('report').innerHTML=html
