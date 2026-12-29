@@ -21,12 +21,11 @@ function fittedPin(
   pinTolerance = opts.pinTolerance,
 ) {
 
-  const holeTolerance = opts.tolerances?.[2 + h.index] ?? 0;
+  const holeTolerance = -(sizeList()[2+h.index]?.range?.[0]??0);
   if (
     ![clearance, pinTolerance, holeTolerance].every(Number.isFinite) ||
     clearance <= 0 ||
-    pinTolerance < 0 ||
-    holeTolerance < 0
+    pinTolerance < 0
   )
     throw Error("Zadejte kladnou průměrovou vůli a nezápornou toleranci čepu.");
   const max = 2 * h.r - holeTolerance - clearance - pinTolerance;
