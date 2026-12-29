@@ -265,3 +265,10 @@ dialog svg {
 .scrollTable td:not(:first-child){text-align:right;white-space:nowrap}
 #loadPlot{max-height:380px;margin:12px auto}
 @media print{.scrollTable{overflow:visible;font-size:9pt}.scrollTable tr{break-inside:avoid}}
+.punchSections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin:12px 0}
+.punchSections figure{margin:0;min-width:0;break-inside:avoid}
+.punchSections figcaption{display:flex;justify-content:space-between;font-weight:600;gap:6px;margin:6px 0}
+.punchSections figcaption b{white-space:nowrap}
+.punchSections svg{background:#fff;font-family:Arial,sans-serif;font-variant-numeric:tabular-nums}
+.punchSections small{display:block;margin:6px 0}
+@media print{.punchSections{grid-template-columns:1fr 1fr}}

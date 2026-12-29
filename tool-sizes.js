@@ -143,17 +143,24 @@ function offsetProfile(poly,distance){
  co.Execute(solution,scale*distance);
  return solution.length===1&&solution[0].length>=3?solution[0].map(p=>[p.X/scale,p.Y/scale]):null;
 }
-function toolProfiles(){
+function cuttingProfiles(){
  const dims=sizeList();
- const shapes=dims.map(d=>toolDimension(d,c.t,opts.kv,opts.wearShare,opts.toolShare));
- if(!shapes[0]||!shapes[1])return "Nezkontrolováno – chybí rozměry.";
+ const shapes=dims.map(d=>d.code&&!d.range?null:toolDimension(d,c.t,opts.kv,opts.wearShare,opts.toolShare));
+
  const q=partAt(0,0,0),vs=c.t*opts.kv;
+ const invalid=error=>({q,shapes,vs,error});
+ if(!shapes[0]||!shapes[1])return invalid("Chybí rozměry.");
  const dx=(shapes[0].ce-q.w)/2,dy=(shapes[1].ce-q.height)/2;
  if(dims.some((d,i)=>d.notch&&(!shapes[i]||Math.abs(shapes[i].ce-d.D+2*dx)>1e-7)))
-   return "Nezkontrolováno – zářez vyžaduje samostatnou korekci hran.";
- if(Math.abs(dx-dy)>1e-7)return "Nezkontrolováno – různé korekce šířky a výšky vyžadují přiřazení konkrétních hran.";
+   return invalid("zářez vyžaduje samostatnou korekci hran.");
+ if(Math.abs(dx-dy)>1e-7)return invalid("různé korekce šířky a výšky vyžadují přiřazení konkrétních hran.");
  const die=offsetProfile(q.p,dx),punch=offsetProfile(q.p,dx-vs/2);
- if(!die||!punch)return "Nezkontrolováno – odsazení vytváří rozdělený nebo zaniklý obrys.";
+ if(!die||!punch)return invalid("odsazení vytváří rozdělený nebo zaniklý obrys.");
+ return {q,shapes,vs,punch,die};
+}
+function toolProfiles(model){
+ const {q,shapes,vs,punch,die,error}=model;
+ if(error)return "";
  const contour=(points,color)=>`<polygon points="${points.map(([x,y])=>[x,q.height-y]).join(" ")}" fill="none" stroke="${color}" stroke-width=".04"/>`;
  const holes=q.h.map((h,i)=>{
   const s=shapes[i+2];
