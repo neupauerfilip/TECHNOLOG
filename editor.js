@@ -9,6 +9,7 @@ function snapshot() {
   return structuredClone({
     manual,
     chosenPart,
+    guide: opts.guide,feedError:opts.feedError,
     m: c.m,
     b: c.b,
     actions,
@@ -33,6 +34,7 @@ function restore(from, to) {
     queueDraft();
   } else to.push(snapshot());
   ({ manual, chosenPart, actions, stops, cursor } = state);
+  if(state.guide!=null)Object.assign(opts,{guide:state.guide,feedError:state.feedError});
   Object.assign(c, {
     m: state.m,
     b: state.b,
@@ -74,14 +76,14 @@ function selectPlan(i) {
 }
 function duplicate(z, p) {
   if (z.mode === "reverse") z.mode = "double";
-  const q = partAt(p.a, 0, 0);
-  const x = Math.max(...z.parts.map((t) => t.x + partAt(t.a, 0, 0).w)) + c.m;
+  const q = partAt(p.a,0,0,p.flip);
+  const x = Math.max(...z.parts.map((t) => t.x + partAt(t.a,0,0,t.flip).w)) + c.m;
   z.parts.push({ x, y: p.y, a: p.a, locked: false });
   z.P = Math.max(z.P, x + q.w + c.m / 2);
   chosenPart = z.parts.length - 1;
 }
 function fitGroup(z) {
-  const parts = z.parts.map((t) => partAt(t.a, t.x, t.y));
+  const parts = z.parts.map((t) => partAt(t.a,t.x,t.y,t.flip));
   z.P =
     Math.max(...parts.map((p) => p.x + p.w)) +
     Math.max(0, Math.max(.001,c.m) - Math.min(...parts.map((p) => p.x)));
@@ -115,6 +117,7 @@ function changeNumber(k, value) {
     } else if (["P", "B"].includes(k)){ z[k] = v; z["auto"+k]=false }
     else if (!p.locked) p[k] = k === "a" ? ((v % 360) + 360) % 360 : v;
   });
+  if(["m","b"].includes(k)&&$("gapLimits"))$("gapLimits").open=true;
 }
 function planIssues() {
   const z = current(),
@@ -125,7 +128,7 @@ function planIssues() {
   if (!c.material?.trim()) errors.push("Doplňte materiál");
   if (z.mode === "reverse") {
     const r = reverseRegistration(z);
-    if (r.error) errors.push(r.error);
+    if (r.error&&!errors.length) errors.push(r.error);
   }
   if ((opts.minT && c.t < opts.minT) || (opts.maxT && c.t > opts.maxT))
     errors.push("Tloušťka je mimo rozsah materiálu");
@@ -180,7 +183,7 @@ function feedback() {
     return `<p>${patternSummary(z)} · nejmenší mezera ${f(nearestContours(z))} mm</p>
       ${other.length?`<p class="feedback bad">${esc(other.join(" · "))}</p>`:""}${coilOptions(z)}`;
   }
-  return `${errors.length ? "" : stockSummary() + registrationText(z)}<p>${patternSummary(z)} · okraj ${f(measuredBorder(z))} mm · nejmenší mezera ${f(nearestContours(z))} mm</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : "✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
+  return `${guideSummary(z)}${errors.length ? "" : stockSummary() + registrationText(z)}<p>${patternSummary(z)} · okraj ${f(measuredBorder(z))} mm · nejmenší mezera ${f(nearestContours(z))} mm</p>${toolingIssue(z) ? '<p class="feedback bad">' + toolingIssue(z) + "</p>" : ""}<div class="feedback ${errors.length ? "bad" : ""}"><strong>${errors.length ? "⚠ " + errors.join(" · ") : limits(z).missing.length?"Vedení nezkontrolováno":inspectStrip(z).warning?"Potvrzené varování":"✓ Okraje a můstky v pořádku"}</strong><b>Využití &nbsp; ${errors.length || practice() ? "—" : f(score(z)) + " %"}</b></div>`;
 }
 function nestRender() {
   const z = current()
@@ -195,7 +198,7 @@ function nestRender() {
  <div class="editor"><div><div class="bar"><b>${esc(G.name || "Ukázkový díl")} · ${z.parts.length} ks ve skupině</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Detail skupiny" : "Náhled pásu"}</button></div>
  <div class="row"><button onclick="zoomPlan(0.8)">＋</button><button onclick="zoomPlan(1.25)">−</button><button onclick="render()">Celý pohled</button><small>Posun tažením pozadí</small></div>
  ${selectionControls(z)}
- ${rowSwitch(z)}${pairTools(z)}${spacingFields(z)}<div id="widthChoice">${widthChoice(z)}</div>${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
+ ${rowSwitch(z)}${pairTools(z)}${guideControls(z)}<div id="widthChoice">${widthChoice(z)}</div>${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
  <small>Táhněte díl myší nebo prstem. Souřadnice určují levý dolní roh obálky v mm. Změna geometrie obnoví cyklus a dorazy.</small>
  <p class="row"><label><input type="checkbox" ${opts.snap ? "checked" : ""} onchange="opts.snap=this.checked"> Přichytit obálky do 1 mm</label>
  <button ${z.mode === "reverse" || z.parts.every((t) => t.locked) ? "disabled" : ""} onclick="compact()">Přerovnat odemčené díly</button></p><h3>Automatické varianty</h3>${planOptions()}
@@ -205,7 +208,7 @@ function nestRender() {
  <div class="fields">${num("x", "X [mm]", p.x, locked)}${num("y", "Y [mm]", p.y, locked)}${num("a", "Úhel [°]", p.a, locked)}<button ${locked} onclick="changeNumber('a',String(${p.a}+90))">↻ 90°</button>
  <button ${locked} onclick="changeNumber('a',String(Math.round(${p.a}/90)*90))">Na osy</button><button ${locked} onclick="changeNumber('y',String(c.b+(c.cutter===2?c.trim:0)))">K okraji</button>
  <button class="primary" onclick="edit(duplicate)">+ Kopie</button><button ${locked || z.parts.length === 1 ? "disabled" : ""} onclick="edit(removePart)">Odebrat</button></div>
- ${linkPanel(z, p)}<h3>Pás a skupina</h3><div class="fields">${num("P", "Perioda [mm]", z.P)}${num("B", "Šířka [mm]", z.B)}${num("m", "Můstek [mm]", c.m)}${num("b", "Okraj [mm]", c.b)}${num("move", "Posuv [mm]", moveStep)}${num("angle", "Krok úhlu [°]", angleStep)}</div>
+ ${linkPanel(z, p)}${spacingFields(z,num)}<h3>Pás a skupina</h3><div class="fields">${num("P", "Perioda [mm]", z.P)}${num("B", "Šířka [mm]", z.B)}${num("move", "Posuv [mm]", moveStep)}${num("angle", "Krok úhlu [°]", angleStep)}</div>
  <button onclick="edit(fitGroup)">Přizpůsobit pás skupině</button></aside></div>`;
   if(guided) $("content").innerHTML=guidePlan(z,p,num);
   const svg = $("nestCanvas");
@@ -353,7 +356,7 @@ function nestRender() {
 
 // Candidate locations are based on bounding boxes. The final check uses contours.
 function box(t) {
-  const q = partAt(t.a, 0, 0);
+  const q = partAt(t.a,0,0,t.flip);
   return { ...t, w: q.w, h: q.height };
 }
 function guides(z, t) {
@@ -457,7 +460,7 @@ function placeTurnedPair(z){
  const [a,b]=z.parts, {w,h}=box(a);
  const dx=b.x-a.x,dy=b.y-a.y;
  if(z.autoP)matchCopies(z);
- if(z.autoB)z.B=h+Math.abs(dy)+2*c.b;
+ if(z.autoB)z.B=h+Math.abs(dy)+2*borderLimit(z);
  a.x=(z.P+endExtra(z)-w-dx)/2;
  a.y=(z.B-h-dy)/2;
  mirrorRow(z,0);
@@ -485,16 +488,16 @@ function adjustEnvelope(z,before){
    }
    const resized=previous&&!z.autoB&&before.B!==z.B;
    if(z.autoB&&!protectedGroup(z)){
-     if(z.autoP&&previous&&(p.a!==previous.a||c.m+q.w>z.P+1e-7)){
+     if(z.autoP&&previous&&(p.a!==previous.a||bridgeLimit(z)+q.w>z.P+1e-7)){
        delete z.endExtra;
-       z.P=q.w+Math.max(.001,c.m);
-       p.x=c.m/2;
+       z.P=q.w+Math.max(.001,bridgeLimit(z));
+       p.x=bridgeLimit(z)/2;
      }
      const angle=anchor?(p.a+180)%360:p.a;
      const x=anchor?z.P+endExtra(z)-p.x-q.w:p.x;
      const minimum=turnedWidth(z,angle,x);
-     z.B=z.rowGap==null?minimum:q.h+2*c.b+Math.abs(q.h+z.rowGap);
-     p.y=(anchor===1)!==(z.rowGap < -q.h)?z.B-c.b-q.h:c.b;
+     z.B=z.rowGap==null?minimum:q.h+2*borderLimit(z)+Math.abs(q.h+z.rowGap);
+     p.y=(anchor===1)!==(z.rowGap < -q.h)?z.B-borderLimit(z)-q.h:borderLimit(z);
    }
    mirrorRow(z,resized?0:anchor);
    if(z.autoP&&!protectedGroup(z)&&previous)matchCopies(z);
@@ -511,7 +514,7 @@ function adjustEnvelope(z,before){
  if(z.autoB)z.B=Math.max(.01,fitted.B)
 }
 function selectionControls(z){
- return `<div class="row"><label><input id="autoP" type="checkbox" ${z.autoP?'checked':''} onchange="edit(z=>z.autoP=this.checked)">Automatická perioda</label>
+ return `<div class="row">
  <label><input id="autoB" type="checkbox" ${z.autoB?'checked':''} onchange="setAutoWidth(this.checked)">Automatická šířka</label>
  <label><input type="checkbox" ${opts.freeMove?'':'checked'} onchange="opts.freeMove=!this.checked">Krok při tažení</label></div>
  ${z.parts.length>1?`<div class="row"><small>Společný posun · Ctrl nebo výběr</small>
@@ -527,7 +530,7 @@ function translateSelection(z,before,dx,dy,index){
  }
 }
 function nearestContours(z, witness){
- const parts=z.parts.map(t=>partAt(t.a,t.x,t.y))
+ const parts=z.parts.map(t=>partAt(t.a,t.x,t.y,t.flip))
  let best=Infinity
  for(let i=0;i<parts.length;i++){
   const a=parts[i]
@@ -555,12 +558,12 @@ function bridgeDimension(z,snapped=false){
   const pair={};
   let width;
   if(snapped){
-    [pair.a,pair.b]=z.parts.map(p=>partAt(p.a,p.x,p.y).p);
+    [pair.a,pair.b]=z.parts.map(p=>partAt(p.a,p.x,p.y,p.flip).p);
     width=separation(pair.a,pair.b);
   }else width=nearestContours(z,pair);
   if(!pair.a || !Number.isFinite(width))return "";
   const size=Math.max(z.P+10,z.B+24)/34;
-  const color=width<=1e-7||width+1e-6<c.m?"#bc272b":"#114e85";
+  const color=width<=1e-7||width+1e-6<bridgeLimit(z)?"#bc272b":"#114e85";
   let best=Infinity,from,to;
   function project(p,a,b){
     const dx=b[0]-a[0],dy=b[1]-a[1];
@@ -637,21 +640,21 @@ function pairTools(z){
   return `<div class="row"><button id="sidePair" ontouchend="tapHistory(event)" onclick="alignPair('side')">Vedle sebe</button>
     <button id="stackPair" ontouchend="tapHistory(event)" onclick="alignPair('stack')">Nad sebe</button>
     <button class="primary" id="closePair" ontouchend="tapHistory(event)" onclick="alignPair('close')">Přisunout k sobě</button>
-    <small>${opts.freeMove?"Přichycení je vypnuté.":`Táhni díl k druhému. Přichytí se na mezeru ${f(c.m)} mm. Tažením dál ho uvolníš.`}</small></div>`;
+    <small>${opts.freeMove?"Přichycení je vypnuté.":`Táhni díl k druhému. Přichytí se na mezeru ${f(bridgeLimit(z))} mm. Tažením dál ho uvolníš.`}</small></div>`;
 }
 
 function alignPair(kind){
   const z=structuredClone(manual);
   if(z.parts.length!==2||protectedGroup(z)||z.mode==="reverse"&&!acrossRows(z))return;
   const [a,b]=z.parts;
-  const q=box(a),r=box(b),m=Math.max(.001,c.m);
-  const base=c.b+(c.cutter===2?c.trim:0);
+  const q=box(a),r=box(b),m=Math.max(.001,bridgeLimit(z));
+  const base=borderLimit(z)+(c.cutter===2?c.trim:0);
   const [left,right]=a.x<=b.x?[a,b]:[b,a];
   if(kind==="close"&&Math.max(a.y,b.y)>=Math.min(a.y+q.h,b.y+r.h)
      &&Math.max(a.x,b.x)<Math.min(a.x+q.w,b.x+r.w)){
     const [bottom,top]=a.y<=b.y?[a,b]:[b,a];
-    const transpose=t=>partAt(t.a,t.x,0).p.map(([x,y])=>[y,x]);
-    const dy=horizontalOffset(transpose(bottom),transpose(top));
+    const transpose=t=>partAt(t.a,t.x,0,t.flip).p.map(([x,y])=>[y,x]);
+    const dy=horizontalOffset(transpose(bottom),transpose(top),m);
     const shift=m/2-Math.min(a.x,b.x);
     a.x+=shift;
     b.x+=shift;
@@ -671,7 +674,7 @@ function alignPair(kind){
       b.y=base+(Math.max(q.h,r.h)-r.h)/2;
     }
     left.x=m/2;
-    const dx=horizontalOffset(partAt(left.a,0,left.y).p,partAt(right.a,0,right.y).p);
+    const dx=horizontalOffset(partAt(left.a,0,left.y,left.flip).p,partAt(right.a,0,right.y,right.flip).p,m);
     right.x=left.x+Math.max(0,dx);
   }
   z.autoP=z.autoB=true;
@@ -713,15 +716,15 @@ function resolveStripWidth(fit){
 // always starts from the original pose, so the user can drag through it.
 function snapPair(z,t,scale){
   if(z.parts.length!==2||protectedGroup(z)||selectedParts.size>1||
-     (z.mode==="reverse"&&!acrossRows(z))||!(c.m>0))return false;
+     (z.mode==="reverse"&&!acrossRows(z))||!(bridgeLimit(z)>0))return false;
   const other=z.parts.find(p=>p!==t);
-  const a=partAt(other.a,other.x,other.y),b=partAt(t.a,t.x,t.y);
+  const a=partAt(other.a,other.x,other.y,other.flip),b=partAt(t.a,t.x,t.y,t.flip);
   let limit=Math.min(5,10/scale),best=null;
-  if(Math.max(a.x-b.x-b.w,b.x-a.x-a.w,a.y-b.y-b.height,b.y-a.y-a.height)>limit+c.m)return false;
+  if(Math.max(a.x-b.x-b.w,b.x-a.x-a.w,a.y-b.y-b.height,b.y-a.y-a.height)>limit+bridgeLimit(z))return false;
   for(const key of ["x","y"]){
     const sign=(key==="x"?b.x+b.w/2-a.x-a.w/2:b.y+b.height/2-a.y-a.height/2)>=0?1:-1;
     const orient=([x,y])=>key==="x"?[sign*x,y]:[sign*y,x];
-    const delta=horizontalOffset(a.p.map(orient),b.p.map(orient));
+    const delta=horizontalOffset(a.p.map(orient),b.p.map(orient),bridgeLimit(z));
     if(Math.abs(delta)<limit){
       best={key,shift:sign*delta};
       limit=Math.abs(delta);
@@ -731,7 +734,7 @@ function snapPair(z,t,scale){
   if(acrossRows(z)){
     const dx=b.x-a.x+(best.key==="x"?best.shift:0);
     const dy=b.y-a.y+(best.key==="y"?best.shift:0);
-    if((!z.autoP&&Math.abs(dx)+a.w>z.P+endExtra(z)+1e-7)||(!z.autoB&&Math.abs(dy)+a.height+2*c.b>z.B+1e-7))return false;
+    if((!z.autoP&&Math.abs(dx)+a.w>z.P+endExtra(z)+1e-7)||(!z.autoB&&Math.abs(dy)+a.height+2*borderLimit(z)>z.B+1e-7))return false;
   }
   t[best.key]+=best.shift;
   return true;

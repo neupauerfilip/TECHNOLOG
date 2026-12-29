@@ -324,6 +324,7 @@ async function importPart(file) {
     )
       return;
     await addDocs([file], true);
+    if(!opts.customK)c.k=1.3;
     G = { ...shape, name: file.name };
     opts.customCycle=false;opts.review=false;
     opts.savedPlans=[];
@@ -332,7 +333,7 @@ async function importPart(file) {
     opts.answers = {};
     c.holeStations = [];
     c.emptyStations = 0;
-    opts.tolerances = {};
+    opts.tolerances = {};opts.dimensions={};
     chosenPart = 0;
     clearHistory();
     suggestPlans();

@@ -1,7 +1,7 @@
 // Measurements refer to contours, not bounding rectangles. Separate distances
 // within the repeat from those across the boundary to the next repeat.
 function spacingValues(z){
-  const shapes=z.parts.map(t=>partAt(t.a,t.x,t.y));
+  const shapes=z.parts.map(t=>partAt(t.a,t.x,t.y,t.flip));
   const selected=shapes[chosenPart];
   let pair=Infinity,other=-1,repeat=Infinity;
   for(const [i,p] of shapes.entries()){
@@ -17,23 +17,52 @@ function spacingValues(z){
   }
   return {pair,other,repeat,border:measuredBorder(z)};
 }
-function spacingFields(z){
-  const values=spacingValues(z);
+function spacingFields(z,num){
+  const values=spacingValues(z),fixed=protectedGroup(z);
+  const multiple=z.parts.length>1;
+  const link=multiple&&!fixed&&!c.cutter&&(z.mode!=="reverse"||acrossRows(z));
   function field(key,title){
-    const fixed=protectedGroup(z);
-    return `<label>${title}<input id="gap-${key}" type="text" inputmode="decimal"
-      value="${f(values[key])}" ${fixed?"readonly":""}
-      onkeydown="if(event.key==='Enter')this.blur()"
-      onchange="setSpacing('${key}',this.value)"></label>`;
+    const id="gap-"+key;
+    const arrow=(direction,label,symbol)=>`<button type="button" id="${id}-${direction>0?"up":"down"}"
+      aria-label="${label} o 0,1 mm – ${title}" aria-controls="${id}" ${fixed?"disabled":""}
+      onpointerdown="event.preventDefault()" onclick="stepGap('${key}',${direction},this.id)">${symbol}</button>`;
+    return `<div class="gapRow"><label for="${id}">${title}</label>
+      <div class="gapStepper"><input id="${id}" type="text" inputmode="decimal"
+        value="${f(values[key])}" ${fixed?"readonly":""}
+        onkeydown="gapKey(event,'${key}')" onchange="setSpacing('${key}',this.value)">
+        ${arrow(1,"Zvětšit","▲")}${arrow(-1,"Zmenšit","▼")}
+      </div></div>`;
   }
-  return `<div class="widthBar liveGaps">
-    ${z.parts.length>1?field("pair",z.parts.length===2?"Můstek mezi díly":"K nejbližšímu dílu"):""}
-    ${field("repeat",z.parts.length===1?"Mezi díly":"K další kopii")}
-    ${field("border","K okraji pásu")}
-    <small>${protectedGroup(z)?"Pro úpravu uvolni zámky a vazby.":"mm · Potvrď Enterem."}</small>
-    ${z.parts.length>1&&!protectedGroup(z)&&!c.cutter&&(z.mode!=="reverse"||acrossRows(z))?
-      '<label><input id="sameGaps" type="checkbox" '+(z.autoP?'checked':'')+' onchange="toggleGaps(this.checked)"> Stejné můstky i mezi kopiemi</label>':""}
-    </div><div role="status" id="gapError"></div>`;
+  return `<div class="liveGaps">
+    <h3>Můstky a okraje (mm)</h3>
+    ${multiple?field("pair",z.parts.length===2?"Můstek mezi díly":"K nejbližšímu dílu"):field("repeat","Můstek mezi díly")}
+    ${field("border","Okraj pásu")}
+    ${fixed?"":`<label class="linkGaps"><input id="autoP" type="checkbox" ${z.autoP?"checked":""}
+      onchange="${link?"toggleGaps(this.checked)":"edit(z=>z.autoP=this.checked)"}"> ${link?"Stejný můstek mezi kopiemi":"Automatický krok"}</label>`}
+    ${multiple&&(!link||!z.autoP)?field("repeat","K další kopii"):""}
+    <small>${fixed?"Pro úpravu uvolni zámky a vazby.":"Šipky mění rozměr o 0,1 mm. Vlastní hodnotu potvrď Enterem."}</small>
+    <div role="status" id="gapError"></div>
+    <details id="gapLimits"><summary>Bezpečnostní minima</summary>
+      <small>Slouží ke kontrole rozměrů a k automatickému návrhu. Vůli vedení aplikace připočítá zvlášť.</small>
+      ${num("m","Min. můstek",c.m)}${num("b","Min. okraj",c.b)}
+      ${z.mode==="reverse"?railField("skeleton","Min. můstek kostry"):""}
+    </details>
+  </div>`;
+}
+function gapKey(event,key){
+  if(event.key==="Enter")return event.target.blur();
+  if(event.target.readOnly||!["ArrowUp","ArrowDown"].includes(event.key))return;
+  event.preventDefault();
+  stepGap(key,event.key==="ArrowUp"?1:-1,event.target.id);
+}
+function stepGap(key,direction,focusId){
+  const field=$("gap-"+key);
+  if(field.readOnly)return;
+  const raw=field.value.replace(/\s/g,"").replace(",",".");
+  const next=raw?(Number(raw)+direction*.1).toFixed(2):"";
+  setSpacing(key,next);
+  // Rendering replaces the editor. Keep the next keystroke on the same control.
+  $(focusId)?.focus({preventScroll:true});
 }
 function refreshSpacing(z){
   if(!$("gap-border"))return;
@@ -53,7 +82,7 @@ function centreSpacing(z,axis,size,padding){
 function setSpacing(key,raw){
   const value=Number(raw.replace(/\s/g,"").replace(",","."));
   const z=structuredClone(manual);
-  const min=key==="border"?c.b:c.m;
+  const min=key==="border"?borderLimit(z):bridgeLimit(z);
   function fail(message){
     refreshSpacing(manual);
     $("gapError").textContent=message;
@@ -76,13 +105,13 @@ function setSpacing(key,raw){
     for(const axis of ["x","y"]){
       for(const sign of [-1,1]){
         const orient=([x,y])=>axis==="x"?[sign*x,y]:[sign*y,x];
-        const poly=partAt(t.a,t.x,t.y).p.map(orient);
+        const poly=partAt(t.a,t.x,t.y,t.flip).p.map(orient);
         let shift=-Infinity;
         for(const p of neighbors){
           const a=box(p);
           const size=axis==="x"?"w":"h";
           if(sign*(b[axis]+b[size]/2-a[axis]-a[size]/2)<0)continue;
-          shift=Math.max(shift,horizontalOffset(partAt(p.a,p.x,p.y).p.map(orient),poly,value));
+          shift=Math.max(shift,horizontalOffset(partAt(p.a,p.x,p.y,p.flip).p.map(orient),poly,value));
         }
         if(Number.isFinite(shift))moves.push({axis,delta:sign*shift});
       }
@@ -124,13 +153,13 @@ function endExtra(z){
   return Number.isFinite(z.endExtra)&&z.endExtra>0?z.endExtra:0;
 }
 function repeatPitch(z,requested){
-  const shapes=z.parts.map(t=>partAt(t.a,t.x,t.y));
+  const shapes=z.parts.map(t=>partAt(t.a,t.x,t.y,t.flip));
   let gap=requested;
   if(gap==null){
     let nearest=Infinity;
     for(let i=0;i<shapes.length;i++)for(let j=0;j<i;j++)
       nearest=Math.min(nearest,separation(shapes[i].p,shapes[j].p));
-    gap=Math.max(.001,c.m,Number.isFinite(nearest)?nearest:0);
+    gap=Math.max(.001,bridgeLimit(z),Number.isFinite(nearest)?nearest:0);
   }
   let pitch=0;
   for(const a of shapes)for(const b of shapes){
@@ -144,7 +173,7 @@ function matchCopies(z,requested){
   if(!(pitch>0&&Number.isFinite(pitch)))throw Error("Nelze určit krok.");
   const span=centreSpacing(z,"x","w",0);
   z.P=pitch;
-  z.endExtra=Math.max(0,span+Math.max(.001,c.m)-pitch);
+  z.endExtra=Math.max(0,span+Math.max(.001,bridgeLimit(z))-pitch);
   for(const t of z.parts)t.x+=(pitch+z.endExtra-span)/2;
 }
 

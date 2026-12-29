@@ -67,6 +67,7 @@ let fullNest = false;
 let opts = {
   student: "",
   guide: 1,
+  returns: false,
   kv: 0.05,
   stripWidth: 1000,
   role: "teacher",

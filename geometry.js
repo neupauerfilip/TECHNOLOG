@@ -42,14 +42,15 @@ function bounds(p) {
     h: Math.max(...p.map((v) => v[1])) - Math.min(...p.map((v) => v[1])),
   };
 }
-function partAt(a, x, y) {
-  let p = G.outer.map((v) => rotate(v, a)),
+function partAt(a, x, y, flip=false) {
+  function transform(v){const [u,w]=rotate(v,a);return [flip?-u:u,w]}
+  let p = G.outer.map(transform),
     b = bounds(p);
   return {
     p: p.map((v) => [v[0] - b.x + x, v[1] - b.y + y]),
     h: G.holes.map((h) => {
-      let q = rotate([h.x, h.y], a);
-      return { x: q[0] - b.x + x, y: q[1] - b.y + y, r: h.r,axis:h.axis?rotate(h.axis,a):undefined };
+      let q = transform([h.x, h.y]);
+      return { x: q[0] - b.x + x, y: q[1] - b.y + y, r: h.r,axis:h.axis?transform(h.axis):undefined };
     }),
     a,
     x,

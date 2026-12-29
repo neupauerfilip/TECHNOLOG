@@ -61,6 +61,7 @@ function render() {
   if(activeTab)activeTab.parentElement.scrollLeft=activeTab.offsetLeft-activeTab.parentElement.offsetLeft-90;
   if (tab === 0)
     root.innerHTML = `<div class="welcome"><div><h3>${partReady ? esc(G.name || "Ukázkový díl") : "Nahraj obrys výstřižku"}</h3><p>${partReady ? f(bounds(G.outer).w) + " × " + f(bounds(G.outer).h) + " mm · Otvory: " + G.holes.length : "Vyber soubor DXF z počítače nebo telefonu."}</p><button class="primary" onclick="$('dxf').click()">↑ ${partReady ? "Změnit DXF" : "Vybrat DXF"}</button><input hidden type="file" id="dxf" accept=".dxf" onchange="importPart(this.files[0])"> <span id="cadStatus"></span>${partReady ? "" : '<button onclick="startPart();render()">Zkusit ukázku</button>'}</div><div class="drawing">${partReady ? partView() : "<strong>DXF</strong>"}</div></div>`;
+  if(tab===0&&partReady)root.insertAdjacentHTML("beforeend",sizeEditor());
   if (tab === 7) root.innerHTML = guideMaterial();
   if (tab === 1) nestRender();
   if (tab === 6)
@@ -84,7 +85,7 @@ function render() {
     detail = "full";
     root.innerHTML = practice()
       ? calcTable()
-      : factorInputs() +
+      : pressInputs()+pressTable()+factorInputs() +
         summaryRows() +
         "<details><summary>Jak se to počítá?</summary>" +
         calcTable("nested") +
@@ -93,7 +94,7 @@ function render() {
   if (tab === 8)
     root.innerHTML = practice()
       ? "Samostatná práce"
-      : warnings() + reportBody(reportNames[7]) + strength28();
+      : warnings()+toolInputs()+reportBody(reportNames[7])+toolWarnings()+strengthInputs()+strength28();
   if (tab === 9) root.innerHTML = libraryView();
   if (tab === 5)
     root.innerHTML = `<h3>Ulož protokol jako PDF</h3><p>Do postupu se vyberou důležitá ustavení dorazů a první hotové kusy.${twoPassCycle()?" Po otočení pásu se přidá jeden obrázek.":""} V okně tisku vyber Uložit jako PDF.</p><div class="row"><button class="primary" onclick="printReport(1)">Postup s obrázky</button><button onclick="printReport(2)">Výpočty</button><button onclick="guided=false;go(5)">Vybrat obsah</button></div><div id="report"></div>`;
@@ -179,7 +180,7 @@ function guidePlan(z, p, num) {
  <div class="widthBar">${num("B","Šířka pásu (mm)",z.B)}
  <label><input id="autoB" type="checkbox" ${z.autoB?"checked":""} onchange="setAutoWidth(this.checked)"> Automaticky</label>
  ${acrossRows(z)?'<button id="fitRows" onclick="setAutoWidth(true)">Přisunout řady</button>':""}</div>
- ${pairTools(z)}${spacingFields(z)}<div id="widthChoice">${widthChoice(z)}</div>
+ ${pairTools(z)}${guideControls(z)}<div id="widthChoice">${widthChoice(z)}</div>
  ${nestSVG(fullNest)}<div id="repeatPreview">${groupStrip(z)}</div>${fullNest ? "" : blankTools(z,p)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
 <div class="row"><button onclick="zoomPlan(.8)">＋ Přiblížit</button><button onclick="zoomPlan(1.25)">− Oddálit</button><button onclick="edit((z,p)=>p.locked=!p.locked,false)">${p.locked ? "Odemknout" : "Zamknout"}</button></div>
  </div>
@@ -188,8 +189,7 @@ function guidePlan(z, p, num) {
  <label>Max. kusů na zdvih<input type="number" min="1" value="${opts.limit || 1}" onchange="if(+this.value>0&&Number.isInteger(+this.value))opts.limit=+this.value;render()"></label>
  <button onclick="manualStart()">Vlastní plán</button><button class="primary" ${fixed} onclick="refineRows(()=>{render();compareLayouts()})">Navrhnout nejlepší variantu</button><div id="searchStatus"></div></div>
  <button class="variants" aria-haspopup="dialog" onclick="compareLayouts()">Porovnat rozložení</button>
- <label><input type="checkbox" id="snapGuide" ${opts.freeMove ? "" : "checked"} onchange="opts.freeMove=!this.checked;render()"> Přichytit k mřížce a dílům</label><h3>Pás (mm)</h3><div class="fields">${num("P", z.P === feedPattern(z).step ? "Krok" : "Délka opakování", z.P)}${num("m", "Min. můstek", c.m)}${num("b", "Min. okraj", c.b)}</div>
- ${acrossRows(z) ? `<p><label><input id="autoP" type="checkbox" ${z.autoP?"checked":""} onchange="edit(z=>z.autoP=this.checked)"> Automatický krok</label></p><small>Pro volné posouvání zapni automatický krok i šířku. Při pevném rozměru se díly posouvají proti sobě, aby po otočení seděly.</small>` : ["P"].map((k, i) => `<p><label><input type="checkbox" ${z["auto" + k] ? "checked" : ""} onchange="edit(z=>z.auto${k}=this.checked)"> Automatická délka opakování</label></p>`).join("")}
+ <label><input type="checkbox" id="snapGuide" ${opts.freeMove ? "" : "checked"} onchange="opts.freeMove=!this.checked;render()"> Přichytit k mřížce a dílům</label>${spacingFields(z,num)}<h3>Pás (mm)</h3><div class="fields">${num("P", z.P === feedPattern(z).step ? "Krok" : "Délka opakování", z.P)}</div>
  ${arrayControls(z)}${savedLayouts()}${trimControls()}${linkPanel(z, p)}<details><summary>Poloha a úhel</summary><div class="fields">${num("move", "Posun (mm)", moveStep)}${num("angle", "Úhlový krok", angleStep)}${num("x", "X", p.x, locked)}${num("y", "Y", p.y, locked)}${num("a", "Úhel (°)", p.a, locked)}</div></details></aside></div>`;
 }
 function guideCycle() {

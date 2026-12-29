@@ -50,7 +50,7 @@ function operationsView() {
     step = layout().P;
   return `<h2>Pracovní operace</h2>${trimControls()}${warnings()}${rowSummary(current())}<p>Posuv doprava o ${f(step)} mm · perioda ${f(current().P)} mm · ${geom().length} ks na ustálený zdvih</p>
  ${last ? `<div class="row"><button onclick="changeStations(${last + 1})" ${last >= 12 ? "disabled" : ""}>+ Stanice před obrysem</button><button onclick="changeStations(${last - 1})" ${last <= 1 ? "disabled" : ""}>Odebrat poslední volnou</button></div><p>Změna operací obnoví dorazy a časování. Přiřazení platí pro všechny současné díly.</p>` : ""}
- ${stationBar(last)}${picture(0)}
+ ${stationBar(last)}${picture(0)}${practice()||planIssues().length?"":stripEnds(current())}
  <table><tr><th>Střižník</th><th>Stanice</th><th>Souřadnice X / Y [mm]</th></tr>
  ${G.holes
    .map(

@@ -93,7 +93,7 @@ function collision(d) {
 function sim(n) {
   let P = layout().P,
     v = { shift: 0, up: {}, cuts: [], error: "", at: 0 };
-  const issue = hardwareIssue();
+  const issue = (twoPassCycle()&&reverseRegistration(current()).error)||hardwareIssue();
   if (issue) return { ...v, error: issue };
   for (let i = 0; i < Math.ceil(n) && i < actions.length; i++) {
     let [a, id] = actions[i],
@@ -180,7 +180,7 @@ function sim(n) {
 function picture(n, interactive = false, pass = interactive ? stripPass : 1) {
   if(interactive && stripOverview && twoPassCycle(current()))return overviewSVG(stripOverview);
   const prior = pass===2 && twoPassCycle(current()) ? current().parts[1] : null;
-  const previousShape = prior && partAt(prior.a,prior.x,prior.y);
+  const previousShape = prior && partAt(prior.a,prior.x,prior.y,prior.flip);
   const available = prior ? stock(current()).groups : 0;
   let l = layout(),
     P = l.P,
@@ -454,7 +454,7 @@ function seekCycle(n) {
   render();
 }
 function cycleButtons() {
-  return `${twoPassCycle() ? `<strong>${stripOverview && stripPass===1?"Otočení pásu":stripPass+". průchod ze 2"}</strong>` : ""}${twoPassCycle(current())?'<button class="primary" id="showTurn" onclick="showTurn()">↻ Otočit pás o 180°</button>':'<a href="?v=046&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button id="cyclePrev" onclick="stepCycle(-1)">← Předchozí</button><button id="cycleNext" onclick="stepCycle(1)">Další →</button>
+  return `${twoPassCycle() ? `<strong>${stripOverview && stripPass===1?"Otočení pásu":stripPass+". průchod ze 2"}</strong>` : ""}${twoPassCycle(current())?'<button class="primary" id="showTurn" onclick="showTurn()">' + turnOf(current()).label + '</button>':'<a href="?v=046&ukazka=otoceni" target="_blank" rel="noopener">Ukázka otočení pásu o 180° ↗</a>'}<button onclick="restartStrip()">Na začátek</button><button id="cyclePrev" onclick="stepCycle(-1)">← Předchozí</button><button id="cycleNext" onclick="stepCycle(1)">Další →</button>
  <button class="primary" onclick="playCycle()">${playing ? "Pauza" : stripOverview?.done ? "Přehrát znovu" : stripOverview || cursor && cursor < actions.length ? "Pokračovat" : twoPassCycle(current()) && stripPass===1 ? "Přehrát oba průchody" : "Přehrát cyklus"}</button>
  <button onclick="restartStrip()">Stop</button>${stripOverview?'<button onclick="seekCycle(0)">Zpět k dorazům</button>':''}
  ${stripOverview?"":`${cameraControls()}<button id="sectionView" aria-pressed="${showSection}" class="${showSection?"primary":""}" onclick="spatial=false;showSection=!showSection;render()">Boční pohled</button>`} <label>Rychlost<select onchange="changeSpeed(+this.value)">${[0.25, 0.5, 1, 2, 4].map((v) => `<option value="${v}" ${v === (opts.speed || 1) ? "selected" : ""}>${f(v)}×</option>`).join("")}</select></label>`;
@@ -490,7 +490,7 @@ function verifyPlacement(d) {
 let stripPass = 1;
 function passSelector(){
   if(!twoPassCycle(current()))return "";
-  return `<div class="row">${[1,2].map(n=>`<button class="${stripPass===n?'primary':''}" onclick="stripPass=${n};seekCycle(0)">${n}. průchod${n===2?' · otočeno o 180°':''}</button>`).join('')}</div>
+  return `<div class="row">${[1,2].map(n=>`<button class="${stripPass===n?'primary':''}" onclick="stripPass=${n};seekCycle(0)">${n}. průchod${n===2?' · '+turnOf(current()).label:''}</button>`).join('')}</div>
   <small>${stripPass===2?'Bílé výřezy s modrým okrajem zůstaly po prvním průchodu. ':' '}Po zadaných krocích následuje zrychlený náhled zbytku pásu. Druhé ustavení a kontakty dorazů ověř zvlášť.</small>`;
 }
 
@@ -522,7 +522,8 @@ function overviewFrame(state) {
     : u===0 ? "1. průchod dokončen · vyjmutí pásu"
     : u<1 ? `Otáčení celého pásu · ${Math.round(angle)}°`
     : "Otočeno o 180° · vložení druhým koncem";
-  return {count,angle,title};
+  const kind=current().turn??"rotate";
+  return {count,angle,title:kind!=="rotate"&&pass===1&&progress>=1?turnOf(current()).label:title};
 }
 function overviewSVG(state) {
   const z=current(), {pass,r}=state, {count,angle,title}=overviewFrame(state);
@@ -534,17 +535,18 @@ function overviewSVG(state) {
   const scale=Math.min(546/Math.hypot(L,B),180/h);
   function holes(i,n,color){
     if(!n)return "";
-    const p=z.parts[i], q=partAt(p.a,p.x,p.y);
-    const start=L-r.start-(i===0?n:r.groups)*P-endExtra(z)+p.x;
+    const p=z.parts[i], q=partAt(p.a,p.x,p.y,p.flip);
+    const start=L-r.start-(i===0||turnOf(z).x>0?n:r.groups)*P-endExtra(z)+p.x;
     const points=q.p.map(([x,y])=>[x-p.x,B-y].join(",")).join(" ");
     // Repeating SVG tiles avoid one DOM element per part on long strips.
     return `<defs><pattern id="rowTile${i}" x="${start}" y="0" width="${P}" height="${B}" patternUnits="userSpaceOnUse" viewBox="0 0 ${P} ${B}" preserveAspectRatio="none"><polygon points="${points}" fill="#fff" stroke="${color}" stroke-width="${Math.min(1.5,B/80)}"/></pattern></defs>
       <rect data-row="${i+1}" data-count="${n}" x="${start}" y="0" width="${(n-1)*P+q.w}" height="${B}" fill="url(#rowTile${i})"/>`;
   }
-  const cap=12/scale;
+  const cap=12/scale,tr=turnOf(z);
+  const transform=tr===turns.rotate?`rotate(${angle})`:`scale(${tr.x<0?Math.cos(radians):1} ${tr.y<0?Math.cos(radians):1})`;
   return `<svg id="cycle" viewBox="0 0 650 260" role="img" aria-label="${title}">
     <text x="325" y="21" text-anchor="middle" fill="#153d63" font-size="16" font-weight="600">${title}</text>
-    <g transform="translate(325 128) rotate(${angle}) scale(${scale}) translate(${-L/2} ${-B/2})">
+    <g transform="translate(325 128) ${transform} scale(${scale}) translate(${-L/2} ${-B/2})">
       <rect width="${L}" height="${B}" fill="#bbd1df" stroke="#52758b" vector-effect="non-scaling-stroke"/>
       ${holes(0,pass===1?count:r.groups,"#175998")}${holes(1,pass===2?count:0,"#00785e")}
       <path d="M0 0V${B}" stroke="#db7626" stroke-width="4" vector-effect="non-scaling-stroke"/>

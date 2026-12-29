@@ -63,7 +63,7 @@ function passFrame(z, r, n) {
   const flipped = n > r.groups,
     done = flipped ? n - r.groups - 1 : n;
   const tool = z.parts[0],
-    shape = partAt(tool.a, tool.x, tool.y);
+    shape = partAt(tool.a,tool.x,tool.y,tool.flip);
   // Reuse a single SVG outline, including the holes, for both feeds.
   const holes = shape.h
     .map((h) =>
@@ -82,10 +82,12 @@ function passFrame(z, r, n) {
       (_, j) =>
         `<use href="#dieOutline" x="${start + j * z.P}" fill="${color}"/>`,
     ).join("");
+  const tr=turnOf(z);
+  const change=tr===turns.rotate?`translate(${r.length} ${z.B}) rotate(180)`:`translate(${tr.x<0?r.length:0} ${tr.y<0?z.B:0}) scale(${tr.x} ${tr.y})`;
   const old = flipped
-    ? `<g transform="translate(${r.length} ${z.B}) rotate(180)">${run(r.start, r.groups, "white")}</g>`
+    ? `<g transform="${change}">${run(r.start, r.groups, "white")}</g>`
     : "";
-  return `<p>${flipped ? "2. průchod po otočení o 180°" : "1. průchod"} · ${done} / ${r.groups} · od čela ${f(flipped ? r.second : r.start)} mm${r.groups > 500 ? " · zobrazeno prvních 500 poloh na průchod" : ""}</p>
+  return `<p>${flipped ? "2. průchod · "+turnOf(z).label : "1. průchod"} · ${done} / ${r.groups} · od čela ${f(flipped ? r.second : r.start)} mm${r.groups > 500 ? " · zobrazeno prvních 500 poloh na průchod" : ""}</p>
  <svg viewBox="0 0 ${r.length} ${z.B}"><defs><g id="dieOutline"><polygon points="${shape.p.map(([x, y]) => [x, z.B - y]).join(" ")}" stroke="#146088" stroke-width=".5"/>${holes}</g></defs><rect width="100%" height="100%" fill="#dbe7f0"/>${old}${run(flipped ? r.second : r.start, done, "#6ddbc0")}</svg>`;
 }
 function manualStart() {
@@ -124,8 +126,8 @@ function flagCycle() {
   queueDraft();
 }
 function axisLink(next, p, base, kind, from, to, value) {
-  const a = partAt(base.a, base.x, base.y),
-    b = partAt(p.a, p.x, p.y);
+  const a = partAt(base.a,base.x,base.y,base.flip),
+    b = partAt(p.a,p.x,p.y,p.flip);
   if (kind === "bridge") {
     if (separation(a.p, b.p) + 1e-7 < Math.max(c.m, value))
       throw Error("Pohyb by porušil nastavený můstek.");
@@ -242,7 +244,7 @@ function patternPicker(z){
       return `<button id="${kind}${i}" aria-pressed="${i===current}" ${i===current||rows>2||passes===2&&(stockMode==="coil"||c.cutter)?"disabled":""} onclick="choosePattern(${rows},${passes})">${kind==="rows"?(i===1?"1 řada":"2 řady"):(i===1?"1 průchod":"2 průchody")}</button>`;
     }).join("")}</div></div>`;
   }
-  const msg=k===2?(n===2?"Nejdřív zelený díl. Po otočení pásu modrý díl stejným nástrojem.":"Nejdřív každý druhý díl. Po otočení pásu se vystřihnou mezery."):n===1?"Díly jdou za sebou v jedné řadě.":n+" řady se stříhají současně.";
+  const msg=k===2?(n===2?"Nejdřív zelený díl. "+turnOf(z).label+" a stříhat modrý díl stejným nástrojem.":"Nejdřív každý druhý díl. Po otočení pásu se vystřihnou mezery."):n===1?"Díly jdou za sebou v jedné řadě.":n+" řady se stříhají současně.";
   const tools=p.tools.length;
   return `<div class="patternPicker">${choices("Kolik řad?","rows",n)}${choices("Kolik průchodů?","passes",k)}
   <div><b>${tools} ks na zdvih</b><br>${msg}
@@ -251,7 +253,7 @@ function patternPicker(z){
 }
 function groupStrip(z){
   if(fullNest)return "";
-  const parts=z.parts.map(t=>partAt(t.a,t.x,t.y));
+  const parts=z.parts.map(t=>partAt(t.a,t.x,t.y,t.flip));
   const drawings=Array.from({length:3},(_,j)=>`<g transform="translate(${j*z.P} 0)" opacity="${j?0.48:1}">
     <rect width="${z.P}" height="${z.B}" fill="${j?'none':'#e0f6f1'}" stroke="#718fad" vector-effect="non-scaling-stroke" />
     ${parts.map((p,i)=>`<polygon points="${p.p.map(([x,y])=>x+','+(z.B-y)).join(' ')}" fill="${z.mode==="reverse"&&i?'#3775bf':'#148474'}" stroke="white" vector-effect="non-scaling-stroke"/>`).join("")}</g>`).join("");
