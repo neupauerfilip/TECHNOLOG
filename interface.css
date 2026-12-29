@@ -248,3 +248,10 @@ body.guided .choices .layoutDrawing{grid-column:1;grid-row:2;display:block;paddi
 body .liveGaps input{width:82px;min-width:0;font-variant-numeric:tabular-nums}
 body #gapError:not(:empty){padding:8px;background:#fff0e8;color:#8f2d16}
 body .liveGaps input[type=checkbox]{width:20px;min-height:20px}
+
+body .editor aside .liveGaps{border-block:1px solid var(--line);margin:14px 0;padding:12px 0}
+body .liveGaps h3{margin:0 0 10px}
+body .liveGaps label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+body .liveGaps label.linkGaps{justify-content:flex-start}
+body .liveGaps input:not([type=checkbox]){width:92px;max-width:45%;text-align:right}
+body .liveGaps small{display:block;line-height:1.45}

@@ -1,3 +1,5 @@
+> Soukromá úprava 0.58 – jednotný pravý panel Můstky a okraje v obou režimech. Při shodném můstku se vzdálenost mezi kopiemi dopočítá. Ověřeno v Chromiu včetně dotykové emulace (test-place.cjs).
+
 > [0.58 – soukromý náhled, ověřené části a omezení](docs/KONTROLY-058.md).
 
 > [0.57 – živé mezery a navazující výstřižky](docs/MEZERY-057.md).

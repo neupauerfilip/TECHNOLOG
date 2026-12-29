@@ -26,6 +26,11 @@ const assert=require("node:assert/strict");
      chosenPart=0;manual=plan("single",90);applyPlan();render();
    },geometry);
    await page.click("#rows2");await page.click("#passes2");
+   assert.equal(await page.locator(".editor aside .liveGaps").count(),1);
+   for(const id of ["gap-pair","gap-border","num-m","num-b","rail-skeleton","autoP"]){
+     assert.equal(await page.locator("#"+id).count(),1);
+     assert.equal(await page.locator(".liveGaps #"+id).count(),1);
+   }
    const session=await page.context().newCDPSession(page);
    async function move(dx,dy){
      await page.locator("#nestCanvas").evaluate(el=>el.scrollIntoView({block:"center"}));
@@ -119,10 +124,12 @@ const assert=require("node:assert/strict");
      c.L=old;
      return exact&&shorter===2&&endExtra(manual)>0;
    }));
+   assert.equal(await page.locator("#gap-repeat").count(),0);
+   await tap("#autoP");
    await enter("repeat",20);
    assert.deepEqual((await gaps()).slice(0,2),[6.5,20]);
-   assert.equal(await page.isChecked("#sameGaps"),false);
-   await tap("#sameGaps");
+   assert.equal(await page.isChecked("#autoP"),false);
+   await tap("#autoP");
    assert.deepEqual(await gaps(),[6.5,6.5,3]);
    await tap("button:text-is('Zpět o úpravu')");
    await enter("border",7);
@@ -131,7 +138,7 @@ const assert=require("node:assert/strict");
    await enter("pair",1);
    assert.ok(await page.locator("#gapError").textContent());
    assert.deepEqual(await gaps(),[6.5,20,7]);
-   for(let i=0;i<3;i++)await tap("button:text-is('Zpět o úpravu')");
+   for(let i=0;i<4;i++)await tap("button:text-is('Zpět o úpravu')");
    assert.deepEqual(await state(),aligned);
    await page.evaluate(()=>{delete opts.fitStock;opts.stripWidth=1000;render()});
    assert.deepEqual(await state(),aligned);

@@ -17,23 +17,31 @@ function spacingValues(z){
   }
   return {pair,other,repeat,border:measuredBorder(z)};
 }
-function spacingFields(z){
-  const values=spacingValues(z);
+function spacingFields(z,num){
+  const values=spacingValues(z),fixed=protectedGroup(z);
+  const multiple=z.parts.length>1;
+  const link=multiple&&!fixed&&!c.cutter&&(z.mode!=="reverse"||acrossRows(z));
   function field(key,title){
-    const fixed=protectedGroup(z);
     return `<label>${title}<input id="gap-${key}" type="text" inputmode="decimal"
       value="${f(values[key])}" ${fixed?"readonly":""}
       onkeydown="if(event.key==='Enter')this.blur()"
       onchange="setSpacing('${key}',this.value)"></label>`;
   }
-  return `<div class="widthBar liveGaps">
-    ${z.parts.length>1?field("pair",z.parts.length===2?"Můstek mezi díly":"K nejbližšímu dílu"):""}
-    ${field("repeat",z.parts.length===1?"Mezi díly":"K další kopii")}
-    ${field("border","K okraji pásu")}
-    <small>${protectedGroup(z)?"Pro úpravu uvolni zámky a vazby.":"mm · Potvrď Enterem."}</small>
-    ${z.parts.length>1&&!protectedGroup(z)&&!c.cutter&&(z.mode!=="reverse"||acrossRows(z))?
-      '<label><input id="sameGaps" type="checkbox" '+(z.autoP?'checked':'')+' onchange="toggleGaps(this.checked)"> Stejné můstky i mezi kopiemi</label>':""}
-    </div><div role="status" id="gapError"></div>`;
+  return `<div class="liveGaps">
+    <h3>Můstky a okraje (mm)</h3>
+    ${multiple?field("pair",z.parts.length===2?"Můstek mezi díly":"K nejbližšímu dílu"):field("repeat","Můstek mezi díly")}
+    ${field("border","Okraj pásu")}
+    ${fixed?"":`<label class="linkGaps"><input id="autoP" type="checkbox" ${z.autoP?"checked":""}
+      onchange="${link?"toggleGaps(this.checked)":"edit(z=>z.autoP=this.checked)"}"> ${link?"Stejný můstek mezi kopiemi":"Automatický krok"}</label>`}
+    ${multiple&&(!link||!z.autoP)?field("repeat","K další kopii"):""}
+    <small>${fixed?"Pro úpravu uvolni zámky a vazby.":"Táhni díl nebo zadej rozměr a potvrď Enterem."}</small>
+    <div role="status" id="gapError"></div>
+    <details id="gapLimits"><summary>Bezpečnostní minima</summary>
+      <small>Slouží ke kontrole rozměrů a k automatickému návrhu. Vůli vedení aplikace připočítá zvlášť.</small>
+      ${num("m","Min. můstek",c.m)}${num("b","Min. okraj",c.b)}
+      ${z.mode==="reverse"?railField("skeleton","Min. můstek kostry"):""}
+    </details>
+  </div>`;
 }
 function refreshSpacing(z){
   if(!$("gap-border"))return;

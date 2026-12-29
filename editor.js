@@ -117,6 +117,7 @@ function changeNumber(k, value) {
     } else if (["P", "B"].includes(k)){ z[k] = v; z["auto"+k]=false }
     else if (!p.locked) p[k] = k === "a" ? ((v % 360) + 360) % 360 : v;
   });
+  if(["m","b"].includes(k)&&$("gapLimits"))$("gapLimits").open=true;
 }
 function planIssues() {
   const z = current(),
@@ -197,7 +198,7 @@ function nestRender() {
  <div class="editor"><div><div class="bar"><b>${esc(G.name || "Ukázkový díl")} · ${z.parts.length} ks ve skupině</b><button onclick="fullNest=!fullNest;render()">${fullNest ? "Detail skupiny" : "Náhled pásu"}</button></div>
  <div class="row"><button onclick="zoomPlan(0.8)">＋</button><button onclick="zoomPlan(1.25)">−</button><button onclick="render()">Celý pohled</button><small>Posun tažením pozadí</small></div>
  ${selectionControls(z)}
- ${rowSwitch(z)}${pairTools(z)}${guideControls(z)}${spacingFields(z)}<div id="widthChoice">${widthChoice(z)}</div>${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
+ ${rowSwitch(z)}${pairTools(z)}${guideControls(z)}<div id="widthChoice">${widthChoice(z)}</div>${nestSVG(fullNest)}<div id="feedback">${feedback()}</div>${reversePreview(z)}
  <small>Táhněte díl myší nebo prstem. Souřadnice určují levý dolní roh obálky v mm. Změna geometrie obnoví cyklus a dorazy.</small>
  <p class="row"><label><input type="checkbox" ${opts.snap ? "checked" : ""} onchange="opts.snap=this.checked"> Přichytit obálky do 1 mm</label>
  <button ${z.mode === "reverse" || z.parts.every((t) => t.locked) ? "disabled" : ""} onclick="compact()">Přerovnat odemčené díly</button></p><h3>Automatické varianty</h3>${planOptions()}
@@ -207,7 +208,7 @@ function nestRender() {
  <div class="fields">${num("x", "X [mm]", p.x, locked)}${num("y", "Y [mm]", p.y, locked)}${num("a", "Úhel [°]", p.a, locked)}<button ${locked} onclick="changeNumber('a',String(${p.a}+90))">↻ 90°</button>
  <button ${locked} onclick="changeNumber('a',String(Math.round(${p.a}/90)*90))">Na osy</button><button ${locked} onclick="changeNumber('y',String(c.b+(c.cutter===2?c.trim:0)))">K okraji</button>
  <button class="primary" onclick="edit(duplicate)">+ Kopie</button><button ${locked || z.parts.length === 1 ? "disabled" : ""} onclick="edit(removePart)">Odebrat</button></div>
- ${linkPanel(z, p)}<h3>Pás a skupina</h3><div class="fields">${num("P", "Perioda [mm]", z.P)}${num("B", "Šířka [mm]", z.B)}${num("m", "Můstek [mm]", c.m)}${num("b", "Okraj [mm]", c.b)}${num("move", "Posuv [mm]", moveStep)}${num("angle", "Krok úhlu [°]", angleStep)}</div>
+ ${linkPanel(z, p)}${spacingFields(z,num)}<h3>Pás a skupina</h3><div class="fields">${num("P", "Perioda [mm]", z.P)}${num("B", "Šířka [mm]", z.B)}${num("move", "Posuv [mm]", moveStep)}${num("angle", "Krok úhlu [°]", angleStep)}</div>
  <button onclick="edit(fitGroup)">Přizpůsobit pás skupině</button></aside></div>`;
   if(guided) $("content").innerHTML=guidePlan(z,p,num);
   const svg = $("nestCanvas");
@@ -513,7 +514,7 @@ function adjustEnvelope(z,before){
  if(z.autoB)z.B=Math.max(.01,fitted.B)
 }
 function selectionControls(z){
- return `<div class="row"><label><input id="autoP" type="checkbox" ${z.autoP?'checked':''} onchange="edit(z=>z.autoP=this.checked)">Automatická perioda</label>
+ return `<div class="row">
  <label><input id="autoB" type="checkbox" ${z.autoB?'checked':''} onchange="setAutoWidth(this.checked)">Automatická šířka</label>
  <label><input type="checkbox" ${opts.freeMove?'':'checked'} onchange="opts.freeMove=!this.checked">Krok při tažení</label></div>
  ${z.parts.length>1?`<div class="row"><small>Společný posun · Ctrl nebo výběr</small>

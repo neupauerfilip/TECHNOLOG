@@ -99,13 +99,14 @@ function guideHoleIssue(z){
   }
   return "";
 }
+const railField=(k,label)=>`<label>${label}<input type="number" step="any" min="0" id="rail-${k}" value="${opts[k]??""}" placeholder="doplnit" onchange="changeGuidance('${k}',this.value)"></label>`;
 function guideControls(z){
- const field=(k,label)=>`<label>${label}<input type="number" step="any" min="0" id="rail-${k}" value="${opts[k]??""}" placeholder="doplnit" onchange="changeGuidance('${k}',this.value)"></label>`;
+ const field=railField;
  const check=(k,label)=>`<label><input id="rail-${k}" type="checkbox" ${(opts[k]??(k==="pressure"))?"checked":""} onchange="changeGuidance('${k}',this.checked)"> ${label}</label>`;
  const two=z.mode==="reverse";
  return `<details id="railSettings"><summary>Vedení pásu a přesnost · ${limits(z).missing.length?"doplnit údaje":"mm"}</summary>
  <div class="fields">${field("dp","Šířka +dp")}${field("dm","Šířka −dm (kladně)")}${field("guide","Celková vůle lišt vL")}${field("feedError","Chyba posuvu ±dx")}
- ${two?field("stopError","Chyba ustavení ds")+field("skeleton","Min. můstek kostry"):""}</div>
+ ${two?field("stopError","Chyba ustavení ds"):""}</div>
  <div class="row">${check("pressure","Boční přítlak")}${check("face","Materiál má líc")}${check("bend","Díl se bude ohýbat")}</div>
  <p>Vše v mm. Šavlovitost zahrň do vL. Střižná vůle se zadává zvlášť.</p>
  ${two?turnChoices(z):""}</details>`;
@@ -140,7 +141,7 @@ function changeGuidance(key,value){
  }
  if(value==="")delete opts[key];else opts[key]=typeof value==="boolean"?value:+value;
  delete opts.railAccepted;
- suggestPlans();render();if($("railSettings"))$("railSettings").open=true;queueDraft();
+ suggestPlans();render();const panel=$(key==="skeleton"?"gapLimits":"railSettings");if(panel)panel.open=true;queueDraft();
 }
 function repaired(z){
  const next=structuredClone(z), m=Math.max(.001,bridgeLimit(z)), border=Math.max(.001,borderLimit(z));
