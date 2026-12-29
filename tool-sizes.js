@@ -54,13 +54,15 @@ function sizeList(){
  for(let i=1;i<q.h.length;i++)list.push(["Rozteč 1–"+(i+1),Math.hypot(q.h[i].x-q.h[0].x,q.h[i].y-q.h[0].y)]);
  const start=list.length;
  list.push(...rectangularNotches(q.p));
- return list.map(([label,D],i)=>{
-   const notch=i>=start,pitch=!notch&&i>=2+q.h.length;
+ const lengths=list.length;
+ q.h.forEach((h,i)=>{if(h.axis)list.push(["Délka drážky "+(i+1),2*h.r+span(h),i+2])});
+ return list.map(([label,D,parent],i)=>{
+   const notch=i>=start&&i<lengths,pitch=i<start&&i>=2+q.h.length;
    const data=opts.dimensions?.[i]||{};
    const legacy=opts.tolerances?.[i];
    const range=data.code?isoLimits(D,data.code):data.range??(legacy==null?null:[-legacy,legacy]);
-   const cut=pitch?"pitch":(notch?opts.dimensions?.[0]?.cut||"blank":data.cut)||(i<2?"blank":"pierce");
-   return {i,label,D,range,code:data.code,cut,pitch,notch,rule:notch?(cut==="blank"?"pierce":"blank"):cut};
+   const cut=pitch?"pitch":(notch?opts.dimensions?.[0]?.cut||"blank":opts.dimensions?.[parent??i]?.cut)||(i<2?"blank":"pierce");
+   return {i,label,D,parent,range,code:data.code,cut,pitch,notch,rule:notch?(cut==="blank"?"pierce":"blank"):cut};
  });
 }
 function pickSize(event,i){
@@ -79,7 +81,7 @@ function applySizes(){
  const number=id=>$(id).value.trim()?Number($(id).value.replace(",",".")):NaN;
  const list=sizeList(),next={...opts.dimensions};
  for(const i of selected){
-   const {D,pitch,notch}=list[i];
+   const {D,pitch,notch,parent}=list[i];
    const data={...next[i]};
    if(mode!=="keep"){
      delete data.code;
@@ -91,6 +93,7 @@ function applySizes(){
    }
    if(cut&&!pitch){
      if(i<2||notch)for(const j of [0,1])next[j]={...next[j],cut};
+     if(parent!=null)next[parent]={...next[parent],cut};
      data.cut=cut;
    }
    next[i]=data;
@@ -148,7 +151,7 @@ function cuttingProfiles(){
  const shapes=dims.map(d=>d.code&&!d.range?null:toolDimension(d,c.t,opts.kv,opts.wearShare,opts.toolShare));
 
  const q=partAt(0,0,0),vs=c.t*opts.kv;
- const invalid=error=>({q,shapes,vs,error});
+ const invalid=error=>({q,shapes,vs,error,dims});
  if(!shapes[0]||!shapes[1])return invalid("Chybí rozměry.");
  const dx=(shapes[0].ce-q.w)/2,dy=(shapes[1].ce-q.height)/2;
  if(dims.some((d,i)=>d.notch&&(!shapes[i]||Math.abs(shapes[i].ce-d.D+2*dx)>1e-7)))
@@ -156,15 +159,20 @@ function cuttingProfiles(){
  if(Math.abs(dx-dy)>1e-7)return invalid("různé korekce šířky a výšky vyžadují přiřazení konkrétních hran.");
  const die=offsetProfile(q.p,dx),punch=offsetProfile(q.p,dx-vs/2);
  if(!die||!punch)return invalid("odsazení vytváří rozdělený nebo zaniklý obrys.");
- return {q,shapes,vs,punch,die};
+ return {q,shapes,vs,punch,die,dims};
 }
 function toolProfiles(model){
- const {q,shapes,vs,punch,die,error}=model;
+ const {q,shapes,vs,punch,die,error,dims}=model;
  if(error)return "";
  const contour=(points,color)=>`<polygon points="${points.map(([x,y])=>[x,q.height-y]).join(" ")}" fill="none" stroke="${color}" stroke-width=".04"/>`;
  const holes=q.h.map((h,i)=>{
   const s=shapes[i+2];
   if(!s||s.ku<=0)return "";
+  if(h.axis){
+    const l=shapes[dims.findIndex(d=>d.parent===i+2)];
+    if(!l||l.ku<=s.ku)return "";
+    h={...h,axis:h.axis.map(v=>v*(l.ku-s.ku)/span(h))};
+  }
   return [["#075baa",s.ce],["#a53b00",s.ku]].map(([color,d])=>holeSVG({...h,r:d/2},x=>x,y=>q.height-y,1,`fill="none" stroke="${color}" stroke-width=".04"`)).join("");
  }).join("");
  return `<details><summary>Obrysy obou řezných částí</summary><p>Modrá střižnice, oranžový střižník. Odsazení ${precise(vs/2)} mm. DXF křivky jsou aproximované.</p>

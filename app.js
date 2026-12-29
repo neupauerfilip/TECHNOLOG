@@ -69,7 +69,7 @@ ${identification()}<div class="editor"><div><div class="bar"><b>${esc(G.name || 
         ? "Vlastní výpočet v režimu studenta."
         : planIssues().length || toolingIssue()
           ? warnings()
-          : toolInputs()+reportBody(reportNames[7])+toolWarnings()+strengthInputs()+strength28());
+          : dimensionWorkspace());
   if (tab === 9) $("content").innerHTML = libraryView();
   if (tab === 5) {
     $("content").innerHTML =
@@ -88,11 +88,11 @@ ${identification()}<div class="editor"><div><div class="bar"><b>${esc(G.name || 
   if (tab === 5) $("content").insertAdjacentHTML("afterbegin", paperControls());
   if (tab === 4) {
     $("content").insertAdjacentHTML("afterbegin", studyControls());
-    if (practice() || toolingIssue() || planIssues().length || !G.holes.length)
+    if (practice() || toolingIssue() || planIssues().length)
       return;
   }
   if (tab === 4) {
-    $("content").innerHTML += "<section><h3>Pevnostní kontrola</h3>"+strengthInputs()+strength28()+"</section>";
+    $("content").innerHTML += toolReview();
   }
 }
 
@@ -100,7 +100,7 @@ optimize();
 render();
 
 const exampleView=new URLSearchParams(location.search).get("ukazka");
-if (["otoceni","3d","doraz","vedeni","plan","zapadnuti"].includes(exampleView)) {
+if (["otoceni","3d","doraz","vedeni","plan","rozmery","zapadnuti"].includes(exampleView)) {
   welcome=false;
   partReady=true;
   materialReady=true;
@@ -112,7 +112,7 @@ if (["otoceni","3d","doraz","vedeni","plan","zapadnuti"].includes(exampleView)) 
   applyPlan();
   spatial=exampleView==="3d";
   if(exampleView==="zapadnuti")go(1);
-  else if(exampleView==="plan"){manual=plan("single",0);manual.autoB=manual.autoP=true;applyPlan();go(1)}
+  else if(["plan","rozmery"].includes(exampleView)){manual=plan("single",0);manual.autoB=manual.autoP=true;applyPlan();go(exampleView==="rozmery"?8:1)}
   else {go(2);
   if(exampleView==="vedeni")beginStops();
   else if(exampleView==="doraz")seekCycle(actions.findIndex(a=>a[0]==="out"&&a[1]===sel)+1);

@@ -1,3 +1,5 @@
+> 0.61 – živé rozměry střižníků a střižnic, úchylky z výkresu kliknutím, tolerovaná délka drážky a místní délky hran. Kontroly jsou ve Výpočtech. Místní délka bez návaznosti hran je pouze kóta výrobku. Při rozdílných korekcích šířky a výšky se zobrazuje označené schéma. Test test-dimensions.cjs ověřuje editaci a uložení v Chromiu při 1440 a 390 px.
+
 > 0.60 – Konstrukční parametry a návrhový protokol zobrazují vektorové průřezy podle stanic a počtu nástrojů. Kruhy, drážky, obvodový střižník a záběr ostřihovače. Kóty v závorkách jsou informativní. Nekótované hrany a neznámé tolerance vyžadují doplnění v CAD. Test test-sections.cjs ověřuje obě velikosti obrazovky, počty, úchylky a nejednoznačnou korekci.
 
 > 0.59 – šipky u můstků a okraje mění rozměr po 0,1 mm a překreslují plán. Ruční zadání čárkou i tečkou, vazby, zámky a bezpečnostní minima zůstávají v platnosti.
