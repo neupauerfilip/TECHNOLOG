@@ -112,7 +112,10 @@ function reportBody(n) {
       return practice() && !planIssues().length
         ? answerTable(true)
         : calcTable("print")+pressTable();
-    case reportNames[7]:return sizeTable()+toolProfiles();
+    case reportNames[7]:{
+      const model=cuttingProfiles();
+      return punchSections(model)+sizeTable()+toolProfiles(model);
+    }
     case reportNames[8]:
       return toolWarnings()+`<p>${esc(planIssues().join("; ") || "Geometrická kontrola nástřihu bez zjištěné chyby")} · ${esc(sim(actions.length).error || "Modelový cyklus bez zjištěné chyby")}</p><p>Prostorové kolize, registrace druhého průchodu, ostřihovače a pevnost nejsou ověřeny.</p>`;
     default:

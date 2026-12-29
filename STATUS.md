@@ -1,3 +1,5 @@
+> 0.60 – Konstrukční parametry a návrhový protokol zobrazují vektorové průřezy podle stanic a počtu nástrojů. Kruhy, drážky, obvodový střižník a záběr ostřihovače. Kóty v závorkách jsou informativní. Nekótované hrany a neznámé tolerance vyžadují doplnění v CAD. Test test-sections.cjs ověřuje obě velikosti obrazovky, počty, úchylky a nejednoznačnou korekci.
+
 > 0.59 – šipky u můstků a okraje mění rozměr po 0,1 mm a překreslují plán. Ruční zadání čárkou i tečkou, vazby, zámky a bezpečnostní minima zůstávají v platnosti.
 
 > Soukromá úprava 0.58 – jednotný pravý panel Můstky a okraje v obou režimech. Při shodném můstku se vzdálenost mezi kopiemi dopočítá. Ověřeno v Chromiu včetně dotykové emulace (test-place.cjs).
