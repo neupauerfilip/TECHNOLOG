@@ -19,11 +19,11 @@ function strengthInputs(){
  onchange="if(+this.value>0&&this.validity.valid){opts.strength={...strengthData(),${k}:+this.value};opts.strengthVerified=false;queueDraft()}render()"></label>`).join("")}</div>
  <label><input type="checkbox" ${opts.strengthVerified?"checked":""} onchange="opts.strengthVerified=this.checked;render();queueDraft()"> Ověřil jsem vstupy pevnostní kontroly</label>`;
 }
-function toolInputs(){
- return `<div class="fields">${checkInput("kv","Vůle kv · 0,05 až 0,1",.05,.001)}
- ${checkInput("wearShare","Podíl tolerance výrobku",.1)}${checkInput("toolShare","Podíl vůle pro δ",.1)}
+function toolReview(){
+ return `<details><summary>Kontroly nástroje a pevnost</summary><div class="fields">
  ${checkInput("webMin","Min. stěna matrice [mm]")}${checkInput("punchMin","Min. šířka razníku [mm]")}
- ${checkInput("tipMin","Min. šířka výběžku [mm]")}</div>`;
+ ${checkInput("tipMin","Min. šířka výběžku [mm]")}</div>
+ ${toolWarnings()}${strengthInputs()}${strength28()}</details>`;
 }
 function pressInputs(){
  return `<details id="pressInputs" open><summary>Lis, pružiny a osa stopky</summary>

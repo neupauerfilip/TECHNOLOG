@@ -262,3 +262,23 @@ body .editor .gapStepper button{padding:0;min-height:0;min-width:0;height:100%;m
 body .editor .gapStepper button:last-child{border-radius:0 0 4px 0;border-top:0}
 body .editor .gapStepper button:active{background:var(--key);color:#171717}
 @media(pointer:coarse){body .gapStepper{grid-template-columns:74px 44px;grid-template-rows:repeat(2,34px)}}
+.dimSettings{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end}
+body .dimSettings label,body .partTolerance label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+body .dimSettings input[type=number]{width:100%;max-width:180px}
+.dimSettings output{padding:9px 0}
+.dimSettings output b{color:var(--accent)}
+#dimCards [data-size]{cursor:pointer}
+#dimCards g[data-size]:hover{fill:#ffb878}
+#dimCards g[data-size]:hover text{fill:#ab4000}
+#dimCards .pickEdge:hover{fill:#f7822480}
+#dimCards .sizePairs{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:6px;align-items:center;margin:10px 0;font-size:14px}
+.sizePairs>span{color:var(--muted);font-size:12px}
+body .sizePairs button{padding:6px 3px;color:var(--accent);white-space:normal;overflow-wrap:anywhere}
+body .sizePairs small{margin:2px 0;font-size:12px}
+.sizePairs>div{overflow-wrap:anywhere}
+body dialog.partTolerance{width:min(380px,94vw);padding:20px}
+.partTolerance::backdrop{background:#07152688}
+.partTolerance form{display:grid;gap:14px}
+.partTolerance label[hidden]{display:none!important}
+.partTolerance .row{justify-content:end}
+.partTolerance output{line-height:1.6}

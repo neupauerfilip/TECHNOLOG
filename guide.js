@@ -86,7 +86,7 @@ function render() {
     root.innerHTML = practice()
       ? calcTable()
       : pressInputs()+pressTable()+factorInputs() +
-        summaryRows() +
+        summaryRows() + toolReview() +
         "<details><summary>Jak se to počítá?</summary>" +
         calcTable("nested") +
         "</details>";
@@ -94,7 +94,7 @@ function render() {
   if (tab === 8)
     root.innerHTML = practice()
       ? "Samostatná práce"
-      : warnings()+toolInputs()+reportBody(reportNames[7])+toolWarnings()+strengthInputs()+strength28();
+      : warnings()+dimensionWorkspace();
   if (tab === 9) root.innerHTML = libraryView();
   if (tab === 5)
     root.innerHTML = `<h3>Ulož protokol jako PDF</h3><p>Do postupu se vyberou důležitá ustavení dorazů a první hotové kusy.${twoPassCycle()?" Po otočení pásu se přidá jeden obrázek.":""} V okně tisku vyber Uložit jako PDF.</p><div class="row"><button class="primary" onclick="printReport(1)">Postup s obrázky</button><button onclick="printReport(2)">Výpočty</button><button onclick="guided=false;go(5)">Vybrat obsah</button></div><div id="report"></div>`;

@@ -333,7 +333,7 @@ async function importPart(file) {
     opts.answers = {};
     c.holeStations = [];
     c.emptyStations = 0;
-    opts.tolerances = {};opts.dimensions={};
+    opts.tolerances = {};opts.dimensions={};opts.edgeLimits={};
     chosenPart = 0;
     clearHistory();
     suggestPlans();
