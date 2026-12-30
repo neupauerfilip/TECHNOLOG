@@ -44,11 +44,21 @@ async function launchEditor(folder: string) {
     timeout: 30000,
   });
   try {
+    const page = await client.firstWindow({ timeout: 20000 });
+    page.setDefaultTimeout(20000);
+    page.on("pageerror", (error) => console.error(error.message));
+    page.on("dialog", (dialog) => {
+      console.log(dialog.message().slice(0, 200));
+      void dialog.accept();
+    });
+    await client.context().setOffline(true);
+    await page.waitForURL("technolog://app/index.html");
     if (
       scenario === "both" ||
       (scenario === "candidate" && folder === candidate)
     ) {
-      // Ukončit skutečný proces ještě před převzetím okna testovacím spouštěčem.
+      // Ukončit po načtení stránky, ještě před potvrzením připravenosti editoru.
+      await page.waitForLoadState("load");
       const child = client.process();
       const closed = new Promise<number | null>((resolve, reject) => {
         const timer = setTimeout(
@@ -63,22 +73,20 @@ async function launchEditor(folder: string) {
       await client.evaluate(({ app }) => {
         setTimeout(() => app.exit(71), 100);
       });
-      assert.equal(await closed, 71);
+      const code = await closed;
+      console.log(
+        "TEST EXIT",
+        folder === candidate ? "candidate" : "previous",
+        code,
+      );
+      assert.equal(code, 71);
       exits.push(folder);
       throw new Error("Early exit 71");
     }
-    const page = await client.firstWindow({ timeout: 20000 });
-    page.setDefaultTimeout(20000);
-    page.on("pageerror", (error) => console.error(error.message));
-    page.on("dialog", (dialog) => {
-      console.log(dialog.message().slice(0, 200));
-      void dialog.accept();
-    });
-    await client.context().setOffline(true);
-    await page.waitForURL("technolog://app/index.html");
     await page.locator("#mode").waitFor({ state: "attached" });
     return { client, page, folder };
   } catch (error) {
+    if (!exits.includes(folder)) console.error("START ERROR", error);
     if (client.process().exitCode === null) await client.close();
     throw error;
   }
