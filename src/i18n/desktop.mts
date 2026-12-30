@@ -1,4 +1,8 @@
 export const cs = {
+  preview: "Náhled protokolu STEP",
+  outputLanguage: "Jazyk protokolu",
+  oneUniformSolid:
+    "Jedno uzavřené těleso s rovnoměrnou hustotou. Souřadnice v soustavě souboru STEP.",
   help: "O měření STEP",
   intro:
     "Vyberte rovinnou plochu pro stříhání. Měření používá celé původní těleso v souřadnicích STEP. U sestavy nejprve exportujte jeden uzavřený díl.",
@@ -19,6 +23,10 @@ export const cs = {
   center: "Těžiště tělesa při stejné hustotě",
 };
 export const en: Record<keyof typeof cs, string> = {
+  preview: "STEP report preview",
+  outputLanguage: "Report language",
+  oneUniformSolid:
+    "One closed solid with uniform density. Coordinates in the STEP file frame.",
   help: "About STEP measurement",
   intro:
     "Select a planar face for blanking. Measurement uses the entire original solid in STEP coordinates. For an assembly, export a single closed part first.",

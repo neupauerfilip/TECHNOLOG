@@ -45,6 +45,10 @@ export async function openEditor(visible: boolean): Promise<BrowserWindow> {
     "technolog://app/i18n/desktop.mjs",
     new URL("../i18n/desktop.mjs", import.meta.url),
   );
+  files.set(
+    "technolog://app/exports/measurement.mjs",
+    new URL("../exports/measurement.mjs", import.meta.url),
+  );
   ses.protocol.handle(scheme, async (req) => {
     const file = files.get(req.url);
     if (!file || req.method !== "GET")

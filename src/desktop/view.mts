@@ -1,3 +1,7 @@
+import {
+  measurementReport,
+  renderMeasurement,
+} from "../exports/measurement.mjs";
 import { cs, en } from "../i18n/desktop.mjs";
 import type { Measures } from "../geometry/protocol.mts";
 declare const opts: {
@@ -19,7 +23,7 @@ engine ??= Promise.resolve({
 });
 const language = document.documentElement.lang;
 const text = language === "en" ? en : cs;
-const format = new Intl.NumberFormat(language, { maximumSignificantDigits: 9 });
+let outputLanguage: "cs" | "en" = language === "en" ? "en" : "cs";
 const status = document.getElementById("offlineState");
 if (status) status.textContent = text.offline;
 let running: HTMLButtonElement | null = null;
@@ -60,7 +64,22 @@ function refresh(): void {
   explanation.textContent = text.explanation + " · " + text.method;
   method.append(caption, explanation);
   help.append(title, intro, example, method);
-  host.after(button, help, result);
+  const preview = document.createElement("details");
+  preview.hidden = true;
+  const summary = document.createElement("summary");
+  summary.textContent = text.preview;
+  const label = document.createElement("label");
+  label.textContent = text.outputLanguage + " ";
+  const selector = document.createElement("select");
+  selector.id = "stepReportLanguage";
+  selector.add(new Option("Čeština", "cs"));
+  selector.add(new Option("English", "en"));
+  selector.value = outputLanguage;
+  label.append(selector);
+  const documentView = document.createElement("div");
+  documentView.id = "stepReport";
+  preview.append(summary, label, documentView);
+  host.after(button, help, result, preview);
   button.onclick = async () => {
     if (running === button) {
       geometryBridge.cancel();
@@ -69,6 +88,8 @@ function refresh(): void {
     running = button;
     button.textContent = text.cancel;
     result.textContent = "";
+    preview.hidden = true;
+    documentView.replaceChildren();
     try {
       const encoded = source.data.slice(source.data.indexOf(",") + 1);
       if (encoded.length > Math.ceil((32 * 1024 * 1024) / 3) * 4) {
@@ -84,16 +105,28 @@ function refresh(): void {
         !opts.library.includes(source)
       )
         return;
-      result.textContent = [
-        text.area + " " + format.format(m.area) + " mm²",
-        text.volume + " " + format.format(m.volume) + " mm³",
-        text.center +
-          " (X, Y, Z) = (" +
-          [m.center.x, m.center.y, m.center.z]
-            .map((v) => format.format(v))
-            .join("; ") +
-          ") mm",
-      ].join(" · ");
+      const report = measurementReport(source.name, m);
+      result.textContent = renderMeasurement(
+        report,
+        language === "en" ? "en" : "cs",
+      ).lines.join(" · ");
+      const updatePreview = () => {
+        outputLanguage = selector.value === "en" ? "en" : "cs";
+        const data = renderMeasurement(report, outputLanguage);
+        documentView.lang = outputLanguage;
+        documentView.replaceChildren(
+          ...[data.source, ...data.lines, data.scope, data.method].map(
+            (value) => {
+              const row = document.createElement("p");
+              row.textContent = value;
+              return row;
+            },
+          ),
+        );
+      };
+      selector.onchange = updatePreview;
+      updatePreview();
+      preview.hidden = false;
     } catch {
       result.textContent = text.failure;
     } finally {

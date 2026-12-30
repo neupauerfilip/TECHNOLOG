@@ -48,6 +48,12 @@ async function verify(): Promise<void> {
  document.getElementById("measureStep").click();
  await wait(()=>document.getElementById("solidMeasures").textContent);
  const result=document.getElementById("solidMeasures").textContent;
+ const language=document.getElementById("stepReportLanguage");
+ language.closest("details").querySelector("summary").click();
+ language.value="en";
+ language.dispatchEvent(new Event("change"));
+ const preview=document.getElementById("stepReport").innerText;
+ if(!preview.includes("Volume 1,000,000,000 mm³")||!preview.includes("cube-mm.step")||!preview.includes("uniform density")||document.getElementById("solidMeasures").textContent!==result)throw Error("LANGUAGE "+preview);
  if(JSON.stringify(projectData())!==before)throw Error("PROJECT_CHANGED");
  return [net(),result.replace(/\\s/g,"")];
  })()`);
