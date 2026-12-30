@@ -8,7 +8,9 @@
     "typecheck": "tsc -p tools/tsconfig.json",
     "test": "npm run test:core && node tools/regression.mts",
     "check": "npm run typecheck && eslint tools src tests && prettier --check tools src tests eslint.config.mjs",
-    "test:core": "npm run check && node tests/protocol.mts && node tests/step.mts"
+    "test:core": "npm run check && node tests/protocol.mts && node tests/step.mts",
+    "build:desktop": "tsc -p tsconfig.desktop.json",
+    "test:process": "npm run build:desktop && electron dist/tests/process.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
