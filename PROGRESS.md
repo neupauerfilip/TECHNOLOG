@@ -54,4 +54,16 @@ Po získání procesu má příprava okna limit 45 s a odpověď hlavního proce
 
 Platí pro izolovaný testovací spouštěč. Přímý start TECHNOLOG.exe ani skutečný uživatelský profil se nemění. Zkouška nezahrnuje výpadek při zápisu dat, migraci schémat či podpis vydavatele. Instalátor se nevydává.
 
-Další krok v E2 je doplnit chybějící vizuální regresi desktopového editoru proti původnímu webovému rozhraní se stejnou geometrií a rozměry okna. Zachovat stříhání a veřejný web beze změny.
+## E2 · Vizuální porovnání s webem 0.61
+
+Základ f9e6ffc. Změny 5ded5be a 36f2106 zahrnují tests/visual.mts, npm run test:visual, tsconfig.desktop.json a workflow desktop-integration. První běh 52775857160 nedokončil zachycení skrytého okna. Test nyní aktivuje jednotlivá okna a udržuje vykreslování na pozadí pouze v testovacím procesu.
+
+[Windows 52776672408](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52776672408) porovnal webový kód z 8b17e4c1866d9c599232f5d6347c4eada20c9f97 a desktopové okno v oddělených profilech stejného Chromium v Electronu. Úvod, nástřih a cyklus s dorazy × grafitový a světlý motiv × 1280 × 800 a 1024 × 768 CSS pixelů. Pás 2 000 mm, dva průchody a stejný výchozí díl. Porovnává se geometrie i obraz od záhlaví po spodní navigaci, včetně obsahu pod okrajem okna. Stav připojení v patičce, systémový rám okna a nová funkce měření STEP se neporovnávají.
+
+Všech 12 dvojic se shodovalo bez rozdílných pixelů, bez vodorovného přetečení stránky. Samostatná kontrola 24 stažených PNG přes cmp potvrdila shodu. Prošly také testy instalace a všech 15 regresních sad. Snímky vestavěné ukázky jsou v artefaktu visual-061 po 7 dní. Lokálně prošly npm run test:core, npm run build:desktop, kontrola diffu a vykreslení referenčních scén v Chromiu.
+
+### Zjištění ve společné předloze
+- Na začátku cyklu se překrývají D2 a D3 v obou motivech. Viditelné i ve snímku cycle-1024-graphite-desktop.png. Lokální měření průniku obálek textu v Chromiu dalo přibližně 16 px.
+- Upozornění pod schématem má v grafitovém motivu text #b2bdc7 na #fff1d2, kontrast 1,71 ku 1 oproti 6,11 ku 1 ve světlém motivu. Výpočet z relativních jasů sRGB podle WCAG 2.2.
+
+Obě vady existují i ve webu 0.61. Tento úkol je ověření, běhový kód se nemění. Další krok je odděleně ověřit opravu polohování popisek a kontrastu bez změny souřadnic dorazů. Původní porovnání zachovat pro ostatní oblasti. Web nenasazovat.
