@@ -2,7 +2,7 @@ import { _electron as electron } from "playwright";
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import { existsSync, readFileSync } from "node:fs";
-import { selectBuild } from "./integrity.mts";
+import { startVerified } from "./integrity.mts";
 const candidate = process.argv[2];
 if (!candidate) throw Error("Missing test directory");
 const restore = process.argv[3] === "restore";
@@ -13,77 +13,142 @@ const reference = (version: string | undefined) => {
     throw new Error("Unknown version");
   return readFileSync("dist/reference-" + version + ".json", "utf8");
 };
-const folder = await selectBuild([
+const scenario = process.argv[6];
+const attempts: string[] = [];
+const exits: string[] = [];
+const builds = [
   { folder: candidate, reference: reference(fallback ? "0.0.2" : expected) },
   ...(fallback ? [{ folder: fallback, reference: reference("0.0.1") }] : []),
-]);
-if (fallback) {
-  assert.notEqual(candidate, fallback);
-  assert.equal(folder, fallback, "Damaged installation was not rejected");
-  console.log("CORRUPT BUILD REJECTED BEFORE LAUNCH");
-}
-const root = join(folder, "resources", "app");
-for (const file of [
-  "docs",
-  "tests",
-  "dist/tests",
-  ".git",
-  "node_modules/playwright",
-])
-  assert(!existsSync(join(root, file)), file);
-const client = await electron.launch({
-  executablePath: join(folder, "TECHNOLOG.exe"),
-  args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"],
-  timeout: 30000,
-});
-try {
-  const page = await client.firstWindow();
-  page.setDefaultTimeout(20000);
-  page.on("pageerror", (error) => console.error(error.message));
-  page.on("dialog", (dialog) => {
-    console.log(dialog.message().slice(0, 200));
-    void dialog.accept();
+];
+
+/**
+ * Otevře izolované okno a čeká na ovládání editoru před přístupem k projektu.
+ * @param folder - Již zkontrolovaná složka testovací instalace.
+ * @returns Spuštěný klient a jeho připravená stránka.
+ * @throws Při ukončení procesu nebo nedostupném editoru.
+ */
+async function launchEditor(folder: string) {
+  attempts.push(folder);
+  const root = join(folder, "resources", "app");
+  for (const file of [
+    "docs",
+    "tests",
+    "dist/tests",
+    ".git",
+    "node_modules/playwright",
+  ])
+    assert(!existsSync(join(root, file)), file);
+  const client = await electron.launch({
+    executablePath: join(folder, "TECHNOLOG.exe"),
+    args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"],
+    timeout: 30000,
   });
-  await client.context().setOffline(true);
-  await page.waitForURL("technolog://app/index.html");
-  assert.equal(await client.evaluate(({ app }) => app.isPackaged), true);
-  assert.equal(await client.evaluate(({ app }) => app.getVersion()), expected);
-  await page.reload();
-  assert.equal(await page.evaluate(() => navigator.onLine), false);
-  await page.evaluate(
-    "if(guided)document.getElementById('mode').click();go(0)",
-  );
-  if (restore) {
-    await page.evaluate("showRecent()");
-    const saved = page
-      .locator("#recent button")
-      .filter({ hasText: "STEP integration" });
-    await saved.first().waitFor({ state: "attached" });
-    await saved.first().dispatchEvent("click");
-  } else {
+  try {
+    if (
+      scenario === "both" ||
+      (scenario === "candidate" && folder === candidate)
+    ) {
+      // Ukončit skutečný proces ještě před převzetím okna testovacím spouštěčem.
+      const child = client.process();
+      const closed = new Promise<number | null>((resolve, reject) => {
+        const timer = setTimeout(
+          () => reject(new Error("Exit timeout")),
+          15000,
+        );
+        child.once("exit", (code) => {
+          clearTimeout(timer);
+          resolve(code);
+        });
+      });
+      await client.evaluate(({ app }) => {
+        setTimeout(() => app.exit(71), 100);
+      });
+      assert.equal(await closed, 71);
+      exits.push(folder);
+      throw new Error("Early exit 71");
+    }
+    const page = await client.firstWindow({ timeout: 20000 });
+    page.setDefaultTimeout(20000);
+    page.on("pageerror", (error) => console.error(error.message));
+    page.on("dialog", (dialog) => {
+      console.log(dialog.message().slice(0, 200));
+      void dialog.accept();
+    });
+    await client.context().setOffline(true);
+    await page.waitForURL("technolog://app/index.html");
+    await page.locator("#mode").waitFor({ state: "attached" });
+    return { client, page, folder };
+  } catch (error) {
+    if (client.process().exitCode === null) await client.close();
+    throw error;
+  }
+}
+const run = () => startVerified(builds, launchEditor);
+if (scenario === "both") {
+  await assert.rejects(run(), AggregateError);
+  assert.deepEqual(attempts, [candidate, fallback]);
+  assert.deepEqual(exits, attempts);
+  console.log("BOTH STARTS FAILED ONCE OK");
+} else {
+  const { client, page, folder } = await run();
+  try {
+    if (fallback) {
+      assert.notEqual(candidate, fallback);
+      assert.equal(folder, fallback);
+      if (scenario === "candidate") {
+        assert.deepEqual(attempts, [candidate, fallback]);
+        assert.deepEqual(exits, [candidate]);
+        console.log("EARLY EXIT FALLBACK OK");
+      } else {
+        assert.deepEqual(attempts, [fallback]);
+        console.log("CORRUPT BUILD REJECTED BEFORE LAUNCH");
+      }
+    }
+    assert.equal(await client.evaluate(({ app }) => app.isPackaged), true);
+    assert.equal(
+      await client.evaluate(({ app }) => app.getVersion()),
+      expected,
+    );
+    await page.reload();
+    assert.equal(await page.evaluate(() => navigator.onLine), false);
+    await page.evaluate(
+      "if(guided)document.getElementById('mode').click();go(0)",
+    );
+    if (restore) {
+      await page.evaluate("showRecent()");
+      const saved = page
+        .locator("#recent button")
+        .filter({ hasText: "STEP integration" });
+      await saved.first().waitFor({ state: "attached" });
+      await saved.first().dispatchEvent("click");
+    } else {
+      await page
+        .locator("label.upload input")
+        .setInputFiles(
+          resolve(
+            "node_modules/occt-import-js/test/testfiles/cube-units/cube-mm.step",
+          ),
+        );
+      await page.locator("dialog[open] button[value=select]").click();
+    }
+    await page.locator("#measureStep").click();
     await page
-      .locator("label.upload input")
-      .setInputFiles(
-        resolve(
-          "node_modules/occt-import-js/test/testfiles/cube-units/cube-mm.step",
-        ),
-      );
-    await page.locator("dialog[open] button[value=select]").click();
+      .locator("#solidMeasures")
+      .filter({ hasText: "Povrch" })
+      .waitFor();
+    assert.equal(
+      (await page.locator("#solidMeasures").innerText()).replace(/\s/g, ""),
+      "Povrch6000000mm²·Objem1000000000mm³·Těžištětělesapřistejnéhustotě(X,Y,Z)=(500;500;500)mm",
+    );
+    if (restore) {
+      assert.equal(await page.evaluate("opts.title"), "STEP integration");
+      console.log("RESTORED STEP OK");
+    } else {
+      await page.evaluate("opts.title='STEP integration';persistDraft()");
+      assert.match(await page.evaluate<string>("lastSaved"), /Místní kopie/);
+      console.log("INSTALLED STEP OK");
+    }
+  } finally {
+    await client.close();
   }
-  await page.locator("#measureStep").click();
-  await page.locator("#solidMeasures").filter({ hasText: "Povrch" }).waitFor();
-  assert.equal(
-    (await page.locator("#solidMeasures").innerText()).replace(/\s/g, ""),
-    "Povrch6000000mm²·Objem1000000000mm³·Těžištětělesapřistejnéhustotě(X,Y,Z)=(500;500;500)mm",
-  );
-  if (restore) {
-    assert.equal(await page.evaluate("opts.title"), "STEP integration");
-    console.log("RESTORED STEP OK");
-  } else {
-    await page.evaluate("opts.title='STEP integration';persistDraft()");
-    assert.match(await page.evaluate<string>("lastSaved"), /Místní kopie/);
-    console.log("INSTALLED STEP OK");
-  }
-} finally {
-  await client.close();
 }
