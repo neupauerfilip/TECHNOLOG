@@ -1,3 +1,4 @@
+import { GeometryHistory } from "../src/app/geometry-history.mts";
 import { app } from "electron";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -28,8 +29,26 @@ async function verify(): Promise<void> {
     client.measure(invalid, 2, () => 2),
     /STEP_FAILED|STEP_EXIT|STEP_CRASH/,
   );
-  const result = await client.measure(step, 3, () => 3);
+  const history = new GeometryHistory();
+  const target = history.begin("target", "cube");
+  const result = await client.measure(
+    step,
+    target.revision,
+    () => history.revision,
+  );
   assert(result && Math.abs(result.volume - 1e9) < 1e-3);
+  assert(history.confirm(target, result));
+  const pendingBlank = history.begin("current", "stock");
+  const response = client.measure(
+    step,
+    pendingBlank.revision,
+    () => history.revision,
+  );
+  assert(history.move("undo"));
+  assert(history.move("redo"));
+  assert.equal(await response, null);
+  assert.equal(history.state.current, null);
+  assert.deepEqual(history.state.target?.measures, result);
   console.log("PROCESS OK", JSON.stringify(result));
 }
 void verify()
