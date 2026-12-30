@@ -1,4 +1,5 @@
 export const cs = {
+  previousVersion: "Předchozí verze",
   preview: "Náhled protokolu STEP",
   outputLanguage: "Jazyk protokolu",
   oneUniformSolid:
@@ -23,6 +24,7 @@ export const cs = {
   center: "Těžiště tělesa při stejné hustotě",
 };
 export const en: Record<keyof typeof cs, string> = {
+  previousVersion: "Previous version",
   preview: "STEP report preview",
   outputLanguage: "Report language",
   oneUniformSolid:

@@ -91,6 +91,9 @@ node tools/installed.mts $previous restore 0.0.1
 if ($LASTEXITCODE) { throw 'Rollback lost project' }
 
 # Per-user installer on this disposable runner only. Preserve user-created files.
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+& $csc /nologo /target:winexe /codepage:65001 /out:dist\TechnologStart.exe /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /resource:dist\reference-0.0.1.json,0.0.1 /resource:dist\reference-0.0.2.json,0.0.2 tools\WindowsLauncher.cs
+if ($LASTEXITCODE) { throw 'Launcher build failed' }
 & $compiler /INPUTCHARSET UTF8 /V2 tools\windows-user.nsi
 if ($LASTEXITCODE) { throw 'User installer build failed' }
 $userRoot = Join-Path $env:LOCALAPPDATA 'Programs\TECHNOLOG-Test\0.0.2'
@@ -106,9 +109,38 @@ Invoke-TestWizard $packagePath install
 if ((Get-ItemProperty $key).DisplayVersion -ne '0.0.2') { throw 'Registration failed' }
 $shell = New-Object -ComObject WScript.Shell
 $appPath = Join-Path $userRoot 'app'
-if ($shell.CreateShortcut($link).TargetPath -ne (Join-Path $appPath 'TECHNOLOG.exe')) { throw 'Shortcut missing' }
+if ($shell.CreateShortcut($link).TargetPath -ne (Join-Path $userRoot 'TechnologStart.exe')) { throw 'Shortcut missing' }
 node tools/installed.mts $appPath restore 0.0.2
 if ($LASTEXITCODE) { throw 'Installed version failed' }
+# Install the verified previous fixture side by side for the shortcut test.
+$oldRoot = Join-Path (Split-Path $userRoot) '0.0.1'
+if (Test-Path $oldRoot) { throw 'Fallback location occupied' }
+New-Item $oldRoot -ItemType Directory | Out-Null
+$oldApp = Join-Path $oldRoot 'app'
+Copy-Item -LiteralPath $previous -Destination $oldApp -Recurse
+function Test-Shortcut([string]$Folder,[string]$Title) {
+  $exe = Join-Path $Folder 'TECHNOLOG.exe'
+  Start-Process -FilePath $link
+  $timer = [Diagnostics.Stopwatch]::StartNew()
+  do {
+    Start-Sleep -Milliseconds 250
+    $editor = Get-Process -Name TECHNOLOG -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe -and $_.MainWindowTitle -eq $Title } | Select-Object -First 1
+    if ($timer.Elapsed.TotalSeconds -gt 55) { throw "Shortcut did not open $Title" }
+  } until ($editor)
+  if (!$editor.CloseMainWindow() -or !$editor.WaitForExit(15000)) { throw 'Editor did not exit' }
+  for ($i=0; $i -lt 100 -and (Get-Process TechnologStart -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 100 }
+  if (Get-Process TechnologStart -ErrorAction SilentlyContinue) { throw 'Launcher still running' }
+  Write-Host "SHORTCUT OK $Title"
+}
+Test-Shortcut $appPath 'TECHNOLOG 0.0.2'
+$sample = Join-Path $appPath 'resources\app\index.html'
+$original = [System.IO.File]::ReadAllBytes($sample)
+try {
+  [System.IO.File]::AppendAllText($sample,'test')
+  Test-Shortcut $oldApp 'TECHNOLOG 0.0.1 · Předchozí verze'
+} finally {
+  [System.IO.File]::WriteAllBytes($sample, $original)
+}
 $again = Start-Process $packagePath -ArgumentList '/S' -Wait -PassThru
 if ($again.ExitCode -eq 0) { throw 'Second installation overwrote existing files' }
 $sentinel = Join-Path $appPath 'user-file.txt'
