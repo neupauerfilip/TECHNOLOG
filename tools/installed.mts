@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { existsSync } from "node:fs";
 const folder = process.argv[2];
 if (!folder) throw Error("Missing test directory");
+const restore = process.argv[3] === "restore";
 const root = join(folder, "resources", "app");
 for (const file of [
   "docs",
@@ -14,33 +15,57 @@ for (const file of [
 ])
   assert(!existsSync(join(root, file)), file);
 const client = await electron.launch({
-  executablePath: join(folder, "electron.exe"),
+  executablePath: join(folder, "TECHNOLOG.exe"),
+  args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"],
   timeout: 30000,
 });
 try {
   const page = await client.firstWindow();
+  page.setDefaultTimeout(20000);
+  page.on("pageerror", (error) => console.error(error.message));
+  page.on("dialog", (dialog) => {
+    console.log(dialog.message().slice(0, 200));
+    void dialog.accept();
+  });
   await client.context().setOffline(true);
   await page.waitForURL("technolog://app/index.html");
   assert.equal(await client.evaluate(({ app }) => app.isPackaged), true);
-  page.on("dialog", (dialog) => void dialog.accept());
+  await page.reload();
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
   await page.evaluate(
     "if(guided)document.getElementById('mode').click();go(0)",
   );
-  await page
-    .locator("label.upload input")
-    .setInputFiles(
-      resolve(
-        "node_modules/occt-import-js/test/testfiles/cube-units/cube-mm.step",
-      ),
-    );
-  await page.locator("dialog[open] button[value=select]").click();
+  if (restore) {
+    await page.evaluate("showRecent()");
+    const saved = page
+      .locator("#recent button")
+      .filter({ hasText: "STEP integration" });
+    await saved.first().waitFor({ state: "attached" });
+    await saved.first().dispatchEvent("click");
+  } else {
+    await page
+      .locator("label.upload input")
+      .setInputFiles(
+        resolve(
+          "node_modules/occt-import-js/test/testfiles/cube-units/cube-mm.step",
+        ),
+      );
+    await page.locator("dialog[open] button[value=select]").click();
+  }
   await page.locator("#measureStep").click();
   await page.locator("#solidMeasures").filter({ hasText: "Povrch" }).waitFor();
-  assert.match(
+  assert.equal(
     (await page.locator("#solidMeasures").innerText()).replace(/\s/g, ""),
-    /Objem1000000000mm³/,
+    "Povrch6000000mm²·Objem1000000000mm³·Těžištětělesapřistejnéhustotě(X,Y,Z)=(500;500;500)mm",
   );
-  console.log("INSTALLED STEP OK");
+  if (restore) {
+    assert.equal(await page.evaluate("opts.title"), "STEP integration");
+    console.log("RESTORED STEP OK");
+  } else {
+    await page.evaluate("opts.title='STEP integration';persistDraft()");
+    assert.match(await page.evaluate<string>("lastSaved"), /Místní kopie/);
+    console.log("INSTALLED STEP OK");
+  }
 } finally {
   await client.close();
 }

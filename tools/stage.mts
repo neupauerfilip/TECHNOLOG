@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   writeFileSync,
 } from "node:fs";
 import { join, dirname } from "node:path";
@@ -17,7 +18,8 @@ if (process.platform === "win32") {
     recursive: true,
     filter: (path) => !path.endsWith("default_app.asar"),
   });
-  for (const name of ["electron.exe", "LICENSE", "LICENSES.chromium.html"])
+  renameSync(join(base, "electron.exe"), join(base, "TECHNOLOG.exe"));
+  for (const name of ["TECHNOLOG.exe", "LICENSE", "LICENSES.chromium.html"])
     assert(existsSync(join(base, name)), name);
 }
 mkdirSync(app, { recursive: true });
