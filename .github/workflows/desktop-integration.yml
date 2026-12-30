@@ -20,5 +20,7 @@ jobs:
       - run: node node_modules/electron/install.js
       - run: npm run test:process
       - run: npm run test:window
+      - run: node tools/stage.mts
+      - run: ./tools/verify-install.ps1
       - run: npx --no-install playwright install chromium
       - run: node tools/regression.mts
