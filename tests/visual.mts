@@ -97,7 +97,40 @@ async function capture(
   );
   assert.ok(state.controls > 0, name + " controls");
   assert.ok(state.overflow <= 1, name + " overflow " + state.overflow);
-  return { state, bitmap: image.toBitmap() };
+  type Rect = { left: number; top: number; right: number; bottom: number };
+  const regions: Rect[] = [];
+  if (scene === "cycle") {
+    const review: {
+      overlap: boolean;
+      ratio: number;
+      labels: string[];
+      boxes: Rect[];
+    } = await page.executeJavaScript(`(()=>{
+     const labels=[...document.querySelectorAll("#cycle text")].filter(t=>/^D[0-9]/.test(t.textContent));
+     const boxes=labels.map(t=>t.getBoundingClientRect());
+     const overlap=boxes.some((a,i)=>boxes.slice(i+1).some(b=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom));
+     const warning=document.querySelector("small.attention");
+     const style=getComputedStyle(warning);
+     const lum=rgb=>rgb.match(/[0-9]+/g).slice(0,3).reduce((sum,n,i)=>{
+      const v=n/255;
+      return sum+[0.2126,0.7152,0.0722][i]*(v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
+     },0);
+     const a=lum(style.color),b=lum(style.backgroundColor);
+     const range=document.createRange();
+     range.selectNodeContents(warning);
+     const changed=[...document.querySelectorAll("#cycle text")].filter(t=>/^(D3|Zasunutý)/.test(t.textContent));
+     return {overlap,ratio:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05),labels:labels.map(t=>t.textContent),
+       boxes:[...changed.map(t=>t.getBoundingClientRect()),range.getBoundingClientRect()].map(r=>r.toJSON())};
+    })()`);
+    if (name.endsWith("-desktop")) {
+      assert.deepEqual(review.labels, ["D1", "D2", "D3 · Zasunutý"]);
+      assert.equal(review.overlap, false);
+      assert.ok(review.ratio >= 4.5);
+      console.log("LABELS OK", name, review.ratio);
+    }
+    regions.push(...review.boxes);
+  }
+  return { state, bitmap: image.toBitmap(), regions };
 }
 
 /** Porovná dva oddělené profily ve stejné verzi Chromium na Windows. */
@@ -128,13 +161,28 @@ async function verify() {
         const a = await capture(web, width, theme, scene, id + "-web");
         const b = await capture(desktop, width, theme, scene, id + "-desktop");
         assert.deepEqual(a.state, b.state, id + " layout or geometry");
+        // Povolit jen změny uvnitř původních a nových hranic opravených textů.
+        const areas = [...a.regions, ...b.regions];
         let changed = 0;
         for (let i = 0; i < a.bitmap.length; i += 4)
-          if (a.bitmap.readUInt32LE(i) !== b.bitmap.readUInt32LE(i)) changed++;
+          if (a.bitmap.readUInt32LE(i) !== b.bitmap.readUInt32LE(i)) {
+            const x = (i / 4) % width,
+              y = Math.floor(i / 4 / width);
+            if (
+              !areas.some(
+                (r) =>
+                  x >= r.left - 4 &&
+                  x <= r.right + 4 &&
+                  y >= r.top - 4 &&
+                  y <= r.bottom + 4,
+              )
+            )
+              changed++;
+          }
         console.log(
           "VISUAL",
           id,
-          "pixels changed",
+          "unexpected pixels",
           changed,
           "controls",
           b.state.controls,

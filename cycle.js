@@ -246,8 +246,16 @@ function picture(n, interactive = false, pass = interactive ? stripPass : 1) {
         : d.type === "side"
           ? `<rect x="${X(d.x) - 4}" y="${Y(B) - 23}" width="${2 * d.r * s + 8}" height="19" fill="#b3c5d5" stroke="#77899a"/><rect x="${X(d.x)}" y="${endY - (d.length * s || 30 + (B - d.y) * s)}" width="${2 * d.r * s}" height="${d.length * s || 30 + (B - d.y) * s}" fill="#d9aa62" stroke="#8a602b"/>`
           : `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r * s}" fill="${up ? (d.type === "pilot" ? "#729df5" : "#e6ad58") : "none"}" fill-opacity="${up}" stroke="#8a602b" stroke-dasharray="3 2"/>`;
-    if(d.indexPin)h+=`<path d="M${X(d.x)} ${Y(B)-12}V${Y(d.y)-6}" stroke="#8a602b" stroke-dasharray="3 3"/><text x="${X(d.x)+8}" y="${Y(d.y)+4}" font-size="11" fill="#84440d" stroke="white" stroke-width="3" paint-order="stroke">${up>.99?"Vysunutý":up>0?"Pohyb":"Zasunutý"}</text>`;
-    h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>
+    if (d.indexPin) {
+      // Čep má vlastní popisku u otvoru. Poloha ve vedení může patřit bočnímu dorazu.
+      const side = X(d.x) > 535 ? -1 : 1;
+      const offset = Math.max(15, d.r * s + 5);
+      const state = up > .99 ? "Vysunutý" : up > 0 ? "Pohyb" : "Zasunutý";
+      h += `<path d="M${X(d.x)} ${Y(B)-12}V${Y(d.y)-6}" stroke="#8a602b" stroke-dasharray="3 3"/><text x="${X(d.x)+side*offset}" y="${Y(d.y)+4}" text-anchor="${side===1?"start":"end"}" font-size="11" fill="#84440d" stroke="white" stroke-width="3" paint-order="stroke">D${d.id} · ${state}</text>`;
+    } else {
+      h += `<text x="${X(d.x) + 9}" y="${Y(B) - 15}" font-size="11">D${d.id}</text>`;
+    }
+    h += `
 ${v.error.includes("D" + d.id + " ") ? `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${Math.max(9, d.r * s + 4)}" fill="none" stroke="#be3d25" stroke-width="3"/>` : ""}`;
     if (guided && interactive) {
       const cy = d.type === "side" ? Y(B) - 15 : Y(d.y);

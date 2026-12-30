@@ -61,6 +61,7 @@ body .choices b{color:var(--ok)}
 body .timing tr.selected{outline-color:var(--accent)}
 body .timing button[aria-pressed=true]{background:#cef3e7;color:#084736}
 body .attention,body .bad,body .feedback,body .upload{border-radius:4px}
+body.guided small.attention{color:#734000}
 body .attention small,body .feedback small,body .bad small{color:inherit}
 body .drawing{border-radius:4px}
 body #mode{color:var(--muted);background:none;border-color:transparent;font-size:13px;font-weight:550}
