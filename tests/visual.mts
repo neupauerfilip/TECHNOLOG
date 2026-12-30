@@ -30,6 +30,8 @@ async function capture(
 ) {
   const page = win.webContents;
   const cdp = page.debugger;
+  // Celostránkový snímek nezahrnuje posuvník. Měřit text v totožné šířce.
+  await cdp.sendCommand("Emulation.setScrollbarsHidden", { hidden: true });
   console.log("Rendering", name);
   win.show();
   win.focus();
