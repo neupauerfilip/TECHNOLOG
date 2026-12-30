@@ -6,8 +6,9 @@
   },
   "scripts": {
     "typecheck": "tsc -p tools/tsconfig.json",
-    "test": "npm run check && node tools/regression.mts",
-    "check": "npm run typecheck && eslint tools && prettier --check tools eslint.config.mjs"
+    "test": "npm run test:core && node tools/regression.mts",
+    "check": "npm run typecheck && eslint tools src tests && prettier --check tools src tests eslint.config.mjs",
+    "test:core": "npm run check && node tests/protocol.mts"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

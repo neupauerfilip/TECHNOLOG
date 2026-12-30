@@ -4,9 +4,10 @@
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "target": "ES2023",
     "module": "NodeNext",
     "types": ["node"]
   },
-  "include": ["*.mts"]
+  "include": ["*.mts", "../src/**/*.mts", "../tests/**/*.mts"]
 }
