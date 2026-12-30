@@ -7,6 +7,8 @@ if (!(Test-Path $compiler)) {
   choco install nsis --version=3.11 -y --no-progress
   if ($LASTEXITCODE) { throw 'NSIS setup failed' }
 }
+node tools/record-build.mts 0.0.1
+if ($LASTEXITCODE) { throw 'Reference creation failed' }
 & $compiler /V2 tools\test-install.nsi
 if ($LASTEXITCODE) { throw 'NSIS failed' }
 $target = Join-Path $env:RUNNER_TEMP "TECHNOLOG test $([guid]::NewGuid())"
@@ -25,6 +27,8 @@ $metadata = 'dist\windows\resources\app\package.json'
 $package = Get-Content -Raw $metadata | ConvertFrom-Json
 $package.version = '0.0.2'
 $package | ConvertTo-Json | Set-Content -Encoding utf8NoBOM $metadata
+node tools/record-build.mts 0.0.2
+if ($LASTEXITCODE) { throw 'Reference creation failed' }
 & $compiler /V2 tools\test-install.nsi
 if ($LASTEXITCODE) { throw 'Second build failed' }
 # Interrupt only the child started by this test, after extracting its payload.
@@ -61,6 +65,19 @@ Write-Host 'INTERRUPTED INSTALL RECOVERY OK'
 
 $next = Start-Process -FilePath $installer.Path -ArgumentList "/S /D=$target" -PassThru -Wait
 if ($next.ExitCode -ne 0) { throw 'Second installation failed' }
+# Change one byte without changing file size, only in the new disposable installation.
+$sample = Join-Path $target 'resources\app\index.html'
+$original = [System.IO.File]::ReadAllBytes($sample)
+$changed = $original.Clone()
+$changed[0] = $changed[0] -bxor 1
+try {
+  [System.IO.File]::WriteAllBytes($sample, $changed)
+  node tools/installed.mts $target restore 0.0.1 $previous
+  if ($LASTEXITCODE) { throw 'Corrupt candidate recovery failed' }
+  Write-Host 'CORRUPT INSTALL RECOVERY OK'
+} finally {
+  [System.IO.File]::WriteAllBytes($sample, $original)
+}
 node tools/installed.mts $target restore 0.0.2
 if ($LASTEXITCODE) { throw 'Upgrade lost project' }
 node tools/installed.mts $previous restore 0.0.1

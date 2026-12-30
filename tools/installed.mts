@@ -1,10 +1,27 @@
 import { _electron as electron } from "playwright";
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
-import { existsSync } from "node:fs";
-const folder = process.argv[2];
-if (!folder) throw Error("Missing test directory");
+import { existsSync, readFileSync } from "node:fs";
+import { selectBuild } from "./integrity.mts";
+const candidate = process.argv[2];
+if (!candidate) throw Error("Missing test directory");
 const restore = process.argv[3] === "restore";
+const fallback = process.argv[5];
+const expected = restore ? process.argv[4] : "0.0.1";
+const reference = (version: string | undefined) => {
+  if (version !== "0.0.1" && version !== "0.0.2")
+    throw new Error("Unknown version");
+  return readFileSync("dist/reference-" + version + ".json", "utf8");
+};
+const folder = await selectBuild([
+  { folder: candidate, reference: reference(fallback ? "0.0.2" : expected) },
+  ...(fallback ? [{ folder: fallback, reference: reference("0.0.1") }] : []),
+]);
+if (fallback) {
+  assert.notEqual(candidate, fallback);
+  assert.equal(folder, fallback, "Damaged installation was not rejected");
+  console.log("CORRUPT BUILD REJECTED BEFORE LAUNCH");
+}
 const root = join(folder, "resources", "app");
 for (const file of [
   "docs",
@@ -30,10 +47,7 @@ try {
   await client.context().setOffline(true);
   await page.waitForURL("technolog://app/index.html");
   assert.equal(await client.evaluate(({ app }) => app.isPackaged), true);
-  assert.equal(
-    await client.evaluate(({ app }) => app.getVersion()),
-    restore ? process.argv[4] : "0.0.1",
-  );
+  assert.equal(await client.evaluate(({ app }) => app.getVersion()), expected);
   await page.reload();
   assert.equal(await page.evaluate(() => navigator.onLine), false);
   await page.evaluate(
