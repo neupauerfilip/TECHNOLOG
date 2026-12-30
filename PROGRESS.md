@@ -12,4 +12,16 @@ Pracovní větev `integration/desktop`. Změna se týká jen sestavení a zkouš
 
 Lokálně prošly npm run test:core, npm run build:desktop, node build-offline.cjs --check a git diff --check. Na Windows prošly testy jádra, procesu, okna a instalace i všech 15 regresních sad na d8cb901.
 
-Další úkol 2C.2b je ověřit přerušení instalace do nové složky před dokončením a následnou dostupnost původní verze a jejího projektu. Zachovat oddělené složky a testovací profil. Bez zveřejnění instalátoru a bez změny webu.
+## 2C.2b · Přerušení během instalace
+
+V [běhu Windows](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52753224543) na cee6226 prošel test přerušení instalátoru NSIS. Změny jsou omezené na tools/test-install.nsi, tools/verify-install.ps1 a tools/installed.mts.
+
+1. Původní verze 0.0.1 uložila projekt s krychlí STEP. Test zaznamenal cesty a SHA-256 souborů této instalace.
+2. V oddělené složce se rozbalila data 0.0.2. Po ověření verze test ukončil vlastní proces instalátoru před zápisem TECHNOLOG.exe. Nedokončená kopie neměla spouštěcí soubor.
+3. Původní soubory se shodovaly. Verze 0.0.1 otevřela místní projekt offline a zopakovala měření. Po dokončené instalaci do další čisté složky prošla obnova a měření v 0.0.2 i znovu v 0.0.1. Každé spuštění kontrolovalo app.isPackaged a app.getVersion().
+
+Lokálně prošly npm run test:core, npm run build:desktop, kontrola offline inventáře a git diff --check. Na Windows prošly testy procesu, okna a instalace i všech 15 regresních sad.
+
+Tento kontrolovaný bod přerušení nepokrývá výpadek napájení během zápisu, migraci schématu ani automatické přepínání verzí. Zkouška probíhá na jednorázovém runneru bez vydání instalačního souboru.
+
+Další krok 2C.2c je v izolovaném testu ověřit odmítnutí poškozené nové instalace před spuštěním a dostupnost poslední funkční verze. Použít jen syntetický projekt. Neměnit web a stříhání.
