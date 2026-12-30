@@ -30,11 +30,19 @@ async function capture(
 ) {
   const page = win.webContents;
   const cdp = page.debugger;
+  console.log("Rendering", name);
+  win.show();
+  win.focus();
   await cdp.sendCommand("Emulation.setDeviceMetricsOverride", {
     width,
     height: width === 1280 ? 800 : 768,
     deviceScaleFactor: 1,
     mobile: false,
+  });
+  await cdp.sendCommand("Input.dispatchMouseEvent", {
+    type: "mouseMoved",
+    x: 1,
+    y: 1,
   });
   const state: {
     width: number;
@@ -70,6 +78,7 @@ async function capture(
     state.height > 200 && state.height < 8000,
     name + " height " + state.height,
   );
+  console.log("Capturing", name, width, state.height);
   const shot: { data: string } = await cdp.sendCommand(
     "Page.captureScreenshot",
     {
@@ -105,6 +114,7 @@ async function verify() {
   });
   const errors: string[] = [];
   for (const win of [desktop, web]) {
+    win.webContents.setBackgroundThrottling(false);
     win.webContents.debugger.attach();
     win.webContents.on("console-message", (details) => {
       if (details.message.includes("Uncaught")) errors.push(details.message);
