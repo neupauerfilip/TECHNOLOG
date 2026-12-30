@@ -30,6 +30,10 @@ try {
   await client.context().setOffline(true);
   await page.waitForURL("technolog://app/index.html");
   assert.equal(await client.evaluate(({ app }) => app.isPackaged), true);
+  assert.equal(
+    await client.evaluate(({ app }) => app.getVersion()),
+    restore ? process.argv[4] : "0.0.1",
+  );
   await page.reload();
   assert.equal(await page.evaluate(() => navigator.onLine), false);
   await page.evaluate(

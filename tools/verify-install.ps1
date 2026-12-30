@@ -27,9 +27,41 @@ $package.version = '0.0.2'
 $package | ConvertTo-Json | Set-Content -Encoding utf8NoBOM $metadata
 & $compiler /V2 tools\test-install.nsi
 if ($LASTEXITCODE) { throw 'Second build failed' }
+# Interrupt only the child started by this test, after extracting its payload.
+function Get-Inventory([string]$folder) {
+  Get-ChildItem -LiteralPath $folder -File -Recurse -Force | Sort-Object FullName | ForEach-Object {
+    "$($_.FullName) $((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)"
+  }
+}
+$before = @(Get-Inventory $previous)
+$partial = Join-Path $env:RUNNER_TEMP "TECHNOLOG interrupted $([guid]::NewGuid())"
+$child = Start-Process -FilePath $installer.Path -ArgumentList "/S /D=$partial" -Environment @{ TECHNOLOG_TEST_PAUSE = '1' } -PassThru
+try {
+  $timer = [Diagnostics.Stopwatch]::StartNew()
+  while (!(Test-Path -LiteralPath (Join-Path $partial 'test-paused'))) {
+    if ($child.HasExited -or $timer.Elapsed.TotalSeconds -gt 120) { throw 'Checkpoint not reached' }
+    Start-Sleep -Milliseconds 250
+  }
+  $partialMetadata = Join-Path $partial 'resources\app\package.json'
+  if ((Get-Content -Raw -LiteralPath $partialMetadata | ConvertFrom-Json).version -ne '0.0.2') {
+    throw 'Missing candidate payload'
+  }
+  if ($child.HasExited) { throw 'Installer exited before interruption' }
+  $child.Kill()
+  if (!$child.WaitForExit(15000)) { throw 'Installer still running' }
+} finally {
+  if (!$child.HasExited) { $child.Kill() }
+  $child.Dispose()
+}
+if (Test-Path -LiteralPath (Join-Path $partial 'TECHNOLOG.exe')) { throw 'Partial version launchable' }
+if (Compare-Object $before @(Get-Inventory $previous)) { throw 'Previous installation changed' }
+node tools/installed.mts $previous restore 0.0.1
+if ($LASTEXITCODE) { throw 'Original project unavailable after interruption' }
+Write-Host 'INTERRUPTED INSTALL RECOVERY OK'
+
 $next = Start-Process -FilePath $installer.Path -ArgumentList "/S /D=$target" -PassThru -Wait
 if ($next.ExitCode -ne 0) { throw 'Second installation failed' }
-node tools/installed.mts $target restore
+node tools/installed.mts $target restore 0.0.2
 if ($LASTEXITCODE) { throw 'Upgrade lost project' }
-node tools/installed.mts $previous restore
+node tools/installed.mts $previous restore 0.0.1
 if ($LASTEXITCODE) { throw 'Rollback lost project' }
