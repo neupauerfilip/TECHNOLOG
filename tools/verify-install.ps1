@@ -82,6 +82,9 @@ node tools/installed.mts $target restore 0.0.1 $previous candidate
 if ($LASTEXITCODE) { throw 'Early exit recovery failed' }
 node tools/installed.mts $target restore 0.0.1 $previous both
 if ($LASTEXITCODE) { throw 'Both-failed stop condition failed' }
+node tools/installed.mts $target restore 0.0.1 $previous timeout
+if ($LASTEXITCODE) { throw 'Timeout recovery failed' }
+Write-Host 'TIMEOUT STEP RECOVERY OK'
 node tools/installed.mts $target restore 0.0.2
 if ($LASTEXITCODE) { throw 'Upgrade lost project' }
 node tools/installed.mts $previous restore 0.0.1

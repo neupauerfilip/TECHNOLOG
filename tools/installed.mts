@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { startVerified } from "./integrity.mts";
+import {
+  bounded,
+  StartupTimeout,
+  stopBeforeRetry,
+  UnconfirmedExit,
+} from "./startup.mts";
 const candidate = process.argv[2];
 if (!candidate) throw Error("Missing test directory");
 const restore = process.argv[3] === "restore";
@@ -16,6 +22,8 @@ const reference = (version: string | undefined) => {
 const scenario = process.argv[6];
 const attempts: string[] = [];
 const exits: string[] = [];
+const timedOut: string[] = [];
+const forced: string[] = [];
 const builds = [
   { folder: candidate, reference: reference(fallback ? "0.0.2" : expected) },
   ...(fallback ? [{ folder: fallback, reference: reference("0.0.1") }] : []),
@@ -28,6 +36,8 @@ const builds = [
  * @throws Při ukončení procesu nebo nedostupném editoru.
  */
 async function launchEditor(folder: string) {
+  if (scenario === "timeout" && folder === fallback)
+    assert.deepEqual(exits, [candidate]);
   attempts.push(folder);
   const root = join(folder, "resources", "app");
   for (const file of [
@@ -38,12 +48,23 @@ async function launchEditor(folder: string) {
     "node_modules/playwright",
   ])
     assert(!existsSync(join(root, file)), file);
-  const client = await electron.launch({
-    executablePath: join(folder, "TECHNOLOG.exe"),
-    args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"],
-    timeout: 30000,
+  const client = await electron
+    .launch({
+      executablePath: join(folder, "TECHNOLOG.exe"),
+      args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"],
+      timeout: 30000,
+    })
+    .catch((cause: unknown) => {
+      throw new UnconfirmedExit("No process handle", { cause });
+    });
+  const processHandle = client.process();
+  const exited = new Promise<void>((resolve) => {
+    if (processHandle.exitCode !== null || processHandle.signalCode !== null)
+      resolve();
+    else processHandle.once("exit", () => resolve());
   });
-  try {
+  const simulateTimeout = scenario === "timeout" && folder === candidate;
+  const prepare = async () => {
     const page = await client.firstWindow({ timeout: 20000 });
     page.setDefaultTimeout(20000);
     page.on("pageerror", (error) => console.error(error.message));
@@ -83,11 +104,40 @@ async function launchEditor(folder: string) {
       exits.push(folder);
       throw new Error("Early exit 71");
     }
+    if (simulateTimeout) {
+      // Pouze testovací proces. Nezatěžovat CPU a nezasahovat do projektu.
+      await client.evaluate(() => {
+        setTimeout(() => {
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10000);
+        }, 50);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    await bounded(
+      client.evaluate(({ app }) => app.whenReady().then(() => true)),
+      simulateTimeout ? 800 : 10000,
+    );
     await page.locator("#mode").waitFor({ state: "attached" });
     return { client, page, folder };
+  };
+  try {
+    return await bounded(prepare(), 45000);
   } catch (error) {
-    if (!exits.includes(folder)) console.error("START ERROR", error);
-    if (client.process().exitCode === null) await client.close();
+    if (error instanceof StartupTimeout) timedOut.push(folder);
+    else if (!exits.includes(folder)) console.error("START ERROR", error);
+    if (!exits.includes(folder)) {
+      await stopBeforeRetry(
+        {
+          close: () => client.close(),
+          exited,
+          force: () => {
+            if (processHandle.kill()) forced.push(folder);
+          },
+        },
+        simulateTimeout ? 500 : 3000,
+      );
+      exits.push(folder);
+    }
     throw error;
   }
 }
@@ -103,7 +153,13 @@ if (scenario === "both") {
     if (fallback) {
       assert.notEqual(candidate, fallback);
       assert.equal(folder, fallback);
-      if (scenario === "candidate") {
+      if (scenario === "timeout") {
+        assert.deepEqual(timedOut, [candidate]);
+        assert.deepEqual(forced, [candidate]);
+        assert.deepEqual(attempts, [candidate, fallback]);
+        assert.deepEqual(exits, [candidate]);
+        console.log("START TIMEOUT EXIT CONFIRMED BEFORE FALLBACK");
+      } else if (scenario === "candidate") {
         assert.deepEqual(attempts, [candidate, fallback]);
         assert.deepEqual(exits, [candidate]);
         console.log("EARLY EXIT FALLBACK OK");
