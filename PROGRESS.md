@@ -33,4 +33,14 @@ Základ 90434f8. V b0c017e přibylo porovnání relativních cest a SHA-256 soub
 
 Rozsah je interní test. Přímé spuštění TECHNOLOG.exe tuto kontrolu nemá. Otisk vůči místnímu sestavení neověřuje vydavatele. Obě verze mají shodné datové schéma. Web ani běhové jádro se nemění.
 
-Další krok je otestovat návrat po selhání startu obsahově správné nové verze. Omezit počet pokusů, ověřit obnovu projektu a zabránit opakovanému spouštění při selhání obou verzí. Zůstat u izolovaného testu bez vydání.
+## 2C.2d · Selhání startu po úspěšné kontrole souborů
+
+Základ 64d2d0f. V 69cbc11 přidán startVerified v tools/integrity.mts a lokální testy. V 45ee7b7 a d3ce858 jej používá tools/installed.mts z tools/verify-install.ps1. Vyzkouší nejvýše dvě složky v pořadí nová, původní. Před každým startem ověří instalaci. Po vyčerpání možností vrací AggregateError. Chyba po převzetí editoru, například při čtení projektu, nevyvolá další start.
+
+- Lokálně prošly npm run test:core, npm run build:desktop, kontrola offline inventáře a git diff --check. Po změně načasování prošly node tests/integrity.mts a npm run check.
+- [První Windows test](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52762112522) potvrdil obnovu, ale v dvojitém selhání nedoložil druhé ukončení s kódem 71. Řízené ukončení se nyní provede po načtení stránky před převzetím editoru. Kontrola kódu zůstala zachována.
+- [Windows d3ce858](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52762583223) ověřil skutečné procesy. Po ukončení 0.0.2 nastartovala 0.0.1 a obnovila uložený projekt s měřením STEP offline. Při ukončení obou verzí test požaduje právě dva pokusy a dvě potvrzená ukončení ve stejném pořadí. Následující samostatné zkoušky obou verzí ověřují dostupnost dat. Log potvrdil kód 71 u všech tří řízených ukončení. Prošlo všech 15 regresních sad včetně kontroly stávajícího editoru.
+
+Rozsah je testovací spouštěč na jednorázovém Windows. Jde o řízený konec procesu, nikoli zamrznutí. Přímé spuštění TECHNOLOG.exe není tímto testem upraveno. Web, stříhání a uživatelská data zůstávají beze změny.
+
+Další krok je v testu ověřit překročení limitu při čekání na připravenost editoru. Před návratem ověřit skutečné ukončení předchozího procesu a vyloučit souběžné používání profilu. Zachovat omezení na dva pokusy.
