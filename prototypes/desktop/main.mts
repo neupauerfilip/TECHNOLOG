@@ -27,6 +27,7 @@ app.disableHardwareAcceleration();
  */
 async function probe(): Promise<void> {
   await app.whenReady();
+  console.log("READY");
   const win = new BrowserWindow({
     width: 1300,
     height: 840,
@@ -50,6 +51,7 @@ async function probe(): Promise<void> {
   page.setWindowOpenHandler(() => ({ action: "deny" }));
   page.on("will-navigate", (e) => e.preventDefault());
   await win.loadURL(entry.href);
+  console.log("LOADED");
   const loaded = performance.now();
   const ok: unknown = await page.executeJavaScript(`(async()=>{
  if(typeof require!=="undefined"||typeof process!=="undefined")return false;
@@ -82,12 +84,17 @@ async function probe(): Promise<void> {
     }),
   );
 }
-const timer = setTimeout(() => app.exit(2), 60000);
-try {
-  await probe();
-  clearTimeout(timer);
-  app.exit(0);
-} catch (error) {
-  console.error(error);
-  app.exit(1);
-}
+// Načtení ES modulu musí skončit dříve, než Electron vyvolá ready.
+const timer = setTimeout(() => {
+  console.error("TIMEOUT");
+  app.exit(2);
+}, 60000);
+void probe()
+  .then(() => {
+    clearTimeout(timer);
+    app.exit(0);
+  })
+  .catch((error: unknown) => {
+    console.error(error);
+    app.exit(1);
+  });
