@@ -43,4 +43,15 @@ Základ 64d2d0f. V 69cbc11 přidán startVerified v tools/integrity.mts a lokál
 
 Rozsah je testovací spouštěč na jednorázovém Windows. Jde o řízený konec procesu, nikoli zamrznutí. Přímé spuštění TECHNOLOG.exe není tímto testem upraveno. Web, stříhání a uživatelská data zůstávají beze změny.
 
-Další krok je v testu ověřit překročení limitu při čekání na připravenost editoru. Před návratem ověřit skutečné ukončení předchozího procesu a vyloučit souběžné používání profilu. Zachovat omezení na dva pokusy.
+## 2C.2e · Čekání na připravenost editoru
+
+Základ 1411894. V 44dfaa3 přibyly tools/startup.mts, zastavení výběru při UnconfirmedExit v tools/integrity.mts a zkoušky v tests/integrity.mts. V 4905999 na ně navazuje testovací spouštěč tools/installed.mts a scénář timeout v tools/verify-install.ps1.
+
+Po získání procesu má příprava okna limit 45 s a odpověď hlavního procesu 10 s. Při chybě požádá spouštěč o zavření. Po 3 s bez potvrzeného konce může ukončit vlastní testovací proces. Pokud do dalších 10 s nepřijde událost exit, výběr se zastaví. Pokud spouštěč nezíská přístup ke spuštěnému procesu, také nelze přejít na další kopii. Nanejvýš dva pokusy. Limity jsou parametry testovacího spouštěče.
+
+- Lokálně prošly npm run test:core, npm run build:desktop, node build-offline.cjs --check a git diff --check. Testy zahrnují řádné zavření, vynucený konec i zákaz druhého pokusu bez potvrzeného ukončení.
+- [Windows 52774499410](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52774499410) zablokoval hlavní vlákno nové kopie po načtení stránky na dobu až 10 s. Test zkrátil čekání na odpověď na 800 ms a na zavření na 500 ms. Potvrdil překročení limitu, vynucené ukončení, událost exit před druhým pokusem a obnovu místního projektu s měřením STEP v 0.0.1. Prošly také předchozí scénáře a všech 15 regresních sad.
+
+Platí pro izolovaný testovací spouštěč. Přímý start TECHNOLOG.exe ani skutečný uživatelský profil se nemění. Zkouška nezahrnuje výpadek při zápisu dat, migraci schémat či podpis vydavatele. Instalátor se nevydává.
+
+Další krok v E2 je doplnit chybějící vizuální regresi desktopového editoru proti původnímu webovému rozhraní se stejnou geometrií a rozměry okna. Zachovat stříhání a veřejný web beze změny.
