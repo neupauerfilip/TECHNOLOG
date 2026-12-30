@@ -43,7 +43,7 @@ async function verify(): Promise<void> {
  if(!help||help.open)throw Error("HELP");
  help.querySelector("summary").click();
  help.querySelector("details summary").click();
- if(!help.innerText.includes("600 mm²")||!help.innerText.includes("BRepGProp"))throw Error("METHOD");
+ await wait(()=>help.open&&help.querySelector("details").open&&help.innerText.includes("600 mm²")&&help.innerText.includes("BRepGProp"));
  help.querySelector("summary").click();
  document.getElementById("measureStep").click();
  await wait(()=>document.getElementById("solidMeasures").textContent);
@@ -52,6 +52,7 @@ async function verify(): Promise<void> {
  language.closest("details").querySelector("summary").click();
  language.value="en";
  language.dispatchEvent(new Event("change"));
+ await wait(()=>document.getElementById("stepReport").innerText.includes("Volume"));
  const preview=document.getElementById("stepReport").innerText;
  if(!preview.includes("Volume 1,000,000,000 mm³")||!preview.includes("cube-mm.step")||!preview.includes("uniform density")||document.getElementById("solidMeasures").textContent!==result)throw Error("LANGUAGE "+preview);
  if(JSON.stringify(projectData())!==before)throw Error("PROJECT_CHANGED");
