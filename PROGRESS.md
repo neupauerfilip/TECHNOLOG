@@ -66,4 +66,15 @@ Všech 12 dvojic se shodovalo bez rozdílných pixelů, bez vodorovného přete�
 - Na začátku cyklu se překrývají D2 a D3 v obou motivech. Viditelné i ve snímku cycle-1024-graphite-desktop.png. Lokální měření průniku obálek textu v Chromiu dalo přibližně 16 px.
 - Upozornění pod schématem má v grafitovém motivu text #b2bdc7 na #fff1d2, kontrast 1,71 ku 1 oproti 6,11 ku 1 ve světlém motivu. Výpočet z relativních jasů sRGB podle WCAG 2.2.
 
-Obě vady existují i ve webu 0.61. Tento úkol je ověření, běhový kód se nemění. Další krok je odděleně ověřit opravu polohování popisek a kontrastu bez změny souřadnic dorazů. Původní porovnání zachovat pro ostatní oblasti. Web nenasazovat.
+## E2 · Čitelnost a instalace pro uživatele
+
+- e04cc91 přesouvá označení indexovacího čepu ke stavu čepu a zachovává polohu i časování. Text upozornění v obou motivech má kontrast 7,62 ku 1. V místním Chromiu před opravou překryv D2 a D3 v šesti kombinacích, po opravě žádný (390, 1024, 1280 px × dva motivy). Lokálně prošlo 15 sad npm test, kontrola sestavení a inventáře.
+- Běh 52782972570 odhalil rozdílnou šířku pro měření opravených textů a celostránkové snímání. Po porovnání PNG změna 9a4dfb4 sjednotila posuvníky. [Windows 52783330895](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52783330895) ověřil všech 12 dvojic a všech 15 regresních sad. Test dovolí obrazové rozdíly pouze v obálkách měněných popisků a upozornění s okrajem 4 px. Zvlášť kontroluje čísla dorazů, nepřekrývání, kontrast nejméně 4,5 ku 1 a shodu dat. Potvrzeno také prohlídkou snímku cycle-1024-graphite-desktop.png.
+- 4bbef13 vytváří z referenčního inventáře příkazy NSIS pro odstranění jednotlivých souborů a prázdných složek. Test tests/removal.mts odmítá prázdné seznamy, zástupné znaky, absolutní cesty a průchod do nadřazené složky.
+- 01ab187 přidává český interní instalátor tools/windows-user.nsi. V čistém prostředí Windows prošla instalace /S, registrace HKCU, kontrola cíle zástupce, spuštění nainstalovaného TECHNOLOG.exe a obnova STEP offline. Opakovaná instalace do obsazené složky byla odmítnuta. Po odinstalaci zůstala kontrolní uživatelská data a starší kopie změřila uložený STEP.
+
+### Hranice ověření
+
+Instalační soubor se v CI nezveřejňuje. Ověřen je tichý režim na Windows Server 2022. Klikací průvodce, běžný účet bez členství ve správcích a podpis vydavatele zatím ověřeny nejsou. Zástupce spouští aplikaci přímo. Testovací spouštěč s kontrolou verzí není součástí tohoto zástupce. Pokud uživatel přidá vlastní soubory do instalační složky, další instalace do obsazené složky ji nepřepíše. Veřejný web se nezměnil.
+
+Další úkol je ověřit české dialogy instalace a odebrání v interaktivním režimu na Windows, včetně storna před zápisem, bez vydání balíčku.
