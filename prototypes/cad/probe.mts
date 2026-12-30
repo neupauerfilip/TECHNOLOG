@@ -74,6 +74,46 @@ function verify(part: ShapeHandle, moved: boolean): void {
   near(c.y, moved ? 4 + x : y);
   near(c.z, moved ? 4.5 : 2.5);
 }
+type Selection = {
+  kind: "face" | "edge";
+  radius: number;
+  center: { x: number; y: number; z: number };
+  measure: number;
+};
+
+/**
+ * Najde válcovou stěnu nebo kruhovou hranu podle uložených vlastností.
+ * @param part - Těleso v aktuální relaci.
+ * @param key - Druh, poloměr a těžiště v mm, plocha v mm² či délka v mm.
+ * @returns Jediný odpovídající prvek. Při zániku či nejednoznačnosti vrací null.
+ * @throws Chybu jádra při neplatném odkazu na těleso.
+ * @remarks Jen úplný válcový otvor na zkušební desce. Hranice 1e-6 v příslušné jednotce je numerická podmínka experimentu. Pořadí záměrně obracíme.
+ */
+function findFeature(part: ShapeHandle, key: Selection): ShapeHandle | null {
+  const matches: ShapeHandle[] = [];
+  for (const h of k.getSubShapes(part, key.kind).reverse()) {
+    const face = key.kind === "face";
+    const data = face ? k.surfaceData(h) : k.curveData(h);
+    if (data.kind !== (face ? "cylinder" : "circle") || !("radius" in data))
+      continue;
+    const center = face
+      ? k.getSurfaceCenterOfMass(h)
+      : k.getLinearCenterOfMass(h);
+    const measure = face ? k.getSurfaceArea(h) : k.curveLength(h);
+    if (
+      Math.abs(data.radius - key.radius) <= 1e-6 &&
+      Math.abs(measure - key.measure) <= 1e-6 &&
+      Math.hypot(
+        center.x - key.center.x,
+        center.y - key.center.y,
+        center.z - key.center.z,
+      ) <= 1e-6
+    )
+      matches.push(h);
+  }
+  return matches.length === 1 ? (matches[0] ?? null) : null;
+}
+
 try {
   const blank = k.makeBox(60, 40, 5);
   const drill = k.translate(k.makeCylinder(5, 7), 20, 15, -1);
@@ -94,6 +134,41 @@ try {
     2,
   );
   verify(moved, true);
+  const extension = k.translate(k.makeBox(20, 40, 5), 50, 0, 0);
+  const wider = k.fuse(restored, extension);
+  assert(k.isValid(wider));
+  near(k.getVolume(wider), (70 * 40 - hole) * 5);
+  const two = k.cut(wider, k.translate(drill, 25, 0, 0));
+  near(k.getVolume(two), (70 * 40 - 2 * hole) * 5);
+  const keys: Selection[] = [
+    {
+      kind: "face",
+      radius: 5,
+      center: { x: 20, y: 15, z: 2.5 },
+      measure: 2 * Math.PI * 5 * 5,
+    },
+    {
+      kind: "edge",
+      radius: 5,
+      center: { x: 20, y: 15, z: 5 },
+      measure: 2 * Math.PI * 5,
+    },
+  ];
+  for (const key of keys) {
+    for (const shape of [part, restored, wider, two])
+      assert.notEqual(findFeature(shape, key), null);
+    assert.equal(findFeature(blank, key), null);
+    assert.equal(findFeature(moved, key), null);
+    const c = key.center;
+    assert.notEqual(
+      findFeature(moved, {
+        ...key,
+        center: { x: 70 - c.y, y: 4 + c.x, z: 2 + c.z },
+      }),
+      null,
+    );
+  }
+  console.log("FEATURES OK");
   const mesh = k.tessellate(moved);
   assert(mesh.triangleCount > 0);
   verify(moved, true);
