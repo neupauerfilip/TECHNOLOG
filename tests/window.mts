@@ -42,7 +42,7 @@ async function verify(): Promise<void> {
  const help=document.getElementById("stepHelp");
  if(!help||help.open)throw Error("HELP");
  help.querySelector("summary").click();
- help.querySelector("details summary").click();
+ help.querySelector(":scope > details > summary").click();
  await wait(()=>help.open&&help.querySelector("details").open&&help.innerText.includes("600 mm²")&&help.innerText.includes("BRepGProp"));
  help.querySelector("summary").click();
  document.getElementById("measureStep").click();
