@@ -45,7 +45,22 @@ function refresh(): void {
   const result = document.createElement("p");
   result.id = "solidMeasures";
   result.setAttribute("role", "status");
-  host.after(button, result);
+  const help = document.createElement("details");
+  help.id = "stepHelp";
+  const title = document.createElement("summary");
+  title.textContent = "? " + text.help;
+  const intro = document.createElement("p");
+  intro.textContent = text.intro;
+  const example = document.createElement("p");
+  example.textContent = text.example;
+  const method = document.createElement("details");
+  const caption = document.createElement("summary");
+  caption.textContent = text.details;
+  const explanation = document.createElement("p");
+  explanation.textContent = text.explanation + " · " + text.method;
+  method.append(caption, explanation);
+  help.append(title, intro, example, method);
+  host.after(button, help, result);
   button.onclick = async () => {
     if (running === button) {
       geometryBridge.cancel();

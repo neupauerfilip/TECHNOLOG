@@ -39,6 +39,12 @@ async function verify(): Promise<void> {
  await imported;
  await wait(()=>document.getElementById("measureStep"));
  const before=JSON.stringify(projectData());
+ const help=document.getElementById("stepHelp");
+ if(!help||help.open)throw Error("HELP");
+ help.querySelector("summary").click();
+ help.querySelector("details summary").click();
+ if(!help.innerText.includes("600 mm²")||!help.innerText.includes("BRepGProp"))throw Error("METHOD");
+ help.querySelector("summary").click();
  document.getElementById("measureStep").click();
  await wait(()=>document.getElementById("solidMeasures").textContent);
  const result=document.getElementById("solidMeasures").textContent;
