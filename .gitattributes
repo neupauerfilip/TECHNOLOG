@@ -10,3 +10,4 @@ docs/spec/*.txt -text
 vendor/** -text
 *.mjs text eol=lf
 tools/*.json text eol=lf
+*.cts text eol=lf
