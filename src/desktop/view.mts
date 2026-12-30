@@ -4,10 +4,19 @@ declare const opts: {
   library: { name: string; original?: boolean; data: string }[];
 };
 declare const G: { name?: string };
+type Reader = (bytes: Uint8Array) => Promise<unknown>;
+declare let engine: Promise<{ ReadStepFile: Reader; ReadIgesFile: Reader }>;
 declare const geometryBridge: {
+  mesh: (bytes: Uint8Array, iges: boolean) => Promise<unknown>;
   measure: (bytes: Uint8Array) => Promise<Measures | null>;
   cancel: () => void;
 };
+engine ??= Promise.resolve({
+  /** Předá STEP lokálnímu importéru. */
+  ReadStepFile: (bytes) => geometryBridge.mesh(bytes, false),
+  /** Předá IGES lokálnímu importéru. */
+  ReadIgesFile: (bytes) => geometryBridge.mesh(bytes, true),
+});
 const language = document.documentElement.lang;
 const text = language === "en" ? en : cs;
 const format = new Intl.NumberFormat(language, { maximumSignificantDigits: 9 });

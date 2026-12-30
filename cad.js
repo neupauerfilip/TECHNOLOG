@@ -216,7 +216,7 @@ async function readSolid(file, iges) {
     wasmBinary: Uint8Array.from(atob(window.cadBytes), (x) => x.charCodeAt(0)),
   });
   const cad = await engine;
-  const result = cad[iges ? "ReadIgesFile" : "ReadStepFile"](
+  const result = await cad[iges ? "ReadIgesFile" : "ReadStepFile"](
     new Uint8Array(await file.arrayBuffer()),
     {
       linearUnit: "millimeter",

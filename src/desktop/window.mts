@@ -12,6 +12,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { GeometryProcess } from "./geometry-process.mts";
 
+import { readMesh } from "./mesh-reader.mts";
 const scheme = "technolog";
 const home = "technolog://app/index.html";
 const root = new URL("../../../", import.meta.url);
@@ -105,6 +106,20 @@ export async function openEditor(visible: boolean): Promise<BrowserWindow> {
       event.senderFrame.url === home
     );
   }
+  let mesh: AbortController | undefined;
+  ipcMain.handle("geometry:mesh", (event, bytes: unknown, iges: unknown) => {
+    if (
+      !trusted(event) ||
+      !(bytes instanceof Uint8Array) ||
+      bytes.byteLength === 0 ||
+      bytes.byteLength > 256 * 1024 * 1024 ||
+      typeof iges !== "boolean"
+    )
+      throw new Error("BAD_REQUEST");
+    mesh?.abort();
+    mesh = new AbortController();
+    return readMesh(bytes, iges, mesh.signal);
+  });
   ipcMain.handle("geometry:measure", async (event, data: unknown) => {
     if (!trusted(event) || !(data instanceof Uint8Array))
       throw new Error("BAD_REQUEST");
@@ -113,9 +128,14 @@ export async function openEditor(visible: boolean): Promise<BrowserWindow> {
   ipcMain.on("geometry:cancel", (event) => {
     if (trusted(event)) client.cancel();
   });
-  page.on("did-start-navigation", () => client.cancel());
+  page.on("did-start-navigation", () => {
+    client.cancel();
+    mesh?.abort();
+  });
   win.on("closed", () => {
     client.cancel();
+    mesh?.abort();
+    ipcMain.removeHandler("geometry:mesh");
     ipcMain.removeHandler("geometry:measure");
     ipcMain.removeAllListeners("geometry:cancel");
   });
