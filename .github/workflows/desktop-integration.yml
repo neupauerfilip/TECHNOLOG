@@ -20,6 +20,19 @@ jobs:
       - run: node node_modules/electron/install.js
       - run: npm run test:process
       - run: npm run test:window
+      - uses: actions/checkout@v4
+        with:
+          ref: 8b17e4c1866d9c599232f5d6347c4eada20c9f97
+          path: dist/reference061
+          persist-credentials: false
+      - run: npm run test:visual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-061
+          path: dist/visual/*.png
+          retention-days: 7
+          if-no-files-found: warn
       - run: node tools/stage.mts
       - run: ./tools/verify-install.ps1
       - run: npx --no-install playwright install chromium

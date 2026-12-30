@@ -10,6 +10,7 @@
     "src/**/*.mts",
     "src/**/*.cts",
     "tests/process.mts",
-    "tests/window.mts"
+    "tests/window.mts",
+    "tests/visual.mts"
   ]
 }
