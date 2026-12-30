@@ -1,0 +1,1 @@
+{"name":"technolog-cad-probe","private":true,"type":"module","engines":{"node":">=24"},"dependencies":{"dxf-parser":"1.1.2","occt-wasm":"5.31.0"},"scripts":{"check":"tsc && eslint . && prettier --check \"*.mts\" eslint.config.mjs","test":"npm run check && node probe.mts"}}

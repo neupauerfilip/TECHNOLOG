@@ -1,0 +1,22 @@
+name: TECHNOLOG – zkouška geometrie
+on:
+  push:
+    branches: [prototype/cad-061]
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: prototypes/cad
+      - run: npm test
+        working-directory: prototypes/cad
