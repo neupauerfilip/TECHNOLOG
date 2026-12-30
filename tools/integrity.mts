@@ -1,3 +1,4 @@
+import { UnconfirmedExit } from "./startup.mts";
 import { createHash } from "node:crypto";
 import { createReadStream, lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -70,6 +71,7 @@ export async function startVerified<T>(
     try {
       return await start(await selectBuild([build]));
     } catch (error) {
+      if (error instanceof UnconfirmedExit) throw error;
       failures.push(error);
     }
   }
