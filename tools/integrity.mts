@@ -52,3 +52,26 @@ export async function selectBuild(builds: readonly Build[]): Promise<string> {
   }
   throw new Error("No verified installation");
 }
+
+/**
+ * Ověří a zkusí spustit nejvýše dvě různé instalace v daném pořadí.
+ * @param builds - Nová verze a případná předchozí kopie.
+ * @param start - Vrátí připravené okno, při chybě nejdřív ukončí vlastní proces.
+ * @returns První úspěšně spuštěná instalace.
+ * @throws AggregateError po vyčerpání možností bez dalšího opakování.
+ */
+export async function startVerified<T>(
+  builds: readonly Build[],
+  start: (folder: string) => Promise<T>,
+): Promise<T> {
+  const failures: unknown[] = [];
+  for (const build of builds.slice(0, 2)) {
+    if (failures.length && build.folder === builds[0]?.folder) break;
+    try {
+      return await start(await selectBuild([build]));
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  throw new AggregateError(failures, "No installation started");
+}

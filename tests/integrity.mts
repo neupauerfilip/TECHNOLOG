@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { inventory, selectBuild } from "../tools/integrity.mts";
+import { inventory, selectBuild, startVerified } from "../tools/integrity.mts";
 const root = mkdtempSync(join(tmpdir(), "technolog integrity "));
 try {
   const make = async (version: string) => {
@@ -25,6 +25,34 @@ try {
     b = await make("new");
   const builds = [b, a];
   assert.equal(await selectBuild(builds), b.folder);
+  const attempted: string[] = [];
+  const fail = async (folder: string) => {
+    attempted.push(folder);
+    throw new Error("START_FAILED");
+  };
+  assert.equal(
+    await startVerified(builds, async (folder) =>
+      folder === b.folder ? fail(folder) : folder,
+    ),
+    a.folder,
+  );
+  assert.deepEqual(attempted, [b.folder]);
+  attempted.length = 0;
+  await assert.rejects(startVerified([...builds, b], fail), AggregateError);
+  assert.deepEqual(attempted, [b.folder, a.folder]);
+  attempted.length = 0;
+  await assert.rejects(startVerified([a, a], fail), AggregateError);
+  assert.deepEqual(attempted, [a.folder]);
+  attempted.length = 0;
+  assert.equal(
+    await startVerified(builds, async (folder) => {
+      attempted.push(folder);
+      return folder;
+    }),
+    b.folder,
+  );
+  assert.deepEqual(attempted, [b.folder]);
+  attempted.length = 0;
   const exe = join(b.folder, "TECHNOLOG.exe");
   writeFileSync(exe, "Mock");
   assert.equal(await selectBuild(builds), a.folder);
@@ -37,6 +65,8 @@ try {
   assert.equal(await selectBuild(builds), a.folder);
   writeFileSync(join(a.folder, "resources/app/package.json"), "{}");
   await assert.rejects(selectBuild(builds), /No verified installation/);
+  await assert.rejects(startVerified(builds, fail), AggregateError);
+  assert.deepEqual(attempted, []);
   console.log("INTEGRITY OK");
 } finally {
   rmSync(root, { recursive: true, force: true });
