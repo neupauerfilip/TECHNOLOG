@@ -77,4 +77,12 @@ Všech 12 dvojic se shodovalo bez rozdílných pixelů, bez vodorovného přete�
 
 Instalační soubor se v CI nezveřejňuje. Ověřen je tichý režim na Windows Server 2022. Klikací průvodce, běžný účet bez členství ve správcích a podpis vydavatele zatím ověřeny nejsou. Zástupce spouští aplikaci přímo. Testovací spouštěč s kontrolou verzí není součástí tohoto zástupce. Pokud uživatel přidá vlastní soubory do instalační složky, další instalace do obsazené složky ji nepřepíše. Veřejný web se nezměnil.
 
-Další úkol je ověřit české dialogy instalace a odebrání v interaktivním režimu na Windows, včetně storna před zápisem, bez vydání balíčku.
+## E2 · Český průvodce a spuštění z nabídky Start
+
+Navazuje na 94ca38f. V d7cc4a1 [Windows 52787964271](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52787964271) ověřil skutečná tlačítka Storno, Instalovat, Dokončit, Odinstalovat a Zavřít přes tools/wizard.ps1 a tools/verify-install.ps1. Po stornu nezůstala instalace, registrace ani zástupce. Prošla obnova STEP a 15 regresních sad.
+
+Na 189b336 se cíl zástupce změnil na TechnologStart.exe. Nativní adaptér tools/WindowsLauncher.cs používá .NET Framework ve Windows, aby mohl nezávisle zkontrolovat soubory Electronu ještě před jejich spuštěním. Do sestavení ukládá dvě reference z čistého inventáře. Po kontrole spustí nejvýše dvě kopie v pořadí 0.0.2 a 0.0.1. Zámek chrání před opakovaným startem přes zástupce v jedné relaci. Při spuštění touto cestou src/desktop/main.mts zobrazí okno až po ověření připravenosti editoru. Předchozí kopie má označení v záhlaví. Přímý start TECHNOLOG.exe tuto cestu nepoužívá.
+
+[Windows 52788945346](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52788945346) na jednorázovém runneru otevřel skutečný odkaz .lnk, ověřil cestu a titulek 0.0.2 a po změně index.html v dočasné instalaci stejnou cestou otevřel 0.0.1. Předchozí kopie byla pro test připravena vedle nové. Instalační balíček ji automaticky nepřidává. Samostatně proběhla obnova projektu, měření STEP, odinstalace a kontrola zachování uživatelského souboru. Prošlo všech 12 vizuálních porovnání a 15 regresních sad. Lokálně prošly npm run test:core, npm run build:desktop a kontrola diffu.
+
+Dosud bez veřejného vydání a bez změny webu nebo stříhání. Verze jsou syntetické se stejným schématem. Kontrola otisků neověřuje podpis vydavatele. Testy ukončení a zamrznutí z 2C.2d/e stále běží odděleně v Playwrightu. Další krok je prověřit tyto scénáře přímo přes nový nativní spouštěč v izolovaném testu, včetně zastavení bez opakování při absenci platné starší kopie. Nezasahovat do běžících uživatelských procesů.
