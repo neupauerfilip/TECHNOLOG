@@ -89,3 +89,32 @@ node tools/installed.mts $target restore 0.0.2
 if ($LASTEXITCODE) { throw 'Upgrade lost project' }
 node tools/installed.mts $previous restore 0.0.1
 if ($LASTEXITCODE) { throw 'Rollback lost project' }
+
+# Per-user installer on this disposable runner only. Preserve user-created files.
+& $compiler /INPUTCHARSET UTF8 /V2 tools\windows-user.nsi
+if ($LASTEXITCODE) { throw 'User installer build failed' }
+$userRoot = Join-Path $env:LOCALAPPDATA 'Programs\TECHNOLOG-Test\0.0.2'
+$link = Join-Path ([Environment]::GetFolderPath('Programs')) 'TECHNOLOG Test 0.0.2.lnk'
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TECHNOLOG-Test-0.0.2'
+if ((Test-Path $userRoot) -or (Test-Path $link) -or (Test-Path $key)) { throw 'Test location occupied' }
+$packagePath = (Resolve-Path 'dist\TECHNOLOG-Test-Setup.exe').Path
+$setup = Start-Process $packagePath -ArgumentList '/S' -Wait -PassThru
+if ($setup.ExitCode -ne 0) { throw 'User installation failed' }
+if ((Get-ItemProperty $key).DisplayVersion -ne '0.0.2') { throw 'Registration failed' }
+$shell = New-Object -ComObject WScript.Shell
+$appPath = Join-Path $userRoot 'app'
+if ($shell.CreateShortcut($link).TargetPath -ne (Join-Path $appPath 'TECHNOLOG.exe')) { throw 'Shortcut missing' }
+node tools/installed.mts $appPath restore 0.0.2
+if ($LASTEXITCODE) { throw 'Installed version failed' }
+$again = Start-Process $packagePath -ArgumentList '/S' -Wait -PassThru
+if ($again.ExitCode -eq 0) { throw 'Second installation overwrote existing files' }
+$sentinel = Join-Path $appPath 'user-file.txt'
+Set-Content -LiteralPath $sentinel -Value 'preserve'
+$uninstall = Join-Path $userRoot 'Uninstall.exe'
+$remove = Start-Process $uninstall -ArgumentList '/S' -Wait -PassThru
+if ($remove.ExitCode -ne 0 -or (Test-Path $key) -or (Test-Path $link)) { throw 'Uninstall failed' }
+if ((Get-Content -LiteralPath $sentinel) -ne 'preserve') { throw 'User file lost' }
+if (@(Get-ChildItem -LiteralPath $userRoot -Recurse -File -Force).Count -ne 1) { throw 'Installation files remain' }
+node tools/installed.mts $previous restore 0.0.1
+if ($LASTEXITCODE) { throw 'Project unavailable after uninstall' }
+Write-Host 'USER INSTALL SHORTCUT UNINSTALL RESTORE OK'
