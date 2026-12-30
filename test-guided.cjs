@@ -1,3 +1,4 @@
+const testDir = process.env.TECHNOLOG_TEST_DIR || require("node:os").tmpdir();
 const {chromium}=require("playwright");
 
 const server = require("http")
@@ -22,7 +23,7 @@ const assert=require("node:assert/strict");
  p.on("dialog",d=>d.accept());
  const click=selector=>mobile?p.tap(selector):p.click(selector);
  await p.goto("http://127.0.0.1:8422/index.html?ukazka=plan");
- const screen=async name=>p.screenshot({path:"/tmp/"+name+width+".png"});
+ const screen=async name=>p.screenshot({path:testDir + "/"+name+width+".png"});
  await screen("plan");
  for(const [button,mode,tools] of [["rows2","double",2],["passes2","across",1],["rows1","reverse",1],["passes1","single",1]]){
  await click("#"+button);
@@ -128,7 +129,7 @@ const assert=require("node:assert/strict");
  }));
  if(!mobile){
    await p.evaluate(()=>{go(5);$("report").innerHTML=report(2)});
-   await p.pdf({path:"/tmp/technolog-050-force.pdf",format:"A4"});
+   await p.pdf({path:testDir + "/technolog-050-force.pdf",format:"A4"});
  }
  await p.evaluate(()=>go(4));
  await click('[data-page="5"]');
@@ -144,7 +145,7 @@ const assert=require("node:assert/strict");
    "Krok 10 · Druhý hotový kus · D3","Po otočení pásu o 180° · začátek 2. průchodu"],true,true,true]);
  if(!mobile){
    await p.evaluate(()=>{ $("report").innerHTML=report(1) });
-   await p.pdf({path:"/tmp/technolog-048.pdf",format:"A4"});
+   await p.pdf({path:testDir + "/technolog-048.pdf",format:"A4"});
  }
  await click("button:text-is('Vybrat obsah')");
  await click("summary:text-is('Kroky cyklu pro tisk')");

@@ -1,0 +1,12 @@
+# Offline manifest hashes the exact bytes from the checkout.
+*.html text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.webmanifest text eol=lf
+*.svg text eol=lf
+*.mts text eol=lf
+*.cjs text eol=lf
+docs/spec/*.txt -text
+vendor/** -text
+*.mjs text eol=lf
+tools/*.json text eol=lf

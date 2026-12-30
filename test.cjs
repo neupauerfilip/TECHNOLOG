@@ -1,3 +1,4 @@
+const testDir = process.env.TECHNOLOG_TEST_DIR || require("node:os").tmpdir();
 const { chromium } = require("playwright");
 const server = require("http")
   .createServer((req, res) => {
@@ -205,7 +206,7 @@ for(const mode of ["reverse","across"]){
   await p.reload();
   p.setDefaultTimeout(3500);
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.screenshot({ path: "/tmp/intro033.png" });
+  await p.screenshot({ path: testDir + "/intro033.png" });
   if (await p.evaluate(() => document.documentElement.scrollWidth > 390))
     throw Error("phone welcome");
   await p.setViewportSize({ width: 1280, height: 840 });
@@ -271,7 +272,7 @@ for(const mode of ["reverse","across"]){
   )
     throw Error("rotate");
   await p.getByText("Zpět o úpravu", { exact: true }).click();
-  await p.screenshot({ path: "/tmp/plan036.png", fullPage: true });
+  await p.screenshot({ path: testDir + "/plan036.png", fullPage: true });
   await p.getByText("Odebrat", { exact: true }).click();
   await p.click('[data-page="2"]');
   await p.click('[data-stop="2"] circle');
@@ -295,13 +296,13 @@ for(const mode of ["reverse","across"]){
   await cell.click();
   if (await p.evaluate(() => sim(actions.length).error))
     throw Error("correction");
-  await p.screenshot({ path: "/tmp/stops036.png", fullPage: true });
+  await p.screenshot({ path: testDir + "/stops036.png", fullPage: true });
   await p.click('[data-page="1"]');
   await p.click('[data-page="2"]');
   if (!(await p.evaluate(() => cursor > 0))) throw Error("lost cycle");
   await p.getByText("Na začátek", { exact: true }).click();
   await p.click('[data-page="1"]');
-  await p.screenshot({ path: "/tmp/guide.png", fullPage: true });
+  await p.screenshot({ path: testDir + "/guide.png", fullPage: true });
   await p.click("#forward");
   await p.click("#forward");
   await p.click("#advancedStops summary");
@@ -366,7 +367,7 @@ for(const mode of ["reverse","across"]){
     )
       throw Error("wall");
   }, preserved);
-  await p.screenshot({ path: "/tmp/stops035.png", fullPage: true });
+  await p.screenshot({ path: testDir + "/stops035.png", fullPage: true });
   await p.click('[data-page="1"]');
   await p.selectOption("#cutter", "1");
   await p.evaluate(() => {
@@ -545,7 +546,7 @@ for(const mode of ["reverse","across"]){
       touchPoints: type === "touchEnd" ? [] : [{ x: point.x, y: point.y + dy }],
     });
   await p.waitForFunction((old) => manual.B > old, point.B);
-  await p.screenshot({ path: "/tmp/touch035.png", fullPage: true });
+  await p.screenshot({ path: testDir + "/touch035.png", fullPage: true });
   await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   await p.setViewportSize({ width: 1280, height: 840 });
   await p.reload();
@@ -772,7 +773,7 @@ for(const mode of ["reverse","across"]){
     if (score(variants[1]) < score0 || validPlan(variants[1]).length)
       throw Error("refinement");
   });
-  await p.screenshot({ path: "/tmp/editor032.png", fullPage: true });
+  await p.screenshot({ path: testDir + "/editor032.png", fullPage: true });
   await p.evaluate(() => go(0));
   await p.evaluate(() => {
     for (let i of [1, 2, 4, 5, 0]) go(i);
@@ -858,7 +859,7 @@ for(const mode of ["reverse","across"]){
   assert.match(await p.locator("#resultant").innerText(), /242,81/);
   await p.locator("#forceStroke").selectOption("1");
   assert.match(await p.locator("#resultant").innerText(), /732,05/);
-  await p.locator("#content").screenshot({ path: "/tmp/forces032.png" });
+  await p.locator("#content").screenshot({ path: testDir + "/forces032.png" });
   const bytes = await p.evaluate(() => {
     opts.source = "Zadání TECHNOLOG · bod 59";
     opts.title = "Kontrolní výstřižek 01";
@@ -867,7 +868,7 @@ for(const mode of ["reverse","across"]){
     delete opts.stripAtFive;
     return Array.from(archive());
   });
-  require("fs").writeFileSync("/tmp/Referencni-032.tech", Buffer.from(bytes));
+  require("fs").writeFileSync(testDir + "/Referencni-032.tech", Buffer.from(bytes));
   await p.evaluate(async (bytes) => {
     await load(new File([new Uint8Array(bytes)], "kontrola.tech"));
     if (
@@ -928,14 +929,14 @@ for(const mode of ["reverse","across"]){
     $("report").innerHTML = report(1);
   });
   await p.pdf({
-    path: "/tmp/01_Technologicky_navrh.pdf",
+    path: testDir + "/01_Technologicky_navrh.pdf",
     preferCSSPageSize: true,
   });
   await p.evaluate(() => {
     $("report").innerHTML = report(2);
   });
   await p.pdf({
-    path: "/tmp/02_Vypoctovy_protokol.pdf",
+    path: testDir + "/02_Vypoctovy_protokol.pdf",
     preferCSSPageSize: true,
   });
   await p.evaluate(() => go(0));
@@ -1156,7 +1157,7 @@ for(const mode of ["reverse","across"]){
     $("report").innerHTML = report();
   });
   const pdf = await p.pdf({
-    path: "/tmp/technolog032.pdf",
+    path: testDir + "/technolog032.pdf",
     preferCSSPageSize: true,
   });
   assert(pdf.length > 10000);

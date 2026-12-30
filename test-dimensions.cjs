@@ -1,3 +1,4 @@
+const testDir = process.env.TECHNOLOG_TEST_DIR || require("node:os").tmpdir();
 const {chromium}=require("playwright");
 
 const server = require("http")
@@ -19,7 +20,7 @@ const assert=require("node:assert/strict");
  page.setDefaultTimeout(4500);
  page.on("pageerror",e=>{throw e});
  await page.goto("http://127.0.0.1:8483/index.html?ukazka=rozmery");
- await page.screenshot({path:"/tmp/params"+width+".png"});
+ await page.screenshot({path:testDir + "/params"+width+".png"});
  const hole=page.locator("[data-kind=circle]").first(),outer=page.locator("[data-kind=outer]");
  await page.fill("#check-kv","0.1");
  assert.match(await outer.locator("svg").textContent(),/89,7/);

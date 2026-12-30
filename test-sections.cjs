@@ -1,3 +1,4 @@
+const testDir = process.env.TECHNOLOG_TEST_DIR || require("node:os").tmpdir();
 const {chromium}=require("playwright");
 
 const server = require("http")
@@ -21,7 +22,7 @@ const assert=require("node:assert/strict");
  await page.evaluate(()=>go(8));
  const cards=page.locator("#content .punchSections");
  assert.equal(await cards.locator("svg").count(),4);
- await cards.screenshot({path:"/tmp/sections-"+width+".png"});
+ await cards.screenshot({path:testDir + "/sections-"+width+".png"});
  assert.equal(await cards.locator('[data-kind=circle]').count(),2);
  assert.match(await cards.locator('[data-kind=slot]').innerText(),/22 mm/);
  assert.match(await cards.locator('[data-kind=outer] svg').textContent(),/89,85/);
