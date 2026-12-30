@@ -8,16 +8,20 @@
     "typecheck": "tsc -p tools/tsconfig.json",
     "test": "npm run test:core && node tools/regression.mts",
     "check": "npm run typecheck && eslint tools src tests && prettier --check tools src tests eslint.config.mjs",
-    "test:core": "npm run check && node tests/protocol.mts"
+    "test:core": "npm run check && node tests/protocol.mts && node tests/step.mts"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
     "@typescript-eslint/eslint-plugin": "8.79.0",
     "@typescript-eslint/parser": "8.79.0",
+    "electron": "45.8.3",
     "eslint": "10.17.0",
     "occt-import-js": "0.0.23",
     "playwright": "1.62.1",
     "prettier": "3.10.3",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "occt-wasm": "5.31.0"
   }
 }
