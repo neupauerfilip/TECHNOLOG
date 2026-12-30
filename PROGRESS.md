@@ -24,4 +24,13 @@ Lokálně prošly npm run test:core, npm run build:desktop, kontrola offline inv
 
 Tento kontrolovaný bod přerušení nepokrývá výpadek napájení během zápisu, migraci schématu ani automatické přepínání verzí. Zkouška probíhá na jednorázovém runneru bez vydání instalačního souboru.
 
-Další krok 2C.2c je v izolovaném testu ověřit odmítnutí poškozené nové instalace před spuštěním a dostupnost poslední funkční verze. Použít jen syntetický projekt. Neměnit web a stříhání.
+## 2C.2c · Kontrola souborů před spuštěním v testu
+
+Základ 90434f8. V b0c017e přibylo porovnání relativních cest a SHA-256 souborů a lokální zkoušky. V 178dc90 jej používá testovací spouštěč Windows. Pro každou interní verzi se před sestavením NSIS uloží reference v dist mimo obě instalace. Nečitelná nebo neshodná kopie se přeskočí. Pokud nevyhovuje žádná, test ukončí výběr chybou před voláním Electronu.
+
+- Lokálně prošly npm run test:core, npm run build:desktop, kontrola offline inventáře a git diff --check. Testy pokrývají změnu obsahu stejné délky, dodatečný a chybějící soubor, obnovení původního obsahu i selhání obou kopií.
+- [Windows 52758172889](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52758172889) mění jediný bajt resources/app/index.html v dočasné 0.0.2. Před startem byla odmítnuta. Ověřená 0.0.1 otevřela místní projekt a změřila krychli STEP offline. Po vrácení bajtu prošlo měření i v 0.0.2 a znovu v 0.0.1. Prošly také testy procesu, okna, přerušení instalace a všech 15 regresních sad.
+
+Rozsah je interní test. Přímé spuštění TECHNOLOG.exe tuto kontrolu nemá. Otisk vůči místnímu sestavení neověřuje vydavatele. Obě verze mají shodné datové schéma. Web ani běhové jádro se nemění.
+
+Další krok je otestovat návrat po selhání startu obsahově správné nové verze. Omezit počet pokusů, ověřit obnovu projektu a zabránit opakovanému spouštění při selhání obou verzí. Zůstat u izolovaného testu bez vydání.
