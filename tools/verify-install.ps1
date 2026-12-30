@@ -98,8 +98,11 @@ $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'TECHNOLOG Test 0.0
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TECHNOLOG-Test-0.0.2'
 if ((Test-Path $userRoot) -or (Test-Path $link) -or (Test-Path $key)) { throw 'Test location occupied' }
 $packagePath = (Resolve-Path 'dist\TECHNOLOG-Test-Setup.exe').Path
-$setup = Start-Process $packagePath -ArgumentList '/S' -Wait -PassThru
-if ($setup.ExitCode -ne 0) { throw 'User installation failed' }
+. ./tools/wizard.ps1
+Invoke-TestWizard $packagePath cancel
+if ((Test-Path $userRoot) -or (Test-Path $link) -or (Test-Path $key)) { throw 'Cancel left installation files' }
+Write-Host 'CANCEL CLEAN OK'
+Invoke-TestWizard $packagePath install
 if ((Get-ItemProperty $key).DisplayVersion -ne '0.0.2') { throw 'Registration failed' }
 $shell = New-Object -ComObject WScript.Shell
 $appPath = Join-Path $userRoot 'app'
@@ -111,8 +114,9 @@ if ($again.ExitCode -eq 0) { throw 'Second installation overwrote existing files
 $sentinel = Join-Path $appPath 'user-file.txt'
 Set-Content -LiteralPath $sentinel -Value 'preserve'
 $uninstall = Join-Path $userRoot 'Uninstall.exe'
-$remove = Start-Process $uninstall -ArgumentList '/S' -Wait -PassThru
-if ($remove.ExitCode -ne 0 -or (Test-Path $key) -or (Test-Path $link)) { throw 'Uninstall failed' }
+Invoke-TestWizard $uninstall remove
+for ($i=0; $i -lt 100 -and (Test-Path $uninstall); $i++) { Start-Sleep -Milliseconds 100 }
+if ((Test-Path $key) -or (Test-Path $link)) { throw 'Uninstall failed' }
 if ((Get-Content -LiteralPath $sentinel) -ne 'preserve') { throw 'User file lost' }
 if (@(Get-ChildItem -LiteralPath $userRoot -Recurse -File -Force).Count -ne 1) { throw 'Installation files remain' }
 node tools/installed.mts $previous restore 0.0.1
