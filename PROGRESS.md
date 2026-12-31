@@ -118,3 +118,9 @@ Pouze testovací kód bez změny webu, editoru a jeho ukládání. Restart se t�
 [Windows 52942482420](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52942482420) ověřil 5d4d407 v Electronu 45.8.3. Po ukončení procesu 3792 a odstranění vstupních kopií proces 5264 obnovil oba archivy z nativní SQLite ve stejném dočasném profilu. Editor načetl šířky 66 a 129 mm, periodu 93 mm, tloušťku 3 mm, 3 dorazy, 87 akcí a jednu přílohu. Po ukončení druhé instance souhlasily bajty obou původních i obnovených archivů. Na Windows prošlo také ověření vzhledu, instalace, obnovy a odinstalace. Na Windows i Linuxu prošlo 15 regresních sad.
 
 Pouze testovací propojení se skutečným oknem editoru. Běžné ukládání a veřejný web beze změny. Další krok 3A.5 je ověřit v izolovaném profilu uložení změny v editoru jako nové revize, obnovení obou revizí po restartu a zachování druhého projektu i zdrojových .tech.
+
+## 3A.5 · Obnovení původního projektu a revize B
+
+[Windows 52944022608](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52944022608) ověřil 7e01210. V editoru se změnila revize a poznámka v32-45.tech. SQLite uložila nový archiv odděleně a odmítla duplicitní klíč i odkaz na chybějící projekt. Po ukončení procesu 2916 a odstranění vstupních kopií proces 4004 otevřel revizi B, původní projekt a nezměněný v32-46.tech. Prošly kontroly údajů v editoru, shody všech tří archivů s předlohami, vzhledu, instalace, obnovy a odinstalace. Linux ověřil změnu formuláře v Chromium a zápis i obnovu přes Node. Oba systémy dokončily 15 regresních sad.
+
+Ověřeno pouze pro jednu přidanou revizi v dočasném profilu. Běžné ukládání, web a stříhání beze změny. Další krok 3A.6 je oddělit vytvoření schématu od přidání revize, ověřit postupné přidání B a C a odmítnutí zápisu ze zastaralé verze bez přepsání historie.
