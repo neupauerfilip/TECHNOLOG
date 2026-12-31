@@ -1,3 +1,7 @@
+import {
+  appendRevision,
+  createRevisionTable,
+} from "../src/storage/revisions.mts";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +13,8 @@ assert.ok(
   root &&
     (mode === "write" ||
       mode === "read" ||
-      mode === "append" ||
+      mode === "appendB" ||
+      mode === "appendC" ||
       mode === "history"),
 );
 const names = ["v32-45.tech", "v32-46.tech"];
@@ -21,24 +26,24 @@ try {
   if (mode === "write") {
     db.exec("BEGIN IMMEDIATE");
     db.exec(
-      "CREATE TABLE projects(name TEXT PRIMARY KEY, archive BLOB NOT NULL) STRICT; PRAGMA user_version=1",
+      "CREATE TABLE projects(name TEXT PRIMARY KEY, archive BLOB NOT NULL) STRICT; PRAGMA user_version=2",
     );
+    createRevisionTable(db);
     const insert = db.prepare("INSERT INTO projects VALUES(?, ?)");
     for (const name of names) insert.run(name, readFileSync(join(root, name)));
     db.exec("COMMIT");
-  } else if (mode === "append") {
-    const bytes = readFileSync(join(root, "revision.tech"));
-    db.exec(`BEGIN IMMEDIATE;
-      CREATE TABLE revisions(
-        project TEXT NOT NULL REFERENCES projects(name),
-        revision INTEGER NOT NULL CHECK(revision>1),
-        archive BLOB NOT NULL CHECK(length(archive)>0),
-        PRIMARY KEY(project,revision)
-      ) STRICT;
-      PRAGMA user_version=2`);
+  } else if (mode === "appendB" || mode === "appendC") {
+    const base = mode === "appendB" ? 1 : 2;
+    const bytes = readFileSync(
+      join(root, mode === "appendB" ? "revision-B.tech" : "revision-C.tech"),
+    );
+    assert.equal(appendRevision(db, "v32-45.tech", base, bytes), base + 1);
+    if (mode === "appendC") {
+      const stale = readFileSync(join(root, "revision-B.tech"));
+      assert.equal(appendRevision(db, "v32-45.tech", 2, stale), null);
+      console.log("SQLITE STALE WRITE REJECTED");
+    }
     const append = db.prepare("INSERT INTO revisions VALUES(?,?,?)");
-    append.run("v32-45.tech", 2, bytes);
-    db.exec("COMMIT");
     // Opakovaný zápis téhož čísla nesmí nahradit uloženou revizi.
     assert.throws(
       () => append.run("v32-45.tech", 2, Buffer.from("duplicate")),
@@ -50,23 +55,30 @@ try {
       db.prepare("PRAGMA integrity_check").get()?.integrity_check,
       "ok",
     );
-    assert.equal(
-      db.prepare("PRAGMA user_version").get()?.user_version,
-      mode === "history" ? 2 : 1,
-    );
+    assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 2);
     if (mode === "history") {
       assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
       const rows = db
-        .prepare("SELECT project, revision, archive FROM revisions")
+        .prepare(
+          "SELECT project, revision, archive FROM revisions ORDER BY revision",
+        )
         .all();
-      assert.equal(rows.length, 1);
-      const row = rows[0];
-      assert.ok(row && row.archive instanceof Uint8Array);
-      assert.equal(row.project, "v32-45.tech");
-      assert.equal(row.revision, 2);
-      writeFileSync(join(root, "restored-revision.tech"), row.archive, {
-        flag: "wx",
-      });
+      assert.equal(rows.length, 2);
+      for (const [index, row] of rows.entries()) {
+        assert.ok(row.archive instanceof Uint8Array);
+        assert.equal(row.project, "v32-45.tech");
+        assert.equal(row.revision, index + 2);
+        writeFileSync(
+          join(
+            root,
+            index === 0
+              ? "restored-revision-B.tech"
+              : "restored-revision-C.tech",
+          ),
+          row.archive,
+          { flag: "wx" },
+        );
+      }
     }
     assert.equal(
       db.prepare("SELECT count(*) AS n FROM projects").get()?.n,

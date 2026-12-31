@@ -22,14 +22,19 @@ async function verify(): Promise<void> {
   );
   await runWorker(profile, mode === "write" ? "write" : "history");
   if (mode === "write") {
-    const input = readFileSync(join(profile, "v32-45.tech")).toString("base64");
-    const result: unknown = await win.webContents.executeJavaScript(`(async()=>{
+    for (const label of ["B", "C"] as const) {
+      const input = readFileSync(
+        join(profile, label === "B" ? "v32-45.tech" : "revision-B.tech"),
+      ).toString("base64");
+      const result: unknown = await win.webContents
+        .executeJavaScript(`(async()=>{
       window.alert=message=>{throw Error(message)};
       window.confirm=()=>true;
       if(guided) document.getElementById("mode").click();
       await load(new File([Uint8Array.from(atob("${input}"),c=>c.charCodeAt(0))],"v32-45.tech"));
+      if((projectData().opts.revision||"")!=="${label === "B" ? "" : "B"}") throw Error("WRONG_BASE");
       go(0);
-      for(const [key,value] of [["revision","B"],["note","Zkouška revize B"]]){
+      for(const [key,value] of [["revision","${label}"],["note","Zkouška revize ${label}"]]){
         const field=document.querySelector('input[onchange="opts.'+key+'=this.value"]');
         field.closest("details").open=true;
         field.value=value;
@@ -37,17 +42,19 @@ async function verify(): Promise<void> {
       }
       return btoa(String.fromCharCode(...archive()));
     })()`);
-    assert.ok(typeof result === "string");
-    writeFileSync(
-      join(profile, "revision.tech"),
-      Buffer.from(result, "base64"),
-      { flag: "wx" },
-    );
-    await runWorker(profile, "append");
+      assert.ok(typeof result === "string");
+      writeFileSync(
+        join(profile, "revision-" + label + ".tech"),
+        Buffer.from(result, "base64"),
+        { flag: "wx" },
+      );
+      await runWorker(profile, label === "B" ? "appendB" : "appendC");
+    }
   }
   if (mode === "read") {
     for (const [name, width, revision, note] of [
-      ["revision.tech", 66, "B", "Zkouška revize B"],
+      ["revision-C.tech", 66, "C", "Zkouška revize C"],
+      ["revision-B.tech", 66, "B", "Zkouška revize B"],
       ["v32-45.tech", 66, "", ""],
       ["v32-46.tech", 129, "", ""],
     ] as const) {
