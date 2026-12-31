@@ -20,11 +20,36 @@ async function verify(): Promise<void> {
     ),
     true,
   );
-  await runWorker(profile, mode);
+  await runWorker(profile, mode === "write" ? "write" : "history");
+  if (mode === "write") {
+    const input = readFileSync(join(profile, "v32-45.tech")).toString("base64");
+    const result: unknown = await win.webContents.executeJavaScript(`(async()=>{
+      window.alert=message=>{throw Error(message)};
+      window.confirm=()=>true;
+      if(guided) document.getElementById("mode").click();
+      await load(new File([Uint8Array.from(atob("${input}"),c=>c.charCodeAt(0))],"v32-45.tech"));
+      go(0);
+      for(const [key,value] of [["revision","B"],["note","Zkouška revize B"]]){
+        const field=document.querySelector('input[onchange="opts.'+key+'=this.value"]');
+        field.closest("details").open=true;
+        field.value=value;
+        field.dispatchEvent(new Event("change",{bubbles:true}));
+      }
+      return btoa(String.fromCharCode(...archive()));
+    })()`);
+    assert.ok(typeof result === "string");
+    writeFileSync(
+      join(profile, "revision.tech"),
+      Buffer.from(result, "base64"),
+      { flag: "wx" },
+    );
+    await runWorker(profile, "append");
+  }
   if (mode === "read") {
-    for (const [name, width] of [
-      ["v32-45.tech", 66],
-      ["v32-46.tech", 129],
+    for (const [name, width, revision, note] of [
+      ["revision.tech", 66, "B", "Zkouška revize B"],
+      ["v32-45.tech", 66, "", ""],
+      ["v32-46.tech", 129, "", ""],
     ] as const) {
       const encoded = readFileSync(join(profile, "restored-" + name)).toString(
         "base64",
@@ -36,9 +61,9 @@ async function verify(): Promise<void> {
         const file=new File([Uint8Array.from(atob("${encoded}"), c=>c.charCodeAt(0))],"${name}");
         await load(file);
         const p=projectData();
-        return [p.manual.B,p.manual.P,p.c.t,p.stops.length,p.actions.length,p.opts.library.length];
+        return [p.manual.B,p.manual.P,p.c.t,p.stops.length,p.actions.length,p.opts.library.length,p.opts.revision||"",p.opts.note||""];
       })()`);
-      assert.deepEqual(loaded, [width, 93, 3, 3, 87, 1]);
+      assert.deepEqual(loaded, [width, 93, 3, 3, 87, 1, revision, note]);
       console.log("SQLITE EDITOR LOAD OK", name, width);
     }
   }

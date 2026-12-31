@@ -46,7 +46,14 @@ try {
     writeFileSync(join(profile, name), bytes, { flag: "wx" });
   launch("write");
   for (const { name } of projects) unlinkSync(join(profile, name));
+  const revision = readFileSync(join(profile, "revision.tech"));
+  unlinkSync(join(profile, "revision.tech"));
   launch("read");
+  assert.deepEqual(
+    readFileSync(join(profile, "restored-revision.tech")),
+    revision,
+  );
+  console.log("SQLITE REVISION RESTORE OK");
   for (const { name, bytes } of projects) {
     assert.deepEqual(readFileSync(join(profile, "restored-" + name)), bytes);
     assert.deepEqual(readFileSync(join("fixtures", name)), bytes);
