@@ -138,3 +138,7 @@ Pouze izolovaný profil bez veřejného vydání. Přístup k revizím v běžn�
 První běh 52948172222 selhal v offline regresi na počtu mezipamětí (5 místo 2). Test nyní čeká na aktivaci a kontroluje přesné názvy obou verzí. Na Linuxu prošel dvakrát samostatně i v celé sadě. Linux i Windows dokončily 15 sad. Windows ověřil také vzhled, instalaci, obnovu a odinstalaci.
 
 Zatím pouze testovací profil. Název vybírá test, běžný editor nemá dialog konfliktu. Veřejný web a stříhání beze změny. Další krok 3A.8 je uchovat automaticky uloženou rozpracovanou verzi v SQLite odděleně od historie a ověřit obnovu poslední potvrzené kopie po pádu.
+
+## 3A.8 · Automatické ukládání a obnova po přerušení zápisu
+
+[Windows 52953227185](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52953227185) ověřil be7fbbc. Po dvou změnách poznámky nad C vznikl oddělený snímek. Další proces Node byl ukončen během nové transakce po zápisu stránek před COMMIT. Po obnově žurnálu se v Electronu otevřela poslední potvrzená kopie a všech pět původních archivů. Ověřeno pořadí, izolace relací a kontrola otisku. Na Windows prošla instalace i obnova, na Linuxu zkouška v Chromium a na obou systémech 15 regresních sad. Zkouška nezachrání změnu před prvním úspěšným zápisem. Další krok je 3A.9, přenos záloh projektů mezi databázemi.
