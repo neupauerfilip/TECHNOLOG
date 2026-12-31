@@ -1,3 +1,4 @@
+import { verifyStorage } from "./sqlite-electron.mts";
 import { GeometryHistory } from "../src/app/geometry-history.mts";
 import { app } from "electron";
 import { readFileSync } from "node:fs";
@@ -11,6 +12,7 @@ import { GeometryProcess } from "../src/desktop/geometry-process.mts";
  */
 async function verify(): Promise<void> {
   await app.whenReady();
+  await verifyStorage();
   const step = new Uint8Array(
     readFileSync(
       new URL(
