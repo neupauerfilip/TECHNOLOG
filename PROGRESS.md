@@ -85,4 +85,12 @@ Na 189b336 se cíl zástupce změnil na TechnologStart.exe. Nativní adaptér to
 
 [Windows 52788945346](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52788945346) na jednorázovém runneru otevřel skutečný odkaz .lnk, ověřil cestu a titulek 0.0.2 a po změně index.html v dočasné instalaci stejnou cestou otevřel 0.0.1. Předchozí kopie byla pro test připravena vedle nové. Instalační balíček ji automaticky nepřidává. Samostatně proběhla obnova projektu, měření STEP, odinstalace a kontrola zachování uživatelského souboru. Prošlo všech 12 vizuálních porovnání a 15 regresních sad. Lokálně prošly npm run test:core, npm run build:desktop a kontrola diffu.
 
-Dosud bez veřejného vydání a bez změny webu nebo stříhání. Verze jsou syntetické se stejným schématem. Kontrola otisků neověřuje podpis vydavatele. Testy ukončení a zamrznutí z 2C.2d/e stále běží odděleně v Playwrightu. Další krok je prověřit tyto scénáře přímo přes nový nativní spouštěč v izolovaném testu, včetně zastavení bez opakování při absenci platné starší kopie. Nezasahovat do běžících uživatelských procesů.
+Dosud bez veřejného vydání a bez změny webu nebo stříhání. Verze jsou syntetické se stejným schématem. Kontrola otisků neověřuje podpis vydavatele. Následující ověření doplňuje samostatné testy Playwrightu.
+
+## E2 · Nativní obnova po zamrznutí
+
+[Windows 52929151604](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52929151604) ověřil a8b2336 přes zástupce Start. Po nasimulovaném zamrznutí před zobrazením okna skončil proces 0.0.2 za 45,086 s. Ověřená kopie 0.0.1 začala o 380 ms později. Návrat prošel i při předčasném ukončení. Bez starší kopie po předčasném ukončení spouštěč ohlásil chybu a skončil s kódem 3 bez dalšího pokusu.
+
+Test sestavuje nezměněný WindowsLauncher.cs s otisky izolované zkušební kopie. Po vrácení původní instalace prošlo otevření 0.0.2 přes Start a samostatná offline obnova a přeměření STEP kostky o hraně 1 000 mm. Prošly také odinstalace, vizuální kontrola a 15 regresních sad. Zkouška pokrývá spuštění, nikoli zamrznutí během editace. Instalátor stále nepřidává předchozí verzi automaticky.
+
+Další krok pro E3 je připravit izolovaný test SQLite a návratu ke kopii projektu před migrací. Zachovat původní .tech beze změny.
