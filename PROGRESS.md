@@ -106,3 +106,9 @@ Pouze izolovaný test v tests/sqlite.mts, bez změny ukládání v editoru nebo 
 [Windows 52932751027](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52932751027) a Linux ověřily ba28fe1. Po SQLITE_FULL vyvolaném limitem max_page_count i po násilném ukončení testovacího procesu před COMMIT zůstala zachována verze 1, oba archivy .tech odpovídaly předlohám po bajtech a záloha byla čitelná. Test pádu ověřuje růst souboru a přítomnost žurnálu před obnovou. Prošlo 15 regresních sad na každém systému a kontrola vzhledu, instalace, obnovy a odinstalace na Windows.
 
 Pouze izolovaný test Node 24 v režimu DELETE. Fyzicky plný nebo odpojený disk, výpadek proudu a zápis z editoru nejsou ověřeny. Bez změny uživatelských dat nebo běhových souborů. Další krok 3A.3 je ověřit nativní SQLite v odděleném procesu Electronu na Windows se zkušební kopií .tech včetně opětovného otevření po restartu procesu.
+
+## 3A.3 · SQLite v samostatném procesu Electronu
+
+[Windows 52940713868](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52940713868) ověřil 1485877 v Electronu 45.8.3. První pomocný proces zapsal dva balíčky .tech do SQLite. Po jeho ukončení a smazání vstupních kopií druhý proces otevřel databázi jen pro čtení, ověřil integritu, verzi a počet záznamů a obnovil oba archivy. Jejich bajty souhlasily s předlohami. Prošly také testy procesu geometrie, okna, vzhledu, instalace, obnovy a odinstalace. Na Linuxu proběhla kontrola zápisu a čtení v Node 24 a sestavení desktopu. Na každém systému prošlo 15 regresních sad.
+
+Pouze testovací kód bez změny webu, editoru a jeho ukládání. Restart se týkal databázového procesu. Další krok 3A.4 je ověřit stejné archivy po úplném ukončení a novém startu testovací aplikace Electronu v odděleném profilu. Původní .tech ponechat beze změny.
