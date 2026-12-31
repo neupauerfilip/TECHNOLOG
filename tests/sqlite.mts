@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { copyFileSync, statSync } from "node:fs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -77,6 +79,67 @@ function checkFile(path: string, version: 1 | 2) {
   }
 }
 
+/** Omezí jen počet stránek zkušební databáze. SQLite musí vrátit SQLITE_FULL. */
+function checkFull() {
+  const db = new DatabaseSync(original);
+  try {
+    const pages = db.prepare("PRAGMA page_count").get()?.page_count;
+    assert.ok(typeof pages === "number" && pages > 0);
+    assert.equal(
+      db.prepare(`PRAGMA max_page_count=${pages}`).get()?.max_page_count,
+      pages,
+    );
+    db.exec("BEGIN IMMEDIATE; PRAGMA user_version=2");
+    assert.equal(
+      db.prepare("DELETE FROM projects WHERE name=?").run("v32-45.tech")
+        .changes,
+      1,
+    );
+    assert.throws(
+      () => db.exec("INSERT INTO projects VALUES('large',zeroblob(1048576))"),
+      { errcode: 13 },
+    );
+    if (db.isTransaction) db.exec("ROLLBACK");
+  } finally {
+    db.close();
+  }
+  checkFile(original, 1);
+  checkFile(snapshot, 1);
+  console.log("SQLITE FULL OK");
+}
+
+/** Vynutí obnovu z žurnálu po ukončení zapisujícího procesu bez uzavření databáze. */
+function checkCrash() {
+  const path = join(root, "writer.sqlite");
+  copyFileSync(original, path);
+  const writer = spawnSync(
+    process.execPath,
+    [join(import.meta.dirname, "sqlite-crash.mts")],
+    {
+      cwd: root,
+      env: { ...process.env, TECHNOLOG_SQLITE_TEST: "interrupt" },
+      encoding: "utf8",
+      timeout: 15000,
+    },
+  );
+  assert.ifError(writer.error);
+  assert.equal(writer.stdout, "before-commit", writer.stderr);
+  if (process.platform === "win32") assert.notEqual(writer.status, 0);
+  else assert.equal(writer.signal, "SIGKILL");
+  assert.ok(statSync(path + "-journal").size > 512);
+  assert.ok(statSync(path).size > statSync(original).size);
+  // Obnova žurnálu při prvním čtení potřebuje zápis do pracovní kopie.
+  const reopened = new DatabaseSync(path);
+  try {
+    verify(reopened, 1);
+  } finally {
+    reopened.close();
+  }
+  checkFile(path, 1);
+  checkFile(snapshot, 1);
+  console.log("SQLITE CRASH RECOVERY OK");
+}
+
 try {
   const seed = new DatabaseSync(original);
   try {
@@ -98,6 +161,8 @@ try {
     db.close();
   }
   checkFile(original, 1);
+  checkFull();
+  checkCrash();
   // Ztráta pracovní kopie po návratu transakce. Záloha zůstává jen pro čtení.
   writeFileSync(original, "damaged");
   assert.throws(() => checkFile(original, 1), { errcode: 26 });
