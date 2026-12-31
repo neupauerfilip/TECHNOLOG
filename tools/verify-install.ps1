@@ -141,6 +141,7 @@ try {
 } finally {
   [System.IO.File]::WriteAllBytes($sample, $original)
 }
+& ./tools/shortcut-recovery.ps1
 $again = Start-Process $packagePath -ArgumentList '/S' -Wait -PassThru
 if ($again.ExitCode -eq 0) { throw 'Second installation overwrote existing files' }
 $sentinel = Join-Path $appPath 'user-file.txt'
