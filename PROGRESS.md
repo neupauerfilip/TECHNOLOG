@@ -112,3 +112,9 @@ Pouze izolovaný test Node 24 v režimu DELETE. Fyzicky plný nebo odpojený dis
 [Windows 52940713868](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52940713868) ověřil 1485877 v Electronu 45.8.3. První pomocný proces zapsal dva balíčky .tech do SQLite. Po jeho ukončení a smazání vstupních kopií druhý proces otevřel databázi jen pro čtení, ověřil integritu, verzi a počet záznamů a obnovil oba archivy. Jejich bajty souhlasily s předlohami. Prošly také testy procesu geometrie, okna, vzhledu, instalace, obnovy a odinstalace. Na Linuxu proběhla kontrola zápisu a čtení v Node 24 a sestavení desktopu. Na každém systému prošlo 15 regresních sad.
 
 Pouze testovací kód bez změny webu, editoru a jeho ukládání. Restart se týkal databázového procesu. Další krok 3A.4 je ověřit stejné archivy po úplném ukončení a novém startu testovací aplikace Electronu v odděleném profilu. Původní .tech ponechat beze změny.
+
+## 3A.4 · Úplný restart testovací aplikace
+
+[Windows 52942482420](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52942482420) ověřil 5d4d407 v Electronu 45.8.3. Po ukončení procesu 3792 a odstranění vstupních kopií proces 5264 obnovil oba archivy z nativní SQLite ve stejném dočasném profilu. Editor načetl šířky 66 a 129 mm, periodu 93 mm, tloušťku 3 mm, 3 dorazy, 87 akcí a jednu přílohu. Po ukončení druhé instance souhlasily bajty obou původních i obnovených archivů. Na Windows prošlo také ověření vzhledu, instalace, obnovy a odinstalace. Na Windows i Linuxu prošlo 15 regresních sad.
+
+Pouze testovací propojení se skutečným oknem editoru. Běžné ukládání a veřejný web beze změny. Další krok 3A.5 je ověřit v izolovaném profilu uložení změny v editoru jako nové revize, obnovení obou revizí po restartu a zachování druhého projektu i zdrojových .tech.
