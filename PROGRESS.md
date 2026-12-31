@@ -130,3 +130,11 @@ Ověřeno pouze pro jednu přidanou revizi v dočasném profilu. Běžné uklád
 [Windows 52946443222](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52946443222) ověřil 8d34927. Vytvoření tabulky je oddělené od přidání revizí. Podmíněný zápis do SQLite po uložení C odmítl pokus vycházející z B. Dvě spojení ověřila postupný konflikt a nezávislé číslování projektů. Po restartu Electronu editor načetl C, B, původní v32-45.tech a nezměněný v32-46.tech. Všechny čtyři archivy odpovídaly předlohám po bajtech. Windows ověřil vzhled, instalaci, obnovu a odinstalaci. Linux ověřil formulář přes Chromium a zápisy přes Node. Oba systémy dokončily 15 regresních sad.
 
 Pouze izolovaný profil bez veřejného vydání. Přístup k revizím v běžném editoru dosud chybí. Další krok 3A.7 je ověřit ve zkušebním profilu zachování rozpracované kopie při konfliktu a její uložení jako samostatného projektu bez zásahu do původní historie.
+
+## 3A.7 · Samostatný projekt po konfliktu
+
+[Windows 52949497952](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52949497952) ověřil 7d53bbd s úpravou testu e4112de. Po zápisu C databáze uchovala odlišnou změnu X vycházející z B. Druhá instance Electronu odmítla obsazený název a uložila X samostatně. Třetí instance otevřela X, C, B a oba původní projekty. Všech pět archivů odpovídalo po bajtech. Test dvou spojení ověřil zachování dvou kopií i po umělé chybě během přenosu a vlastní historii nového projektu.
+
+První běh 52948172222 selhal v offline regresi na počtu mezipamětí (5 místo 2). Test nyní čeká na aktivaci a kontroluje přesné názvy obou verzí. Na Linuxu prošel dvakrát samostatně i v celé sadě. Linux i Windows dokončily 15 sad. Windows ověřil také vzhled, instalaci, obnovu a odinstalaci.
+
+Zatím pouze testovací profil. Název vybírá test, běžný editor nemá dialog konfliktu. Veřejný web a stříhání beze změny. Další krok 3A.8 je uchovat automaticky uloženou rozpracovanou verzi v SQLite odděleně od historie a ověřit obnovu poslední potvrzené kopie po pádu.
