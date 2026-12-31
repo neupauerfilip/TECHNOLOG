@@ -124,3 +124,9 @@ Pouze testovací propojení se skutečným oknem editoru. Běžné ukládání a
 [Windows 52944022608](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52944022608) ověřil 7e01210. V editoru se změnila revize a poznámka v32-45.tech. SQLite uložila nový archiv odděleně a odmítla duplicitní klíč i odkaz na chybějící projekt. Po ukončení procesu 2916 a odstranění vstupních kopií proces 4004 otevřel revizi B, původní projekt a nezměněný v32-46.tech. Prošly kontroly údajů v editoru, shody všech tří archivů s předlohami, vzhledu, instalace, obnovy a odinstalace. Linux ověřil změnu formuláře v Chromium a zápis i obnovu přes Node. Oba systémy dokončily 15 regresních sad.
 
 Ověřeno pouze pro jednu přidanou revizi v dočasném profilu. Běžné ukládání, web a stříhání beze změny. Další krok 3A.6 je oddělit vytvoření schématu od přidání revize, ověřit postupné přidání B a C a odmítnutí zápisu ze zastaralé verze bez přepsání historie.
+
+## 3A.6 · Revize B a C a ochrana před zastaralým zápisem
+
+[Windows 52946443222](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52946443222) ověřil 8d34927. Vytvoření tabulky je oddělené od přidání revizí. Podmíněný zápis do SQLite po uložení C odmítl pokus vycházející z B. Dvě spojení ověřila postupný konflikt a nezávislé číslování projektů. Po restartu Electronu editor načetl C, B, původní v32-45.tech a nezměněný v32-46.tech. Všechny čtyři archivy odpovídaly předlohám po bajtech. Windows ověřil vzhled, instalaci, obnovu a odinstalaci. Linux ověřil formulář přes Chromium a zápisy přes Node. Oba systémy dokončily 15 regresních sad.
+
+Pouze izolovaný profil bez veřejného vydání. Přístup k revizím v běžném editoru dosud chybí. Další krok 3A.7 je ověřit ve zkušebním profilu zachování rozpracované kopie při konfliktu a její uložení jako samostatného projektu bez zásahu do původní historie.
