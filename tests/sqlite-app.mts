@@ -10,7 +10,9 @@ app.disableHardwareAcceleration();
 async function verify(): Promise<void> {
   const profile = process.env.TECHNOLOG_RESTART_PROFILE;
   const mode = process.env.TECHNOLOG_RESTART_MODE;
-  assert.ok(profile && (mode === "write" || mode === "read"));
+  assert.ok(
+    profile && (mode === "write" || mode === "recover" || mode === "read"),
+  );
   app.setPath("userData", profile);
   assert.equal(resolve(app.getPath("userData")), resolve(profile));
   const win = await openEditor(false);
@@ -20,9 +22,9 @@ async function verify(): Promise<void> {
     ),
     true,
   );
-  await runWorker(profile, mode === "write" ? "write" : "history");
+  await runWorker(profile, mode === "read" ? "history" : mode);
   if (mode === "write") {
-    for (const label of ["B", "C"] as const) {
+    for (const label of ["B", "C", "X"] as const) {
       const input = readFileSync(
         join(profile, label === "B" ? "v32-45.tech" : "revision-B.tech"),
       ).toString("base64");
@@ -48,11 +50,15 @@ async function verify(): Promise<void> {
         Buffer.from(result, "base64"),
         { flag: "wx" },
       );
-      await runWorker(profile, label === "B" ? "appendB" : "appendC");
+      await runWorker(
+        profile,
+        label === "B" ? "appendB" : label === "C" ? "appendC" : "conflict",
+      );
     }
   }
   if (mode === "read") {
     for (const [name, width, revision, note] of [
+      ["revision-X.tech", 66, "X", "Zkouška revize X"],
       ["revision-C.tech", 66, "C", "Zkouška revize C"],
       ["revision-B.tech", 66, "B", "Zkouška revize B"],
       ["v32-45.tech", 66, "", ""],

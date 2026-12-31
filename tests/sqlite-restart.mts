@@ -14,7 +14,7 @@ import { join, resolve } from "node:path";
 const binary: unknown = createRequire(import.meta.url)("electron");
 const profile = mkdtempSync(join(tmpdir(), "TECHNOLOG restart-"));
 /** Spustí celý Electron s vlastním profilem a počká na ukončení hlavního procesu. */
-function launch(mode: "write" | "read") {
+function launch(mode: "write" | "recover" | "read") {
   assert.ok(typeof binary === "string");
   const result = spawnSync(
     binary,
@@ -46,11 +46,16 @@ try {
     writeFileSync(join(profile, name), bytes, { flag: "wx" });
   launch("write");
   for (const { name } of projects) unlinkSync(join(profile, name));
-  const revisions = ["revision-B.tech", "revision-C.tech"].map((name) => {
+  const revisions = [
+    "revision-B.tech",
+    "revision-C.tech",
+    "revision-X.tech",
+  ].map((name) => {
     const bytes = readFileSync(join(profile, name));
     unlinkSync(join(profile, name));
     return { name, bytes };
   });
+  launch("recover");
   launch("read");
   for (const { name, bytes } of revisions)
     assert.deepEqual(readFileSync(join(profile, "restored-" + name)), bytes);

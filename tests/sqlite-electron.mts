@@ -13,7 +13,14 @@ import { join } from "node:path";
 /** Spustí jeden úkol a před dalším otevřením počká na ukončení procesu. */
 export async function runWorker(
   root: string,
-  mode: "write" | "read" | "appendB" | "appendC" | "history",
+  mode:
+    | "write"
+    | "read"
+    | "appendB"
+    | "appendC"
+    | "history"
+    | "conflict"
+    | "recover",
 ): Promise<void> {
   const child = utilityProcess.fork(
     join(import.meta.dirname, "sqlite-worker.mjs"),

@@ -1,4 +1,10 @@
 import {
+  createConflictTable,
+  pendingConflicts,
+  saveConflictAs,
+  saveRevisionOrConflict,
+} from "../src/storage/conflicts.mts";
+import {
   appendRevision,
   createRevisionTable,
 } from "../src/storage/revisions.mts";
@@ -13,6 +19,8 @@ assert.ok(
   root &&
     (mode === "write" ||
       mode === "read" ||
+      mode === "conflict" ||
+      mode === "recover" ||
       mode === "appendB" ||
       mode === "appendC" ||
       mode === "history"),
@@ -26,18 +34,37 @@ try {
   if (mode === "write") {
     db.exec("BEGIN IMMEDIATE");
     db.exec(
-      "CREATE TABLE projects(name TEXT PRIMARY KEY, archive BLOB NOT NULL) STRICT; PRAGMA user_version=2",
+      "CREATE TABLE projects(name TEXT PRIMARY KEY, archive BLOB NOT NULL) STRICT; PRAGMA user_version=3",
     );
     createRevisionTable(db);
+    createConflictTable(db);
     const insert = db.prepare("INSERT INTO projects VALUES(?, ?)");
     for (const name of names) insert.run(name, readFileSync(join(root, name)));
     db.exec("COMMIT");
+  } else if (mode === "conflict") {
+    const draft = readFileSync(join(root, "revision-X.tech"));
+    const result = saveRevisionOrConflict(db, "v32-45.tech", 2, draft);
+    assert.equal(result.kind, "conflict");
+  } else if (mode === "recover") {
+    const pending = pendingConflicts(db, "v32-45.tech");
+    assert.equal(pending.length, 1);
+    const copy = pending[0];
+    assert.ok(copy && copy.base === 2);
+    assert.throws(() => saveConflictAs(db, copy.id, "v32-46.tech"), {
+      errcode: 1555,
+    });
+    assert.deepEqual(pendingConflicts(db, "v32-45.tech"), pending);
+    saveConflictAs(db, copy.id, "revision-X.tech");
+    console.log("SQLITE CONFLICT SAVED AS COPY");
   } else if (mode === "appendB" || mode === "appendC") {
     const base = mode === "appendB" ? 1 : 2;
     const bytes = readFileSync(
       join(root, mode === "appendB" ? "revision-B.tech" : "revision-C.tech"),
     );
-    assert.equal(appendRevision(db, "v32-45.tech", base, bytes), base + 1);
+    assert.deepEqual(saveRevisionOrConflict(db, "v32-45.tech", base, bytes), {
+      kind: "revision",
+      revision: base + 1,
+    });
     if (mode === "appendC") {
       const stale = readFileSync(join(root, "revision-B.tech"));
       assert.equal(appendRevision(db, "v32-45.tech", 2, stale), null);
@@ -55,8 +82,10 @@ try {
       db.prepare("PRAGMA integrity_check").get()?.integrity_check,
       "ok",
     );
-    assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 2);
+    assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 3);
     if (mode === "history") {
+      names.push("revision-X.tech");
+      assert.deepEqual(pendingConflicts(db, "v32-45.tech"), []);
       assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
       const rows = db
         .prepare(
