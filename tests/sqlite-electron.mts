@@ -14,6 +14,7 @@ import { join } from "node:path";
 export async function runWorker(
   root: string,
   mode:
+    | "autosave"
     | "write"
     | "read"
     | "appendB"

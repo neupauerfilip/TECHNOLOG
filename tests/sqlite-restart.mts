@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import {
   mkdtempSync,
+  statSync,
   readFileSync,
   rmSync,
   unlinkSync,
@@ -50,15 +51,35 @@ try {
     "revision-B.tech",
     "revision-C.tech",
     "revision-X.tech",
+    "draft.tech",
   ].map((name) => {
     const bytes = readFileSync(join(profile, name));
     unlinkSync(join(profile, name));
     return { name, bytes };
   });
+  const database = join(profile, "projects.sqlite");
+  const size = statSync(database).size;
+  const writer = spawnSync(
+    process.execPath,
+    [resolve("tests/draft-crash.mts")],
+    {
+      cwd: profile,
+      env: { ...process.env, TECHNOLOG_TEST_DRAFT: "interrupt" },
+      encoding: "utf8",
+      timeout: 15000,
+    },
+  );
+  assert.ifError(writer.error);
+  assert.equal(writer.stdout, "draft-before-commit", writer.stderr);
+  if (process.platform === "win32") assert.notEqual(writer.status, 0);
+  else assert.equal(writer.signal, "SIGKILL");
+  assert.ok(statSync(database + "-journal").size > 512);
+  assert.ok(statSync(database).size > size);
   launch("recover");
   launch("read");
   for (const { name, bytes } of revisions)
     assert.deepEqual(readFileSync(join(profile, "restored-" + name)), bytes);
+  console.log("SQLITE DRAFT CRASH RESTORE OK");
   console.log("SQLITE REVISION RESTORE OK");
   for (const { name, bytes } of projects) {
     assert.deepEqual(readFileSync(join(profile, "restored-" + name)), bytes);

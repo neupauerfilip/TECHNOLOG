@@ -1,4 +1,9 @@
 import {
+  createDraftTable,
+  readDraft,
+  saveDraft,
+} from "../src/storage/drafts.mts";
+import {
   createConflictTable,
   pendingConflicts,
   saveConflictAs,
@@ -19,6 +24,7 @@ assert.ok(
   root &&
     (mode === "write" ||
       mode === "read" ||
+      mode === "autosave" ||
       mode === "conflict" ||
       mode === "recover" ||
       mode === "appendB" ||
@@ -34,13 +40,24 @@ try {
   if (mode === "write") {
     db.exec("BEGIN IMMEDIATE");
     db.exec(
-      "CREATE TABLE projects(name TEXT PRIMARY KEY, archive BLOB NOT NULL) STRICT; PRAGMA user_version=3",
+      "CREATE TABLE projects(name TEXT PRIMARY KEY, archive BLOB NOT NULL) STRICT; PRAGMA user_version=4",
     );
     createRevisionTable(db);
     createConflictTable(db);
+    createDraftTable(db);
     const insert = db.prepare("INSERT INTO projects VALUES(?, ?)");
     for (const name of names) insert.run(name, readFileSync(join(root, name)));
     db.exec("COMMIT");
+  } else if (mode === "autosave") {
+    assert.ok(
+      saveDraft(db, {
+        project: "v32-45.tech",
+        session: "editor",
+        base: 3,
+        sequence: 1,
+        archive: readFileSync(join(root, "draft.tech")),
+      }),
+    );
   } else if (mode === "conflict") {
     const draft = readFileSync(join(root, "revision-X.tech"));
     const result = saveRevisionOrConflict(db, "v32-45.tech", 2, draft);
@@ -82,8 +99,13 @@ try {
       db.prepare("PRAGMA integrity_check").get()?.integrity_check,
       "ok",
     );
-    assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 3);
+    assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 4);
     if (mode === "history") {
+      const draft = readDraft(db, "v32-45.tech", "editor");
+      assert.ok(draft && draft.sequence === 1 && draft.base === 3);
+      writeFileSync(join(root, "restored-draft.tech"), draft.archive, {
+        flag: "wx",
+      });
       names.push("revision-X.tech");
       assert.deepEqual(pendingConflicts(db, "v32-45.tech"), []);
       assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);

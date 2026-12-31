@@ -1,3 +1,4 @@
+import { watchChanges } from "../src/app/autosave.mts";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -56,8 +57,38 @@ async function verify(): Promise<void> {
       );
     }
   }
+  if (mode === "write") {
+    const input = readFileSync(join(profile, "revision-C.tech")).toString(
+      "base64",
+    );
+    const snapshot: unknown = await win.webContents
+      .executeJavaScript(`(async()=>{
+      await load(new File([Uint8Array.from(atob("${input}"),c=>c.charCodeAt(0))],"v32-45.tech"));
+      go(0);
+      const note=document.querySelector('input[onchange="opts.note=this.value"]');
+      note.closest("details").open=true;
+      return new Promise((resolve,reject)=>{
+        const stop=(${watchChanges.toString()})(document,()=>{
+          stop();
+          try{resolve(btoa(String.fromCharCode(...archive())))}catch(error){reject(error)}
+        });
+        for(const value of ["Změna","Rozpracováno po C"]){
+          note.value=value;
+          note.dispatchEvent(new Event("change",{bubbles:true}));
+        }
+      });
+    })()`);
+    assert.ok(typeof snapshot === "string");
+    writeFileSync(
+      join(profile, "draft.tech"),
+      Buffer.from(snapshot, "base64"),
+      { flag: "wx" },
+    );
+    await runWorker(profile, "autosave");
+  }
   if (mode === "read") {
     for (const [name, width, revision, note] of [
+      ["draft.tech", 66, "C", "Rozpracováno po C"],
       ["revision-X.tech", 66, "X", "Zkouška revize X"],
       ["revision-C.tech", 66, "C", "Zkouška revize C"],
       ["revision-B.tech", 66, "B", "Zkouška revize B"],
