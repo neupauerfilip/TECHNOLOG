@@ -1,18 +1,11 @@
+import { createProjectStore } from "../src/storage/projects.mts";
+import { readDraft, saveDraft } from "../src/storage/drafts.mts";
 import {
-  createDraftTable,
-  readDraft,
-  saveDraft,
-} from "../src/storage/drafts.mts";
-import {
-  createConflictTable,
   pendingConflicts,
   saveConflictAs,
   saveRevisionOrConflict,
 } from "../src/storage/conflicts.mts";
-import {
-  appendRevision,
-  createRevisionTable,
-} from "../src/storage/revisions.mts";
+import { appendRevision } from "../src/storage/revisions.mts";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38,13 +31,8 @@ const db = new DatabaseSync(join(root, "projects.sqlite"), {
 });
 try {
   if (mode === "write") {
+    createProjectStore(db);
     db.exec("BEGIN IMMEDIATE");
-    db.exec(
-      "CREATE TABLE projects(name TEXT PRIMARY KEY, archive BLOB NOT NULL) STRICT; PRAGMA user_version=4",
-    );
-    createRevisionTable(db);
-    createConflictTable(db);
-    createDraftTable(db);
     const insert = db.prepare("INSERT INTO projects VALUES(?, ?)");
     for (const name of names) insert.run(name, readFileSync(join(root, name)));
     db.exec("COMMIT");
