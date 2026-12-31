@@ -100,3 +100,9 @@ Další krok pro E3 je připravit izolovaný test SQLite a návratu ke kopii pro
 [Windows 52930693053](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52930693053) i Linux ověřily b54c77b přes Node 24. Dva archivy .tech z fixtures zůstaly bajtově shodné po opětovném otevření, návratu transakce po výjimce a obnově z ověřené kopie do nového souboru po poškození pracovní databáze. Prošla i migrace s kontrolními součty a odmítnutí opakované migrace. Na obou systémech prošlo 15 regresních sad. Windows navíc ověřil proces, okno, vzhled, instalaci, obnovu a odinstalaci.
 
 Pouze izolovaný test v tests/sqlite.mts, bez změny ukládání v editoru nebo veřejného vydání. Schémata 1 a 2 jsou zkušební. Další krok 3A.2 je ověřit nedostatek místa přes max_page_count a ukončení samostatného procesu před COMMIT. Po novém otevření požadovat původní verzi, neporušené archivy a čitelnou zálohu.
+
+## 3A.2 · Nedostatek místa a pád zapisujícího procesu
+
+[Windows 52932751027](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52932751027) a Linux ověřily ba28fe1. Po SQLITE_FULL vyvolaném limitem max_page_count i po násilném ukončení testovacího procesu před COMMIT zůstala zachována verze 1, oba archivy .tech odpovídaly předlohám po bajtech a záloha byla čitelná. Test pádu ověřuje růst souboru a přítomnost žurnálu před obnovou. Prošlo 15 regresních sad na každém systému a kontrola vzhledu, instalace, obnovy a odinstalace na Windows.
+
+Pouze izolovaný test Node 24 v režimu DELETE. Fyzicky plný nebo odpojený disk, výpadek proudu a zápis z editoru nejsou ověřeny. Bez změny uživatelských dat nebo běhových souborů. Další krok 3A.3 je ověřit nativní SQLite v odděleném procesu Electronu na Windows se zkušební kopií .tech včetně opětovného otevření po restartu procesu.
