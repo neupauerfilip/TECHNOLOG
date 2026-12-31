@@ -94,3 +94,9 @@ Dosud bez veřejného vydání a bez změny webu nebo stříhání. Verze jsou s
 Test sestavuje nezměněný WindowsLauncher.cs s otisky izolované zkušební kopie. Po vrácení původní instalace prošlo otevření 0.0.2 přes Start a samostatná offline obnova a přeměření STEP kostky o hraně 1 000 mm. Prošly také odinstalace, vizuální kontrola a 15 regresních sad. Zkouška pokrývá spuštění, nikoli zamrznutí během editace. Instalátor stále nepřidává předchozí verzi automaticky.
 
 Další krok pro E3 je připravit izolovaný test SQLite a návratu ke kopii projektu před migrací. Zachovat původní .tech beze změny.
+
+## 3A.1 · SQLite a návrat ke kopii
+
+[Windows 52930693053](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52930693053) i Linux ověřily b54c77b přes Node 24. Dva archivy .tech z fixtures zůstaly bajtově shodné po opětovném otevření, návratu transakce po výjimce a obnově z ověřené kopie do nového souboru po poškození pracovní databáze. Prošla i migrace s kontrolními součty a odmítnutí opakované migrace. Na obou systémech prošlo 15 regresních sad. Windows navíc ověřil proces, okno, vzhled, instalaci, obnovu a odinstalaci.
+
+Pouze izolovaný test v tests/sqlite.mts, bez změny ukládání v editoru nebo veřejného vydání. Schémata 1 a 2 jsou zkušební. Další krok 3A.2 je ověřit nedostatek místa přes max_page_count a ukončení samostatného procesu před COMMIT. Po novém otevření požadovat původní verzi, neporušené archivy a čitelnou zálohu.
