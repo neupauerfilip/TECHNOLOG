@@ -4,6 +4,7 @@ const http=require("node:http");
 const {chromium}=require("playwright");
 let release="original";
 const server=http.createServer((req,res)=>{
+  if(req.url==="/observer"){res.setHeader("Content-Type","text/html");return res.end("<!doctype html><title>Observer</title>")};
   const path=req.url.split("?")[0].replace(/^\/TECHNOLOG\//,"")||"index.html";
   if(!/^(vendor\/)?[\w.-]+$/.test(path)||!fs.existsSync(__dirname+"/"+path)){
     res.writeHead(404);return res.end();
@@ -30,6 +31,19 @@ const server=http.createServer((req,res)=>{
       release="original";
       const ctx=await browser.newContext({viewport:{width:mobile?390:1320,height:840},isMobile:mobile,hasTouch:mobile});
       ctx.setDefaultTimeout(10000);
+      // Outside the worker scope so this page never holds the previous version open.
+      const observer=await ctx.newPage();
+      await observer.goto(new URL("/observer",root).href);
+      async function activateWaitingWorker(){
+        await observer.evaluate(async scope=>{
+          window.registration=await navigator.serviceWorker.getRegistration(scope);
+        },root);
+        await observer.waitForFunction(()=>!!window.registration.waiting,null,{polling:50});
+        await observer.evaluate(()=>{window.targetWorker=window.registration.waiting});
+        await ctx.setOffline(true);
+        await p.close();
+        await observer.waitForFunction(()=>window.targetWorker.state==="activated",null,{polling:50});
+      }
       let p=await ctx.newPage();
       await p.goto(root);
       await p.waitForFunction(()=>navigator.serviceWorker.controller && document.querySelector("#offlineState").textContent.includes("Připraveno"));
@@ -72,21 +86,19 @@ const server=http.createServer((req,res)=>{
       }
       const original=await p.evaluate(async()=> (await caches.keys()).find(k=>!k.endsWith(":updated") && !k.endsWith(":corrupt") && !k.endsWith(":quota") && !k.endsWith(":interrupted")));
       assert.ok(original);
-      await ctx.setOffline(true);
-      await p.close();
+      await activateWaitingWorker();
       p=await ctx.newPage();
       await p.goto(root);
       await p.click("#localProjects summary");
       await p.click("#recent button");
       await p.waitForFunction(()=>partReady && manual.B===170);
-      assert.equal(await p.evaluate(async()=> (await caches.keys()).length),2);
+      assert.deepEqual(await p.evaluate(()=>caches.keys().then(keys=>keys.sort())),[original,"technolog-shell:"+root+":updated"].sort());
       // Republish the previous worker with the original inventory.
       release="original";
       await ctx.setOffline(false);
       await p.evaluate(async()=>{await (await navigator.serviceWorker.ready).update()});
       await p.waitForFunction(async()=>!!(await navigator.serviceWorker.ready).waiting);
-      await p.close();
-      await ctx.setOffline(true);
+      await activateWaitingWorker();
       p=await ctx.newPage();
       await p.goto(root);
       await p.click("#localProjects summary");
