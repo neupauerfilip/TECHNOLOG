@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { app } from "electron";
+import { openEditor } from "../src/desktop/window.mts";
+import { runWorker } from "./sqlite-electron.mts";
+
+app.disableHardwareAcceleration();
+/** Otevře skutečný editor v testovacím profilu a při druhém startu načte oba obnovené projekty. */
+async function verify(): Promise<void> {
+  const profile = process.env.TECHNOLOG_RESTART_PROFILE;
+  const mode = process.env.TECHNOLOG_RESTART_MODE;
+  assert.ok(profile && (mode === "write" || mode === "read"));
+  app.setPath("userData", profile);
+  assert.equal(resolve(app.getPath("userData")), resolve(profile));
+  const win = await openEditor(false);
+  assert.equal(
+    await win.webContents.executeJavaScript(
+      'typeof load==="function" && typeof process==="undefined" && typeof require==="undefined"',
+    ),
+    true,
+  );
+  await runWorker(profile, mode);
+  if (mode === "read") {
+    for (const [name, width] of [
+      ["v32-45.tech", 66],
+      ["v32-46.tech", 129],
+    ] as const) {
+      const encoded = readFileSync(join(profile, "restored-" + name)).toString(
+        "base64",
+      );
+      const loaded: unknown = await win.webContents
+        .executeJavaScript(`(async()=>{
+        window.alert=message=>{throw Error(message)};
+        window.confirm=()=>true;
+        const file=new File([Uint8Array.from(atob("${encoded}"), c=>c.charCodeAt(0))],"${name}");
+        await load(file);
+        const p=projectData();
+        return [p.manual.B,p.manual.P,p.c.t,p.stops.length,p.actions.length,p.opts.library.length];
+      })()`);
+      assert.deepEqual(loaded, [width, 93, 3, 3, 87, 1]);
+      console.log("SQLITE EDITOR LOAD OK", name, width);
+    }
+  }
+  writeFileSync(join(profile, mode + ".ok"), String(process.pid), {
+    flag: "wx",
+  });
+  app.quit();
+}
+void verify().catch((error: unknown) => {
+  console.error(error);
+  app.exit(1);
+});

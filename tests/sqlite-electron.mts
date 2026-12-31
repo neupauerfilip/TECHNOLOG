@@ -11,7 +11,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 /** Spustí jeden úkol a před dalším otevřením počká na ukončení procesu. */
-async function runWorker(root: string, mode: "write" | "read"): Promise<void> {
+export async function runWorker(
+  root: string,
+  mode: "write" | "read",
+): Promise<void> {
   const child = utilityProcess.fork(
     join(import.meta.dirname, "sqlite-worker.mjs"),
     [],
