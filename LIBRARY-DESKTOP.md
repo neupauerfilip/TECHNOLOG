@@ -91,3 +91,19 @@ Syntetický katalog 5 000 citací ze dvou oblastí, okno 820 × 610 px. Ve třec
 Údaj z CDP Runtime.getHeapUsage zachycuje jen část paměti. JavaScriptová halda zůstala přibližně 6 MB. Výsledky platí pro tento test. Regrese kontroluje počet položek, výběr a ovládání bez pevného časového limitu odezvy.
 
 Na Windows v GitHub Actions měřil tests/project-menu.mts nad dočasnou SQLite s 5 000 přidanými citacemi obnovu nabídky (50 ms), otevření hledání včetně načtení indexu a čekání na připravené okno (216 ms) a filtr „zkusebni“ včetně rozložení (5,3 ms). Jediný běh, časy otevření zahrnují interval kontroly připravenosti. Po výběru na sté stránce se otevřel LOAD-4999.
+
+## 3B.9 · Podmíněné údaje osobní karty
+
+`src/core/material.mts` ukládá více označení bez automatického převodu značek. Každý záznam má veličinu, jednotku, podmínky, druh údaje a volitelný odkaz na revizi a místo v dokumentu. První sada pokrývá Rm, ReH, ReL, Rp0,2, pevnost ve střihu, E a G v MPa, hustotu v kg/m³, A s měrnou délkou a Z v %. Bez převodu či odhadu. Chybějící vlastnost nemá řádek. U garantovaných mezí null označuje neudanou stranu intervalu.
+
+`matchMaterial` porovnává známé podmínky přesně, rozměr v mm s otevřenými či uzavřenými mezemi. Výsledek missing vyžaduje doplnění hodnot, incomplete doplnění podmínek, choose výběr. Ani single nepotvrzuje použitelnost pro výpočet. Neuvedená podmínka na kartě neomezuje filtr. Ověření platnosti zůstává samostatné.
+
+`materialSources` čte původní revizi. Stav found znamená existenci záznamu v knihovně. Stav odborného ověření, dostupnost dokumentu a distribuční práva jsou samostatná pole zdroje. Chybějící revize má stav missing a vlastní řádek bez odkazu unreferenced. Test `node tests/material.mts` používá syntetické hodnoty v paměti. Žádné zapojení do výpočtů stříhání.
+
+## 3B.10 · Revize a obnova v izolované kopii
+
+Rozšíření `library_materials_v1` zakládá výhradně test nad dočasnou kopií s knihovnou. Běžné spuštění ani čtení staré databáze tabulku nezakládá. Formát projektů a verze SQLite profilu se nemění. Starší sestavení neumí ověřit zálohu s novou tabulkou. Pro návrat používej původní nezměněný profil.
+
+- `saveMaterial` vyžaduje osobní ID, aktuální revizi (0 při založení) a celou kartu. V transakci ověří data a dostupnost odkazovaných revizí. Při MATERIAL_CONFLICT načti aktuální revizi a předej rozhodnutí uživateli. Původní verze zůstávají dostupné přes `readMaterial`.
+- Kontrola databázové zálohy vytváří odpovídající prázdné schéma v paměti. Při přítomnosti rozšíření kontroluje shodu struktury, návaznost historie od 1 a odkazy u všech verzí. Neúspěšná kontrola brání předání kopie. Projektový export .tech tuto knihovnu neobsahuje.
+- `node tests/material-storage.mts` ověřuje dva zapisovatele, znovuotevření kopie, dohledání citace a odmítnutí poškozených dat. Před nasazením do profilu doplnit explicitní aktivaci po záloze a zkoušce obnovy, detekci změny původní databáze, souběh a selhání zápisu. Žádné automatické změny uživatelských dat.

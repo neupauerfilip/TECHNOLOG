@@ -218,3 +218,11 @@ Výchozí a4bf5e5. Commit db8466a omezuje vykreslení na 50 výsledků, podporuj
 [Windows 53162228998](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53162228998) prošel včetně Electronu se SQLite, výběru LOAD-4999, vizuální kontroly, instalace a obnovy. Otevření hledání 216 ms a filtr 5,3 ms v jednom běhu s 5 000 přidanými citacemi. Na Linuxu i Windows prošlo 15 regresních sad a navíc tests/reference-results.mts při šířkách 820 a 370 px. Medián filtru v samostatném testu Chromium na Linuxu klesl z 322,2 na 5,4 ms. Podmínky a omezení viz [LIBRARY-DESKTOP.md](LIBRARY-DESKTOP.md).
 
 Navržený další krok 3B.9 je otestovat datový model vlastní materiálové karty s vazbou na konkrétní revizi zdroje, jednotkami a chybějícími hodnotami. Nejprve v izolovaných testech bez migrace a bez napojení na výpočty stříhání.
+
+## 3B.9 a 3B.10 · 1. 1. 2027 · integration/desktop
+
+Výchozí ad78105. Commit 5a99b17 zavádí první sadu podmíněných vlastností, jednotky a přesné revize zdrojů. Commit eb1d967 ověřuje historii osobních karet a obnovu v izolované SQLite. Bez aktivace v profilu, bez materiálového GUI a napojení na výpočty. Žádné skutečné katalogové údaje nepřidány. Podrobnosti a návrat viz LIBRARY-DESKTOP.md.
+
+V bězích 53164617396 a 53164829399 prošly nové testy, ale Windows odmítl přesun dočasné instalační složky. Commit 58176ab rozšiřuje pouze testovací skript o opakování při ERROR_ACCESS_DENIED do 5 s s kontrolou cest. [Windows 53165442920](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53165442920) prošel včetně obou testů karet, vizuální regrese dosavadního rozhraní, obnovy po zamrznutí, instalace, odinstalace a 15 sad. Při úspěšném běhu se odepření přístupu neopakovalo, větev opakování proto zatím nemá přímý důkaz. Linux rovněž 15 sad a oba nové testy.
+
+Další 3B.11. Ověřit bezpečné zapnutí úložiště na kopii profilu s předchozí zálohou a zkušební obnovou. Otestovat konflikt, plný disk, přerušení a návrat. Pak zpřístupnit karty přes databázový proces a po dokončení grafického rozhraní dodat náhled skutečné karty s označenými testovacími daty. Veřejný web a jádro stříhání beze změny.
