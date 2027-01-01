@@ -35,24 +35,7 @@ export function initLibrary(db: DatabaseSync): void {
   requireProjects(db);
   db.exec("BEGIN IMMEDIATE");
   try {
-    db.exec(
-      `CREATE TABLE IF NOT EXISTS library_meta(version INTEGER PRIMARY KEY) STRICT`,
-    );
-    const versions = db.prepare("SELECT version FROM library_meta").all();
-    if (!versions.length) {
-      db.exec(`CREATE TABLE library_sources(
- id TEXT NOT NULL CHECK(id GLOB 'personal:?*'),
- revision INTEGER NOT NULL CHECK(revision>0),
- data TEXT NOT NULL CHECK(json_valid(data)),
- created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
- PRIMARY KEY(id,revision)
- ) STRICT, WITHOUT ROWID;
- INSERT INTO library_meta VALUES(1)`);
-    } else if (versions.length !== 1 || versions[0]?.version !== 1)
-      throw Error("LIBRARY_SCHEMA");
-    db.prepare(
-      "SELECT id,revision,data,created FROM library_sources LIMIT 0",
-    ).all();
+    installLibraryTables(db);
     db.exec("COMMIT");
   } catch (error) {
     if (db.isTransaction) db.exec("ROLLBACK");
@@ -110,7 +93,7 @@ export function readReference(
 }
 
 /** Starší profil v4 může být bez knihovny. Částečné schéma není prázdná knihovna. */
-function hasLibrary(db: DatabaseSync): boolean {
+export function hasLibrary(db: DatabaseSync): boolean {
   requireProjects(db);
   const objects = db
     .prepare(
@@ -155,4 +138,27 @@ export function findReferences(
         ...r.uses.flatMap((u) => [u.target, u.location]),
       ].some((s) => s && fold(s).includes(needle)),
   );
+}
+
+/** Pouze uvnitř transakce inicializace nebo ověřeného přechodu profilu. */
+export function installLibraryTables(db: DatabaseSync): void {
+  if (!db.isTransaction) throw Error("TRANSACTION_REQUIRED");
+  db.exec(
+    `CREATE TABLE IF NOT EXISTS library_meta(version INTEGER PRIMARY KEY) STRICT`,
+  );
+  const versions = db.prepare("SELECT version FROM library_meta").all();
+  if (!versions.length) {
+    db.exec(`CREATE TABLE library_sources(
+ id TEXT NOT NULL CHECK(id GLOB 'personal:?*'),
+ revision INTEGER NOT NULL CHECK(revision>0),
+ data TEXT NOT NULL CHECK(json_valid(data)),
+ created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(id,revision)
+ ) STRICT, WITHOUT ROWID;
+ INSERT INTO library_meta VALUES(1)`);
+  } else if (versions.length !== 1 || versions[0]?.version !== 1)
+    throw Error("LIBRARY_SCHEMA");
+  db.prepare(
+    "SELECT id,revision,data,created FROM library_sources LIMIT 0",
+  ).all();
 }

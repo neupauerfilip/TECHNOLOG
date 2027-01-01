@@ -37,6 +37,14 @@ export const en: Record<keyof typeof cs, string> = {
 
 export const csSources = {
   menu: "Odborné zdroje",
+  setup: "Založit osobní knihovnu",
+  ready: "Osobní knihovna je založená",
+  confirm:
+    "Aplikace nejdřív uloží zálohu projektů ve vývojovém profilu a ověří její obnovu. Pak přidá prázdnou osobní knihovnu. Záloha není šifrovaná.",
+  setupFailed:
+    "Osobní knihovnu se nepodařilo založit. Zkontrolujte volné místo, oprávnění k zápisu a stav databáze.",
+  cancel: "Zrušit",
+  saved: "Záloha před změnou",
   reload: "Načíst znovu",
   failed: "Zdroje se nepodařilo načíst. Ověřte verzi a stav databáze knihovny.",
   close: "Zavřít",
@@ -64,6 +72,14 @@ export const csSources = {
 };
 export const enSources: Record<keyof typeof csSources, string> = {
   menu: "Technical references",
+  setup: "Create personal library",
+  ready: "Personal library created",
+  confirm:
+    "The app will save a backup in the development profile and verify it by restoring a copy before adding an empty personal library. The backup is unencrypted.",
+  setupFailed:
+    "Could not create the personal library. Check free space, write permissions and database health.",
+  cancel: "Cancel",
+  saved: "Backup before setup",
   reload: "Reload",
   failed: "Cannot load references. Check the library database and its version.",
   close: "Close",

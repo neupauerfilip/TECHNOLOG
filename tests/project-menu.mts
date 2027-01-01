@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { initLibrary, saveReference } from "../src/storage/library.mts";
+import { hasLibrary, saveReference } from "../src/storage/library.mts";
 import { stepReference } from "../src/core/library.mts";
 import { cs, csSources } from "../src/i18n/library.mts";
 import { app, dialog, type MenuItem } from "electron";
@@ -96,9 +96,32 @@ async function verify() {
   await until(() => details.length === 1);
   assert.match(details[0]!, /OcctKernel.getVolume/);
   assert.deepEqual(readFileSync(database), original);
+  const setup = async (answer: number) => {
+    const button = sourceMenu().find((item) => item.label === csSources.setup);
+    assert.ok(button?.enabled);
+    answers.push(answer);
+    button.click(button, win, {});
+    await until(() => answers.length === 0);
+  };
+  await setup(1);
+  assert.deepEqual(readFileSync(database), original);
+  assert.equal(prompts.at(-1), csSources.setup);
+  await setup(0);
+  assert.equal(prompts.at(-1), csSources.ready);
+  const safety = details.at(-1)?.split("\n")[1];
+  assert.ok(safety && existsSync(safety));
+  assert.ok(!sourceMenu().some((item) => item.label === csSources.setup));
+  assert.ok(
+    sourceMenu().some(
+      (item) => item.label === csSources.ready && !item.enabled,
+    ),
+  );
+  console.log("LIBRARY MENU SETUP OK · cancel, create, backup, repeat guard");
+  prompts.length = 0;
+  details.length = 0;
   const fixture = new DatabaseSync(database);
   try {
-    initLibrary(fixture);
+    assert.equal(hasLibrary(fixture), true);
     const record = {
       ...stepReference(),
       code: "TEST",
@@ -109,13 +132,13 @@ async function verify() {
     await reload();
     answers.push(1, 1, 0);
     openSource("01", "TEST");
-    await until(() => prompts.length === 4);
-    assert.deepEqual(prompts.slice(1), [
+    await until(() => prompts.length === 3);
+    assert.deepEqual(prompts.slice(0), [
       "TEST · Druhá",
       "TEST · První",
       "TEST · Druhá",
     ]);
-    assert.ok(details[2]?.includes(csSources.revision + " · 1 / 2"));
+    assert.ok(details[1]?.includes(csSources.revision + " · 1 / 2"));
     fixture.exec("UPDATE library_meta SET version=77");
     await reload();
     assert.ok(

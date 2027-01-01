@@ -21,8 +21,10 @@ export function libraryMenu(
   const labels = english ? en : cs;
   let entries: Summary[] = [];
   let failed = false;
+  let personal = false;
   async function reload() {
     try {
+      personal = await request<boolean>({ kind: "libraryStatus" });
       entries = await request<Summary[]>({ kind: "references" });
       failed = false;
     } catch {
@@ -73,7 +75,36 @@ export function libraryMenu(
       else break;
     }
   }
-  function template(refresh: () => void): Item {
+  async function create() {
+    const { response } = await dialog.showMessageBox(win, {
+      message: t.setup,
+      detail: t.confirm,
+      buttons: [t.setup, t.cancel],
+      cancelId: 1,
+      defaultId: 1,
+    });
+    if (response !== 0) return;
+    let path: string;
+    try {
+      path = await request<string>({ kind: "setupLibrary" });
+    } catch {
+      await reload();
+      await dialog.showMessageBox(win, {
+        type: "error",
+        message: t.setupFailed,
+      });
+      return;
+    }
+    await reload();
+    await dialog.showMessageBox(win, {
+      message: t.ready,
+      detail: t.saved + "\n" + path,
+    });
+  }
+  function template(
+    refresh: () => void,
+    run: (action: () => Promise<void>) => void,
+  ): Item {
     const submenu: Item[] = [];
     if (failed) submenu.push({ label: t.failed, enabled: false });
     for (const area of areas) {
@@ -100,13 +131,17 @@ export function libraryMenu(
           })),
         });
     }
-    submenu.push(
-      { type: "separator" },
-      {
-        label: t.reload,
-        click: () => void reload().then(refresh),
-      },
-    );
+    submenu.push({ type: "separator" });
+    if (!failed)
+      submenu.push(
+        personal
+          ? { label: t.ready, enabled: false }
+          : { label: t.setup, click: () => run(create) },
+      );
+    submenu.push({
+      label: t.reload,
+      click: () => void reload().then(refresh),
+    });
     return { label: t.menu, submenu };
   }
   return { reload, template };

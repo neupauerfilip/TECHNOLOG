@@ -302,7 +302,7 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
           item(t.restore, restore),
         ],
       },
-      sources.template(rebuild),
+      sources.template(rebuild, (action) => void run(action)),
     ]);
     win.setMenu(menu);
     win.setAutoHideMenuBar(false);

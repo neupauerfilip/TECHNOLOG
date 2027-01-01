@@ -13,13 +13,14 @@ import {
   type RestoreChoice,
 } from "./backup.mts";
 
-import { findReferences, readReference } from "./library.mts";
+import { findReferences, readReference, hasLibrary } from "./library.mts";
 import type { Area } from "../core/library.mts";
 
 export type Source =
   | { project: string; kind: "version"; number: number }
   | { project: string; kind: "draft"; session: string };
 export type Command =
+  | { kind: "libraryStatus" }
   | { kind: "references"; query?: string; area?: Area }
   | { kind: "reference"; id: string; revision: number }
   | { kind: "list" }
@@ -68,10 +69,15 @@ export type ProjectList = ReturnType<typeof list>;
 
 /** Zpracuje požadavek hlavního procesu. Databáze patří jedinému profilu a nepřijímá cesty z webu. */
 export function executeProject(path: string, c: Command) {
-  if (c.kind === "references" || c.kind === "reference") {
+  if (
+    c.kind === "libraryStatus" ||
+    c.kind === "references" ||
+    c.kind === "reference"
+  ) {
     const reader = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
     try {
       reader.exec("PRAGMA trusted_schema=OFF; BEGIN");
+      if (c.kind === "libraryStatus") return hasLibrary(reader);
       if (c.kind === "reference") {
         if (!Number.isSafeInteger(c.revision) || c.revision < 1)
           throw Error("INVALID_REVISION");
