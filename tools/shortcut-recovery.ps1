@@ -65,7 +65,19 @@ try {
 
   $away = "$oldRoot-away"
   if (Test-Path $away) { throw 'Previous fixture target occupied' }
-  Move-Item -LiteralPath $oldRoot -Destination $away
+  # Po ukončení editoru může Windows krátce držet adresář. Pouze ERROR_SHARING_VIOLATION.
+  $release = [Diagnostics.Stopwatch]::StartNew()
+  while ($true) {
+    try {
+      [System.IO.Directory]::Move($oldRoot, $away)
+      break
+    } catch {
+      $cause = $_.Exception.GetBaseException()
+      if ($cause.HResult -ne -2147024864 -or $release.Elapsed.TotalSeconds -ge 5) { throw }
+      Start-Sleep -Milliseconds 100
+    }
+  }
+  if ((Test-Path -LiteralPath $oldRoot) -or !(Test-Path -LiteralPath $away)) { throw 'Previous fixture not isolated' }
   try {
     Start-Process -FilePath $link
     $message = Wait-TestProcess TechnologStart $launcherPath 'TECHNOLOG'
