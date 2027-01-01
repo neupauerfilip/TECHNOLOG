@@ -234,3 +234,11 @@ Výchozí 74f9965. Commit 84d3c34 ověřuje aktivaci úložiště na kopii až p
 [Windows 53167432146](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53167432146) ověřil aktivaci, přerušení před COMMIT, SQLITE_FULL, souběh, obnovu, Electron včetně skutečného výběru karty, izolaci, instalaci, odinstalaci, obnovu projektu a vizuální regrese. Linux i Windows po 15 sadách a navíc MATERIAL VIEW OK při 1100, 390 a 820 px v češtině a angličtině. Detaily a omezení viz LIBRARY-DESKTOP.md.
 
 Navazuje 3B.14. Připravit příkazy zápisu vlastní karty přes oddělený proces na dočasné kopii. Ověřit přidělení osobního ID, konflikt revizí, kontrolu zdroje, opětovné načtení po restartu a odmítnutí nepovolených polí. Pak editor, filtrovaný výběr pro větší katalog a explicitní aktivace po záloze. Do té doby žádný zápis z GUI ani použití v odborných výpočtech.
+
+## 3B.14–15 · 1. 1. 2027 · integration/desktop
+
+Výchozí 09c4579. ff7c8d6 přidává kontrolované příkazy zápisu vlastní karty, 4b17df4 editor ve vývojovém profilu desktop:projects. Postup aktivace po záloze, návrat, úpravy a omezení viz LIBRARY-DESKTOP.md. Veřejný web, vydávaný instalátor a stříhání beze změny. Uživatelský profil nebyl migrován.
+
+[Windows 53170285608](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53170285608) ověřil založení po záloze, uložení a úpravu přes Electron, načtení obou revizí dalším procesem, vizuální regrese, instalaci a obnovu. Windows a Linux po 15 sadách a navíc formulář v Chromium při 390, 820 a 1100 px. Konflikt byl ověřen odděleně v SQLite a simulací odpovědi v editoru. Snímky pro uživatele zachycují skutečný formulář se syntetickými hodnotami, mobilní rozměr je emulovaný.
+
+Navazuje 3B.16. Nahradit dlouhé nativní seznamy karet vyhledáváním podle názvu a označení, zobrazit historii s možností otevřít konkrétní revizi. Před propojením s výpočty doplnit záznam použitých hodnot v projektu a ověřit jejich odbornou platnost. Bez automatického přebírání vlastních údajů do stříhání.

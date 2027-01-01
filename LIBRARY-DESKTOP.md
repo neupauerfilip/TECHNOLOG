@@ -121,3 +121,16 @@ Ve vývojovém profilu desktop:projects otevři **Odborné zdroje → Materiálo
 - materialIndex načte jen identifikátory, názvy a čísla posledních revizí. materialDetail čte vybranou revizi a bibliografický výběr v jedné transakci pouze pro čtení. Okno nemá přístup k SQLite ani k editoru. Testovací hodnoty se do profilu nevkládají.
 - Formulář pro založení a úpravu, výběr historie, vyhledávání ve velkém seznamu a předání do výpočtů zatím chybí. Před zapnutím pro skutečná data nahradit rozsáhlou nativní nabídku výběrem s filtrem a omezeným počtem vykreslených položek.
 - Testy v Electronu používají izolovanou SQLite a skutečnou nabídku. `node tests/material-view.mts` vykreslí stejnou komponentu v Chromium s označenými syntetickými daty. CHROMIUM určuje cestu k prohlížeči, volitelný MATERIAL_PREVIEW nastavuje předponu výstupních PNG. Ukázkové hodnoty nemají odbornou platnost.
+
+## 3B.14–15 · Vlastní materiály ve vývojovém profilu
+
+Tento postup nahrazuje dřívější omezení na čtení v desktop:projects. Ve veřejném webu a vydávaném instalátoru se nic nemění. Pracuj s testovacím profilem TECHNOLOG-Projects-Dev. Otevři **Odborné zdroje** a postupuj takto.
+
+1. Pokud ještě nemáš osobní knihovnu, zvol **Založit osobní knihovnu**. Poté zvol **Zapnout materiálové karty**. Potvrzení spustí samostatnou nešifrovanou zálohu a zkušební obnovu podle 3B.11. Dialog vypíše cestu k souboru před změnou. Návrat prováděj obnovou do nového souboru. Původní záloha neobsahuje později přidané karty.
+2. Zdroj nejprve vlož přes **Přidat vlastní zdroj**. Kartu lze vytvořit i bez podkladu. Takový údaj zůstává bez odkazu.
+3. **Nový materiál** vyžaduje název. Přes **Přidat označení** zadej soustavu a značku. Více značek neověřuje jejich rovnocennost. Každá vlastnost může mít více řádků s různými podmínkami. Jednotka je pevná podle zvolené vlastnosti, při změně veličiny číslo znovu zkontroluj. K převodu nedochází.
+4. U garantovaných mezí zadej alespoň jednu hranici. U ostatních druhů zadej číslo. Pro tažnost doplň měrnou délku. Zaškrtnutí **Včetně** určuje, jestli do intervalu patří daná mez rozměru. Další podmínky umožňují uvést stav zkoušky, teplotu, orientaci, výrobce, variantu a tepelný cyklus.
+5. Hledání zdroje ignoruje diakritiku a omezuje seznam na prvních 50 shod plus vybraný zdroj. Po výběru vyplň stranu nebo tabulku. Při úpravě zůstane vybraná původní revize. Novější zdroj lze zvolit ručně.
+6. Z nabídky **Materiálové karty** otevři detail a klikni na **Upravit**. Uložení připojí revizi. Při konfliktu se novější revize zachová. Rozepsané změny lze potvrdit jako samostatnou kopii nebo zrušit.
+
+Příkazy addMaterial a editMaterial kontrolují povolená pole, rozměrové meze, jednotky a vazby v samostatném procesu. ID pro nový záznam přidělí proces. Okno neposílá vlastní stav schválení. Zápis neaktivuje tabulky. Zobrazení historie karet, hledání samotných materiálů a použití v technologických výpočtech zbývají. Snímky generuje tests/material-editor.mts s přepínačem prostředí MATERIAL_PREVIEW nastaveným na předponu cesty. Vstupy této zkoušky jsou umělé.
