@@ -1,0 +1,104 @@
+/** Stabilní kódy oblastí podle kapitoly 3. Jazyk nemění uložené odkazy. */
+export const areas = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+] as const;
+export type Area = (typeof areas)[number];
+export interface Reference {
+  code: string;
+  title: string;
+  edition: string | null;
+  publisher: string | null;
+  year: number | null;
+  url: string | null;
+  areas: Area[];
+  availability: "missing" | "citation" | "full";
+  status:
+    "unprocessed" | "transcribed" | "verified" | "approved" | "superseded";
+  distribution: "unknown" | "restricted" | "permitted";
+  evidence: string | null;
+  uses: {
+    kind: "table" | "formula" | "function";
+    target: string;
+    location: string;
+    scope: string;
+  }[];
+}
+
+/** Ověří také data načtená z disku. Oprávnění vyžaduje samostatný doklad. */
+export function validateReference(r: Reference): void {
+  const text = (x: unknown) =>
+    typeof x === "string" && x.trim().length > 0 && !x.includes("\0");
+  if (
+    !text(r.code) ||
+    !text(r.title) ||
+    ![r.edition, r.publisher, r.url, r.evidence].every(
+      (x) => x === null || text(x),
+    ) ||
+    (r.year !== null &&
+      (!Number.isInteger(r.year) || r.year < 1 || r.year > 9999)) ||
+    (r.url !== null &&
+      (!URL.canParse(r.url) || new URL(r.url).protocol !== "https:")) ||
+    !Array.isArray(r.areas) ||
+    !r.areas.length ||
+    new Set(r.areas).size !== r.areas.length ||
+    !r.areas.every((a) => areas.includes(a)) ||
+    !["missing", "citation", "full"].includes(r.availability) ||
+    ![
+      "unprocessed",
+      "transcribed",
+      "verified",
+      "approved",
+      "superseded",
+    ].includes(r.status) ||
+    !["unknown", "restricted", "permitted"].includes(r.distribution) ||
+    (r.distribution === "permitted" && !r.evidence) ||
+    (["verified", "approved"].includes(r.status) &&
+      (!r.edition || r.availability === "missing")) ||
+    !Array.isArray(r.uses) ||
+    !r.uses.every(
+      (u) =>
+        ["table", "formula", "function"].includes(u.kind) &&
+        [u.target, u.location, u.scope].every(text),
+    )
+  )
+    throw Error("INVALID_REFERENCE");
+}
+
+/** Bibliografický odkaz na používané API. Neobsahuje kopii dokumentace ani normové hodnoty. */
+export function stepReference(): Reference {
+  return {
+    code: "occt-wasm",
+    title:
+      "OpenCascade (OCCT) compiled to WebAssembly with a clean TypeScript API",
+    edition: "5.31.0",
+    publisher: null,
+    year: null,
+    url: "https://www.npmjs.com/package/occt-wasm/v/5.31.0",
+    areas: ["14"],
+    availability: "citation",
+    status: "transcribed",
+    distribution: "unknown",
+    evidence: null,
+    uses: ["getSurfaceArea", "getVolume", "getCenterOfMass"].map((name) => ({
+      kind: "function",
+      target: "measureStep",
+      location: "OcctKernel." + name,
+      scope: "STEP · 1 solid · ρ = const.",
+    })),
+  };
+}

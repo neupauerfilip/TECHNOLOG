@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tools/tsconfig.json",
     "test": "npm run test:core && node tools/regression.mts",
     "check": "npm run typecheck && eslint tools src tests && prettier --check tools src tests eslint.config.mjs",
-    "test:core": "npm run check && node tests/protocol.mts && node tests/step.mts && node tests/history.mts && node tests/language.mts && node tests/report.mts && node tests/integrity.mts && node tests/removal.mts && node tests/sqlite.mts && node tests/revisions.mts && node tests/drafts.mts && node tests/backup.mts",
+    "test:core": "npm run check && node tests/protocol.mts && node tests/step.mts && node tests/history.mts && node tests/language.mts && node tests/report.mts && node tests/integrity.mts && node tests/removal.mts && node tests/sqlite.mts && node tests/revisions.mts && node tests/drafts.mts && node tests/backup.mts && node tests/library.mts",
     "build:desktop": "tsc -p tsconfig.desktop.json",
     "test:process": "npm run build:desktop && electron dist/tests/process.mjs",
     "desktop": "npm run build:desktop && electron dist/src/desktop/main.mjs",
