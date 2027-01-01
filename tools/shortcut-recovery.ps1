@@ -30,7 +30,9 @@ function Assert-TestTrace([string]$Expected) {
   if ($actual -ne $Expected) { throw "Unexpected launch sequence: $actual" }
 }
 function Move-TestFolder([string]$Source,[string]$Target) {
-  # Po ukončení editoru může Windows krátce držet adresář. Pouze ERROR_SHARING_VIOLATION.
+  # Po ukončení editoru může Windows krátce držet adresář. ERROR_SHARING_VIOLATION nebo ERROR_ACCESS_DENIED.
+  $retryCodes = @(-2147024864, -2147024891)
+  $attempts = 0
   $release = [Diagnostics.Stopwatch]::StartNew()
   while ($true) {
     try {
@@ -38,7 +40,9 @@ function Move-TestFolder([string]$Source,[string]$Target) {
       break
     } catch {
       $cause = $_.Exception.GetBaseException()
-      if ($cause.HResult -ne -2147024864 -or $release.Elapsed.TotalSeconds -ge 5) { throw }
+      if ($cause.HResult -notin $retryCodes -or $release.Elapsed.TotalSeconds -ge 5) { throw }
+      if (!(Test-Path -LiteralPath $Source -PathType Container) -or (Test-Path -LiteralPath $Target)) { throw }
+      if (++$attempts -eq 1) { Write-Host "Retry folder move ($($cause.HResult)): $Source" }
       Start-Sleep -Milliseconds 100
     }
   }
