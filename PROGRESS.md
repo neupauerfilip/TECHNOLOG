@@ -170,3 +170,11 @@ Výchozí 029f71f. d8b5241 přidává úplnou zálohu a obnovu do nového soubor
 [První běh](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53124878008) prošel testy dat, ale Windows zamkly složku předchozí verze v instalačním testu. db1c3b3 umožňuje pouze při chybě sdílení čekat nejvýše 5 sekund a kontroluje skutečné přesunutí složky. [Opakovaný běh](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53125602451) prošel včetně instalace, obnovy, oken a vzhledu. Linux a Windows po 15 regresních sadách.
 
 Další úkol 3B.3 je čtení zdrojů přes databázový proces odděleného profilu desktop:projects. Bez automatické změny databáze v4 bez knihovny, s otestováním osobních revizí a odmítnutí neznámé verze. Před uživatelským zpřístupněním záloh dořešit podporu disků bez pevných odkazů, úklid po tvrdém pádu a rozlišení obou formátů v nabídce.
+
+## 3B.3 · 1. 1. 2027 · integration/desktop
+
+Výchozí 37dd526. Commit 349f7ce připojil čtecí příkazy references a reference k databázovému procesu a nativní nabídku Odborné zdroje k desktop:projects. Podrobnosti viz [LIBRARY-DESKTOP.md](LIBRARY-DESKTOP.md). Bez změn webu, instalátoru a jádra stříhání.
+
+[Windows 53130522492](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53130522492) ověřil čtení v4 bez změny bajtů, historii osobních zdrojů, nabídku Electronu s automatickými odpověďmi, dostupnost projektů při neznámé verzi knihovny, opětovné načtení, zálohy, instalaci, obnovu a vizuální regresi. Na Linuxu i Windows prošlo 15 regresních sad. Ruční ergonomie a práce s velkými katalogy čekají na ověření.
+
+Další úkol 3B.4 je připravit řízené založení osobní knihovny na kopii profilu v4 s předchozí ověřenou zálohou, explicitní volbou a návratem při chybě. Čtení zůstane bez migrace. Zápis osobních zdrojů přes UI není součástí 3B.3. Otevřená omezení záloh z 3B.2 trvají.

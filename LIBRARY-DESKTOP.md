@@ -25,3 +25,12 @@ Testovací databáze se po testu zahodí. Pro návrat stačí předchozí sestav
 - Povolena je přesná struktura projektů v4 samostatně nebo s knihovnou v1. Ověřují se integrita SQLite, cizí klíče, číslování revizí, odkazy na výchozí revize, kontrolní součty konceptů a metadata každé revize osobních zdrojů. Vestavěný katalog je součástí programu, záloha nekopíruje program ani externí soubory.
 - Pracovní adresář leží vedle cíle. Zápis po blocích lze přerušit přes AbortSignal. Probíhající kopírování uvnitř SQLite může před zrušením doběhnout. Cílové jméno vznikne až po kontrole pomocí pevného odkazu. Vyžaduje svazek s podporou pevných odkazů a dostatek prostoru na obraz i archiv. Neúspěch nesmí vést k přepisu jiného souboru.
 - Po řízeném přerušení se pracovní adresář uklidí. Tvrdý pád procesu může ponechat skrytý adresář .technolog-… s citlivými daty. Test nepokrývá fyzický výpadek napájení. Návrat k předchozímu sestavení nevyžaduje migraci.
+
+## 3B.3 · Prohlížení podkladů ve vývojovém profilu
+
+V `npm run desktop:projects` otevři **Odborné zdroje** vedle nabídky **Projekty**. Nabídka ukazuje jen oblasti obsahující zdroje. V části **Normy a odborné podklady** vyber **occt-wasm**. Detail obsahuje použité funkce, vydání, dostupnost, stav zpracování a oprávnění k distribuci. U osobních záznamů s více revizemi lze přecházet mezi starším a novějším zněním. **Načíst znovu** obnoví seznam po změně dat. Odkazy jsou pouze textové.
+
+- Při startu se stejně jako dříve otevře nebo vytvoří profil projektů. Příkazy `references` a `reference` v databázovém procesu poté používají vlastní spojení SQLite pouze pro čtení. Nevytvářejí tabulky knihovny. Čtení metadat a dat probíhá ve stejné transakci. Hlavní proces sestavuje nativní nabídku a dialog bez předávání dat stránce editoru.
+- První příkaz přijímá nepovinnou oblast a dotaz, vrací identifikátory, čísla revizí, označení, názvy a oblasti. Vyhledávací pole zatím v nabídce není. Druhý vyžaduje konkrétní identifikátor a číslo revize. Chybějící revizi nenahrazuje jinou.
+- Databáze projektů v4 bez knihovny poskytuje jen vestavěný podklad. Neúplná dvojice tabulek nebo nepodporovaná verze knihovny způsobí chybu zdrojů. Po opětovném načtení se při chybě starý seznam skryje. Projekty zůstávají dostupné.
+- Rozhraní nic nezapisuje do knihovny. Vložení osobních záznamů je zatím jen v testech na dočasných datech. Návrat k předchozímu sestavení nevyžaduje migraci. Instalátor a veřejný web tuto nabídku nemají.
