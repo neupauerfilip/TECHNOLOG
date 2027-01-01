@@ -146,3 +146,11 @@ Zatím pouze testovací profil. Název vybírá test, běžný editor nemá dial
 ## 3A.9 · Záloha projektových dat
 
 [Windows 52954003822](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52954003822) ověřil 6714b6c. Dvě samostatné lokální databáze ověřily úplný i výběrový přenos projektů, náhled, shodu po opětovném exportu, ochranu proti přepsání existujícího souboru, bezpečnostní kopii před náhradou a návrat po chybě během obnovy. Prošlo 15 sad na každém systému. Přenos na dvou fyzických počítačích dosud neověřen. Formát .techbackup v1 pro projektová data má limit 128 MiB a neobsahuje samostatné knihovny ani nastavení. Další krok je 3A.10, ovládání ve vývojovém desktopu.
+
+## 3A.10 · Nabídka Projekty ve vývojovém desktopu
+
+Spuštění, použití a omezení popisuje [PROJECTS-DESKTOP.md](PROJECTS-DESKTOP.md). Běžné spuštění a instalátor se nemění. První běh 53064096234 odhalil nadbytečnou pracovní kopii při přepnutí verze. Oprava 1f200b3 nad 48b8868 porovnává změny před uložením a čísluje kopie podle výchozí verze.
+
+[Windows 53064308770](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53064308770) ověřil nabídku s reálným editorem a samostatným databázovým procesem. Prošlo založení, automatická kopie, revize 2, návrat k verzi 1, řešení konfliktu samostatnou kopií, načtení konceptu, záloha a přidání obnovených projektů. Dialogy byly zodpovězeny automaticky. Ověřen vzhled stávající aplikace, instalace i obnova. Na Windows a Linuxu prošlo po 15 regresních sadách.
+
+Pro další práci zbývá ruční kontrola ergonomie, zkouška přenosu mezi dvěma skutečnými počítači, ověření větších dat a řízený převod starších databází. Dále podle kapitoly 7 a ROADMAP.md navazuje příprava oblastí knihovny a zdrojů etapy 3B. Bez veřejného vydání a bez změny funkčního jádra stříhání.
