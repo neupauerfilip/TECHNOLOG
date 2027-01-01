@@ -183,3 +183,25 @@ export function reviseCitation(
       previous.distribution === "restricted" ? "restricted" : "unknown",
   };
 }
+
+/** Shodné porovnání v úložišti a v izolovaném okně hledání. */
+export function fold(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+/** Pro hledání se nepřenášejí doklady, přílohy ani plné znění zdroje. */
+export function searchTerms(r: Reference): string[] {
+  return [
+    r.code,
+    r.title,
+    r.edition,
+    r.publisher,
+    r.year?.toString(),
+    ...r.uses.flatMap((u) => [u.target, u.location]),
+  ].flatMap((value) => (value ? [fold(value)] : []));
+}
+
+export type ReferenceResult = Pick<
+  Reference,
+  "code" | "title" | "areas" | "publisher" | "edition" | "year"
+> & { id: string; revision: number; terms: string[] };

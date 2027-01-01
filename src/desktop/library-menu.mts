@@ -1,3 +1,5 @@
+import { searchReferences } from "./reference-search.mts";
+import type { ReferenceResult } from "../core/library.mts";
 import { collectCitation } from "./citation-form.mts";
 import {
   dialog,
@@ -84,6 +86,12 @@ export function libraryMenu(
       }
     }
   }
+  async function search(run: (action: () => Promise<void>) => void) {
+    const rows = await request<ReferenceResult[]>({ kind: "referenceIndex" });
+    if (win.isDestroyed()) return;
+    const selected = await searchReferences(win, t, labels, english, rows);
+    if (selected) await show(selected, run);
+  }
   async function create() {
     const { response } = await dialog.showMessageBox(win, {
       message: t.setup,
@@ -167,6 +175,18 @@ export function libraryMenu(
         { label: t.add, click: () => run(write) },
         { type: "separator" },
       );
+    if (!failed)
+      submenu.unshift({
+        label: t.search,
+        click: () =>
+          void search(run).catch(() => {
+            if (!win.isDestroyed())
+              void dialog.showMessageBox(win, {
+                type: "error",
+                message: t.failed,
+              });
+          }),
+      });
     submenu.push({ type: "separator" });
     if (!failed)
       submenu.push(

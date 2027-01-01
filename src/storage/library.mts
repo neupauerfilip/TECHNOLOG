@@ -1,6 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
 import {
   stepReference,
+  fold,
+  searchTerms,
   validateReference,
   type Reference,
   type Area,
@@ -107,10 +109,6 @@ export function hasLibrary(db: DatabaseSync): boolean {
   return true;
 }
 
-function fold(value: string): string {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-}
-
 /** Prohledá základ a poslední osobní revize včetně vazeb na konkrétní výpočty. */
 export function findReferences(
   db: DatabaseSync,
@@ -130,13 +128,7 @@ export function findReferences(
   return [structuredClone(base), ...rows.map(decode)].filter(
     ({ data: r }) =>
       (!area || r.areas.includes(area)) &&
-      [
-        r.code,
-        r.title,
-        r.edition,
-        r.publisher,
-        ...r.uses.flatMap((u) => [u.target, u.location]),
-      ].some((s) => s && fold(s).includes(needle)),
+      (!needle || searchTerms(r).some((term) => term.includes(needle))),
   );
 }
 

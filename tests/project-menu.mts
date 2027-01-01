@@ -277,6 +277,74 @@ async function verify() {
   console.log(
     "CITATION REVISION UI OK · prefill, history, concurrent edit, save copy",
   );
+  const openSearch = async () => {
+    const button = sourceMenu().find((item) => item.label === csSources.search);
+    assert.ok(button?.enabled);
+    button.click(button, win, {});
+    for (let i = 0; i < 200; i++) {
+      const child = win.getChildWindows()[0];
+      if (
+        child &&
+        !child.isDestroyed() &&
+        child.webContents.getURL() === "about:blank" &&
+        (await child.webContents.executeJavaScript(
+          "!!document.querySelector('input[type=search]')?.oninput",
+        ))
+      )
+        return child;
+      await wait(50);
+    }
+    throw Error("REFERENCE_SEARCH_TIMEOUT");
+  };
+  const search = await openSearch();
+  const results = await search.webContents.executeJavaScript(`(()=>{
+    const input=document.querySelector('input'),area=document.querySelector('select');
+    function filter(value,category=""){
+      input.value=value;input.dispatchEvent(new Event('input'));
+      area.value=category;area.dispatchEvent(new Event('change'));
+      return [...document.querySelectorAll("main strong")].map(el=>el.textContent).sort();
+    }
+    const checks=[typeof require,area.options.length,filter('moje-1'),filter('JINÝ ZÁPIS'),filter(' jiny zapis ','04'),filter('zmena','14'),document.querySelector('main p')?.textContent,filter('occtkernel.getvolume','14').length,filter('příručka').length];
+    document.querySelector("header button").click();
+    checks.push(input.value,area.value,document.querySelectorAll('main button').length);
+    filter('jiny zapis','04');
+    return checks;
+  })()`);
+  const chosen = "MOJE-1 · Jiný zápis";
+  assert.deepEqual(results, [
+    "undefined",
+    17,
+    [chosen, "MOJE-1 · Rozepsaná změna"],
+    [chosen],
+    [chosen],
+    [],
+    csSources.empty,
+    1,
+    0,
+    "",
+    "",
+    3,
+  ]);
+  const start = prompts.length;
+  answers.push(1, 1, 0);
+  await search.webContents.executeJavaScript(
+    "setTimeout(()=>document.querySelector('main button').click(),10);void 0",
+  );
+  await until(() => search.isDestroyed() && prompts.length === start + 3);
+  assert.deepEqual(prompts.slice(start), [
+    chosen,
+    "MOJE-1 · Změněná příručka",
+    "MOJE-1 · Vlastní příručka",
+  ]);
+  const canceledSearch = await openSearch();
+  await canceledSearch.webContents.executeJavaScript(
+    "setTimeout(()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})),10);void 0",
+  );
+  await until(() => canceledSearch.isDestroyed());
+  assert.equal(prompts.length, start + 3);
+  console.log(
+    "REFERENCE SEARCH UI OK · Czech, categories, duplicates, reset, exact history, cancel",
+  );
   prompts.length = 0;
   details.length = 0;
   const fixture = new DatabaseSync(database);

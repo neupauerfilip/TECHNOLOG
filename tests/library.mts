@@ -9,6 +9,7 @@ import {
   stepReference,
   validateReference,
   type Reference,
+  type ReferenceResult,
 } from "../src/core/library.mts";
 import { cs, en } from "../src/i18n/library.mts";
 import { createProjectStore } from "../src/storage/projects.mts";
@@ -45,6 +46,10 @@ try {
   db.prepare("VACUUM INTO ?").run(path);
   db.close();
   const legacy = readFileSync(path);
+  const indexCommand = { kind: "referenceIndex" } as const;
+  const builtIn = executeProject(path, indexCommand) as ReferenceResult[];
+  assert.equal(builtIn.length, 1);
+  assert.ok(builtIn[0]?.terms.includes("measurestep"));
   const input = {
     code: "  TEST  ",
     title: " Vlastní zdroj ",
@@ -279,7 +284,22 @@ try {
   console.log(
     "CITATION REVISION OK · history, conflict, metadata, approval, restricted rights",
   );
+  const snapshot = readFileSync(path);
+  const index = executeProject(path, indexCommand) as ReferenceResult[];
+  assert.deepEqual(
+    index.filter((r) => r.id === richId).map((r) => r.revision),
+    [2],
+  );
+  assert.ok(
+    index.find((r) => r.id === richId)?.terms.includes("vlastni zdroj"),
+  );
+  assert.ok(!index.some((r) => "evidence" in r || "url" in r || "uses" in r));
+  assert.deepEqual(readFileSync(path), snapshot);
   db.exec("UPDATE library_meta SET version=2");
+  assert.throws(() => executeProject(path, indexCommand), /LIBRARY_SCHEMA/);
+  console.log(
+    "REFERENCE INDEX OK · latest revisions, minimal metadata, read-only",
+  );
   assert.throws(() => executeProject(path, edit), /LIBRARY_SCHEMA/);
   assert.throws(() => executeProject(path, add), /LIBRARY_SCHEMA/);
   console.log("PERSONAL CITATION OK · validation, defaults, isolated base");

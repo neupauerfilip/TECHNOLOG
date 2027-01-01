@@ -22,6 +22,8 @@ import {
 } from "./library.mts";
 import {
   personalCitation,
+  searchTerms,
+  type ReferenceResult,
   reviseCitation,
   type Citation,
   type Area,
@@ -34,6 +36,7 @@ export type Command =
   | { kind: "editCitation"; id: string; revision: number; input: Citation }
   | { kind: "addCitation"; input: Citation }
   | { kind: "libraryStatus" }
+  | { kind: "referenceIndex" }
   | { kind: "references"; query?: string; area?: Area }
   | { kind: "reference"; id: string; revision: number }
   | { kind: "list" }
@@ -84,6 +87,7 @@ export type ProjectList = ReturnType<typeof list>;
 export function executeProject(path: string, c: Command) {
   if (
     c.kind === "libraryStatus" ||
+    c.kind === "referenceIndex" ||
     c.kind === "references" ||
     c.kind === "reference"
   ) {
@@ -96,6 +100,20 @@ export function executeProject(path: string, c: Command) {
           throw Error("INVALID_REVISION");
         return readReference(reader, c.id, c.revision);
       }
+      if (c.kind === "referenceIndex")
+        return findReferences(reader).map<ReferenceResult>(
+          ({ id, revision, data }) => ({
+            id,
+            revision,
+            code: data.code,
+            title: data.title,
+            areas: data.areas,
+            edition: data.edition,
+            year: data.year,
+            publisher: data.publisher,
+            terms: searchTerms(data),
+          }),
+        );
       return findReferences(reader, c.query, c.area).map(
         ({ id, revision, data }) => ({
           id,
