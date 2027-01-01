@@ -6,7 +6,7 @@ import {
   type Area,
 } from "../core/library.mts";
 
-type Entry = { id: string; revision: number; data: Reference };
+export type Entry = { id: string; revision: number; data: Reference };
 const base: Entry = {
   id: "base:occt-wasm:5.31.0",
   revision: 1,
@@ -18,8 +18,7 @@ function decode(row: Record<string, unknown>): Entry {
   return { id: String(row.id), revision: Number(row.revision), data };
 }
 
-/** Pouze explicitní inicializace v testovacím profilu. Schéma projektů zůstává na verzi 4. */
-export function initLibrary(db: DatabaseSync): void {
+function requireProjects(db: DatabaseSync) {
   if (
     db.prepare("PRAGMA user_version").get()?.user_version !== 4 ||
     !db
@@ -29,6 +28,11 @@ export function initLibrary(db: DatabaseSync): void {
       .get()
   )
     throw Error("PROJECT_SCHEMA");
+}
+
+/** Pouze explicitní inicializace v testovacím profilu. Schéma projektů zůstává na verzi 4. */
+export function initLibrary(db: DatabaseSync): void {
+  requireProjects(db);
   db.exec("BEGIN IMMEDIATE");
   try {
     db.exec(
@@ -94,14 +98,30 @@ export function readReference(
   id: string,
   revision: number,
 ): Entry | undefined {
-  requireSchema(db);
+  const personal = hasLibrary(db);
   if (id === base.id) return revision === 1 ? structuredClone(base) : undefined;
+  if (!personal) return undefined;
   const row = db
     .prepare(
       "SELECT id,revision,data FROM library_sources WHERE id=? AND revision=?",
     )
     .get(id, revision);
   return row ? decode(row) : undefined;
+}
+
+/** Starší profil v4 může být bez knihovny. Částečné schéma není prázdná knihovna. */
+function hasLibrary(db: DatabaseSync): boolean {
+  requireProjects(db);
+  const objects = db
+    .prepare(
+      "SELECT type FROM sqlite_schema WHERE name IN ('library_meta','library_sources')",
+    )
+    .all();
+  if (!objects.length) return false;
+  if (objects.length !== 2 || objects.some((o) => o.type !== "table"))
+    throw Error("LIBRARY_SCHEMA");
+  requireSchema(db);
+  return true;
 }
 
 function fold(value: string): string {
@@ -114,14 +134,16 @@ export function findReferences(
   query = "",
   area?: Area,
 ): Entry[] {
-  requireSchema(db);
+  const personal = hasLibrary(db);
   const needle = fold(query.trim());
-  const rows = db
-    .prepare(
-      `SELECT id,revision,data FROM library_sources JOIN
+  const rows = personal
+    ? db
+        .prepare(
+          `SELECT id,revision,data FROM library_sources JOIN
  (SELECT id,max(revision) AS revision FROM library_sources GROUP BY id) USING(id,revision) ORDER BY id`,
-    )
-    .all();
+        )
+        .all()
+    : [];
   return [structuredClone(base), ...rows.map(decode)].filter(
     ({ data: r }) =>
       (!area || r.areas.includes(area)) &&

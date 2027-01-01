@@ -1,3 +1,4 @@
+import { executeProject } from "../src/storage/project-commands.mts";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -43,7 +44,39 @@ try {
   );
   db.prepare("VACUUM INTO ?").run(path);
   db.close();
+  const legacy = readFileSync(path);
+  const baseId = "base:occt-wasm:5.31.0";
+  const listCommand = { kind: "references" } as const;
+  assert.deepEqual(executeProject(path, listCommand), [
+    {
+      id: baseId,
+      revision: 1,
+      code: api.code,
+      title: api.title,
+      areas: api.areas,
+    },
+  ]);
+  assert.deepEqual(
+    executeProject(path, { kind: "reference", id: baseId, revision: 1 }),
+    { id: baseId, revision: 1, data: api },
+  );
+  assert.equal(
+    executeProject(path, {
+      kind: "reference",
+      id: "personal:absent",
+      revision: 1,
+    }),
+    undefined,
+  );
+  assert.throws(
+    () => executeProject(path, { kind: "reference", id: baseId, revision: 0 }),
+    /INVALID_REVISION/,
+  );
+  assert.deepEqual(readFileSync(path), legacy);
   db = new DatabaseSync(path);
+  db.exec("CREATE TABLE library_meta(version INTEGER)");
+  assert.throws(() => executeProject(path, listCommand), /LIBRARY_SCHEMA/);
+  db.exec("DROP TABLE library_meta");
   initLibrary(db);
   initLibrary(db);
   const source = findReferences(db, "measureStep", "14")[0]!;
@@ -116,7 +149,38 @@ try {
     "data",
   );
   assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 4);
+  const saved = readFileSync(path);
+  assert.deepEqual(
+    executeProject(path, { kind: "references", query: "zihani", area: "01" }),
+    [
+      {
+        id,
+        revision: 2,
+        code: record.code,
+        title: "Žíhání",
+        areas: record.areas,
+      },
+    ],
+  );
+  assert.deepEqual(
+    executeProject(path, { kind: "reference", id, revision: 1 }),
+    { id, revision: 1, data: record },
+  );
+  assert.equal(
+    executeProject(path, { kind: "reference", id, revision: 3 }),
+    undefined,
+  );
+  assert.deepEqual(readFileSync(path), saved);
   db.exec("UPDATE library_meta SET version=2");
+  assert.throws(() => executeProject(path, listCommand), /LIBRARY_SCHEMA/);
+  assert.throws(
+    () => executeProject(path, { kind: "reference", id, revision: 1 }),
+    /LIBRARY_SCHEMA/,
+  );
+  assert.ok(Array.isArray(executeProject(path, { kind: "list" })));
+  console.log(
+    "REFERENCE READER OK · unchanged v4, personal history, unknown version",
+  );
   assert.throws(() => initLibrary(db), /LIBRARY_SCHEMA/);
   assert.throws(() => findReferences(db), /LIBRARY_SCHEMA/);
   assert.throws(() => readReference(db, id, 1), /LIBRARY_SCHEMA/);

@@ -13,10 +13,15 @@ import {
   type RestoreChoice,
 } from "./backup.mts";
 
+import { findReferences, readReference } from "./library.mts";
+import type { Area } from "../core/library.mts";
+
 export type Source =
   | { project: string; kind: "version"; number: number }
   | { project: string; kind: "draft"; session: string };
 export type Command =
+  | { kind: "references"; query?: string; area?: Area }
+  | { kind: "reference"; id: string; revision: number }
   | { kind: "list" }
   | { kind: "open"; source: Source }
   | { kind: "save"; project: string; base: number; archive: Uint8Array }
@@ -63,6 +68,28 @@ export type ProjectList = ReturnType<typeof list>;
 
 /** Zpracuje požadavek hlavního procesu. Databáze patří jedinému profilu a nepřijímá cesty z webu. */
 export function executeProject(path: string, c: Command) {
+  if (c.kind === "references" || c.kind === "reference") {
+    const reader = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
+    try {
+      reader.exec("PRAGMA trusted_schema=OFF; BEGIN");
+      if (c.kind === "reference") {
+        if (!Number.isSafeInteger(c.revision) || c.revision < 1)
+          throw Error("INVALID_REVISION");
+        return readReference(reader, c.id, c.revision);
+      }
+      return findReferences(reader, c.query, c.area).map(
+        ({ id, revision, data }) => ({
+          id,
+          revision,
+          code: data.code,
+          title: data.title,
+          areas: data.areas,
+        }),
+      );
+    } finally {
+      reader.close();
+    }
+  }
   const db = new DatabaseSync(path, {
     enableForeignKeyConstraints: true,
     timeout: 5000,

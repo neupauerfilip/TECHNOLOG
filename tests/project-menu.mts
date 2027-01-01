@@ -1,3 +1,7 @@
+import { DatabaseSync } from "node:sqlite";
+import { initLibrary, saveReference } from "../src/storage/library.mts";
+import { stepReference } from "../src/core/library.mts";
+import { cs, csSources } from "../src/i18n/library.mts";
 import { app, dialog, type MenuItem } from "electron";
 import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,10 +36,16 @@ async function verify() {
  go(0);
  })()`);
   const prompts: string[] = [];
+  const details: string[] = [];
+  const answers: number[] = [];
   Object.assign(dialog, {
-    showMessageBox: async (_win: unknown, options: { message: string }) => {
+    showMessageBox: async (
+      _win: unknown,
+      options: { message: string; detail?: string },
+    ) => {
       prompts.push(options.message);
-      return { response: 0 };
+      details.push(options.detail ?? "");
+      return { response: answers.shift() ?? 0 };
     },
     showSaveDialog: async () => ({ filePath: backup }),
     showOpenDialog: async () => ({ filePaths: [backup] }),
@@ -66,7 +76,62 @@ async function verify() {
     await until(() => true);
     assert.ok(!prompts.includes(t.failed));
   };
-  await click(t.add);
+  const sourceMenu = () =>
+    ui.menu.items.find((i) => i.label === csSources.menu)!.submenu!.items;
+  const openSource = (area: keyof typeof cs, code: string) => {
+    const entry = sourceMenu()
+      .find((i) => i.label === cs[area])
+      ?.submenu?.items.find((i) => i.label.startsWith(code));
+    assert.ok(entry?.enabled);
+    entry.click(entry, win, {});
+  };
+  const reload = async () => {
+    const old = ui.menu;
+    const item = sourceMenu().find((i) => i.label === csSources.reload)!;
+    item.click(item, win, {});
+    await until(() => ui.menu !== old);
+  };
+  const original = readFileSync(database);
+  openSource("14", "occt-wasm");
+  await until(() => details.length === 1);
+  assert.match(details[0]!, /OcctKernel.getVolume/);
+  assert.deepEqual(readFileSync(database), original);
+  const fixture = new DatabaseSync(database);
+  try {
+    initLibrary(fixture);
+    const record = {
+      ...stepReference(),
+      code: "TEST",
+      areas: ["01", "14"] as ("01" | "14")[],
+    };
+    saveReference(fixture, "personal:menu", 0, { ...record, title: "První" });
+    saveReference(fixture, "personal:menu", 1, { ...record, title: "Druhá" });
+    await reload();
+    answers.push(1, 1, 0);
+    openSource("01", "TEST");
+    await until(() => prompts.length === 4);
+    assert.deepEqual(prompts.slice(1), [
+      "TEST · Druhá",
+      "TEST · První",
+      "TEST · Druhá",
+    ]);
+    assert.ok(details[2]?.includes(csSources.revision + " · 1 / 2"));
+    fixture.exec("UPDATE library_meta SET version=77");
+    await reload();
+    assert.ok(
+      sourceMenu().some((i) => i.label === csSources.failed && !i.enabled),
+    );
+    assert.ok(!sourceMenu().some((i) => i.label === cs["01"]));
+    await click(t.add);
+    fixture.exec("UPDATE library_meta SET version=1");
+    await reload();
+    assert.ok(sourceMenu().some((i) => i.label === cs["01"]));
+  } finally {
+    fixture.close();
+  }
+  console.log(
+    "REFERENCE MENU OK · v4, exact history, reload, independent project access",
+  );
   assert.deepEqual(list()[0]?.versions, [1]);
   const edit = async (note: string) =>
     page.executeJavaScript(`(()=>{

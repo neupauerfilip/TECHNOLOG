@@ -1,3 +1,4 @@
+import { libraryMenu } from "./library-menu.mts";
 import {
   Menu,
   dialog,
@@ -33,6 +34,7 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
     (await page.executeJavaScript("document.documentElement.lang")) === "en"
       ? enProjects
       : csProjects;
+  const sources = libraryMenu(win, request, t === enProjects);
   let active:
     | { project: string; base: number; session: string; sequence: number }
     | undefined;
@@ -254,8 +256,13 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
     action: () => Promise<unknown>,
     enabled = true,
   ): Item => ({ label, enabled, click: () => void run(action) });
-  async function refresh() {
+  async function refresh(loadSources = false) {
     list = await request<ProjectList>({ kind: "list" });
+    if (loadSources) await sources.reload();
+    rebuild();
+  }
+  function rebuild() {
+    if (win.isDestroyed()) return;
     const entries: Item[] = list.map(
       ({ project, versions, drafts, conflicts }) => ({
         label: project.replaceAll("&", "&&"),
@@ -295,6 +302,7 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
           item(t.restore, restore),
         ],
       },
+      sources.template(rebuild),
     ]);
     win.setMenu(menu);
     win.setAutoHideMenuBar(false);
@@ -303,7 +311,7 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
   await page.executeJavaScript(
     `window.technologDirty=false;(${watchChanges.toString()})(document,()=>{window.technologDirty=true});void 0`,
   );
-  await refresh();
+  await refresh(true);
   title(t.none);
   const timer = setInterval(async () => {
     if (!active || busy || closing) return;
