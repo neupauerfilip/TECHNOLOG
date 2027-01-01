@@ -127,6 +127,10 @@ function Test-Shortcut([string]$Folder,[string]$Title) {
     $editor = Get-Process -Name TECHNOLOG -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe -and $_.MainWindowTitle -eq $Title } | Select-Object -First 1
     if ($timer.Elapsed.TotalSeconds -gt 55) { throw "Shortcut did not open $Title" }
   } until ($editor)
+  # Spouštěč kontroluje okno každých 150 ms. Nezavírat ho během prvního průchodu.
+  Start-Sleep -Milliseconds 350
+  $editor.Refresh()
+  if ($editor.HasExited -or $editor.MainWindowTitle -ne $Title) { throw "Shortcut window did not stay open: $Title" }
   if (!$editor.CloseMainWindow() -or !$editor.WaitForExit(15000)) { throw 'Editor did not exit' }
   for ($i=0; $i -lt 100 -and (Get-Process TechnologStart -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 100 }
   if (Get-Process TechnologStart -ErrorAction SilentlyContinue) { throw 'Launcher still running' }

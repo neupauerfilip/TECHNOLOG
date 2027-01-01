@@ -29,9 +29,24 @@ function Assert-TestTrace([string]$Expected) {
   $actual = @((Get-Content -LiteralPath $traceFile) | ForEach-Object { ($_ -split ' ')[1] }) -join ','
   if ($actual -ne $Expected) { throw "Unexpected launch sequence: $actual" }
 }
-Move-Item -LiteralPath $userRoot -Destination $backup
+function Move-TestFolder([string]$Source,[string]$Target) {
+  # Po ukončení editoru může Windows krátce držet adresář. Pouze ERROR_SHARING_VIOLATION.
+  $release = [Diagnostics.Stopwatch]::StartNew()
+  while ($true) {
+    try {
+      [System.IO.Directory]::Move($Source, $Target)
+      break
+    } catch {
+      $cause = $_.Exception.GetBaseException()
+      if ($cause.HResult -ne -2147024864 -or $release.Elapsed.TotalSeconds -ge 5) { throw }
+      Start-Sleep -Milliseconds 100
+    }
+  }
+  if ((Test-Path -LiteralPath $Source) -or !(Test-Path -LiteralPath $Target)) { throw 'Test folder move failed' }
+}
+Move-TestFolder $userRoot $backup
 try {
-  Move-Item -LiteralPath $fixture -Destination $userRoot
+  Move-TestFolder $fixture $userRoot
   Set-Content $modeFile 'hang' -Encoding utf8NoBOM
   Start-Process -FilePath $link
   $supervisor = Wait-TestProcess TechnologStart $launcherPath ''
@@ -65,19 +80,7 @@ try {
 
   $away = "$oldRoot-away"
   if (Test-Path $away) { throw 'Previous fixture target occupied' }
-  # Po ukončení editoru může Windows krátce držet adresář. Pouze ERROR_SHARING_VIOLATION.
-  $release = [Diagnostics.Stopwatch]::StartNew()
-  while ($true) {
-    try {
-      [System.IO.Directory]::Move($oldRoot, $away)
-      break
-    } catch {
-      $cause = $_.Exception.GetBaseException()
-      if ($cause.HResult -ne -2147024864 -or $release.Elapsed.TotalSeconds -ge 5) { throw }
-      Start-Sleep -Milliseconds 100
-    }
-  }
-  if ((Test-Path -LiteralPath $oldRoot) -or !(Test-Path -LiteralPath $away)) { throw 'Previous fixture not isolated' }
+  Move-TestFolder $oldRoot $away
   try {
     Start-Process -FilePath $link
     $message = Wait-TestProcess TechnologStart $launcherPath 'TECHNOLOG'
@@ -87,10 +90,13 @@ try {
     }
     Assert-TestTrace 'hang,exit,exit'
     Write-Host 'NATIVE NO PREVIOUS STOP OK'
-  } finally { Move-Item -LiteralPath $away -Destination $oldRoot }
+  } finally { Move-TestFolder $away $oldRoot }
+} catch {
+  Write-Host "Recovery test failed before cleanup: $($_.Exception.Message) $($_.ScriptStackTrace)"
+  throw
 } finally {
-  if (Test-Path $userRoot) { Move-Item -LiteralPath $userRoot -Destination $fixture }
-  Move-Item -LiteralPath $backup -Destination $userRoot
+  if (Test-Path $userRoot) { Move-TestFolder $userRoot $fixture }
+  Move-TestFolder $backup $userRoot
 }
 Test-Shortcut $appPath 'TECHNOLOG 0.0.2'
 node tools/installed.mts $appPath restore 0.0.2
