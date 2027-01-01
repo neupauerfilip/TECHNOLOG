@@ -186,3 +186,11 @@ Výchozí e73bab4. Commit 5e216d8 přidává do nabídky Odborné zdroje v deskt
 [Windows 53135225815](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53135225815) ověřil obsazený cíl, SQLITE_FULL, rollback, WAL, zámek zápisu, obnovu, zrušení a potvrzení v nabídce s automatickými odpověďmi, zákaz opakování, historii, vzhled, instalaci a obnovu aplikace. Na Windows i Linuxu prošlo všech 15 regresních sad. Bez změny webu, instalátoru a jádra stříhání.
 
 Další úkol 3B.5 je přidání prvního osobního zdroje ve vývojovém profilu. Ověřit povinná pole, volbu oblasti, ochranu základní vrstvy, výchozí neověřená práva, zrušení formuláře a načtení po restartu. Bez automatického schvalování, publikování nebo přenosu do výpočtů.
+
+## 3B.5 · 1. 1. 2027 · integration/desktop
+
+Výchozí fae76c6. Commit 0ec68fe doplňuje do desktop:projects formulář Odborné zdroje → Přidat vlastní zdroj. Bez změny schématu, jádra stříhání, webu a instalátoru. Postup a meze viz [LIBRARY-DESKTOP.md](LIBRARY-DESKTOP.md).
+
+[Windows 53140599163](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53140599163) ověřil povinná pole, volbu oblasti, zrušení, vytvoření, detail a v samostatném testu přečtení osobní citace po restartu Electronu. Ověřena ochrana základní vrstvy a neověřená práva, projekty, zálohy, vzhled, instalace a obnova. Na Linuxu i Windows prošlo 15 regresních sad. Zbývá ruční kontrola ergonomie a DPI.
+
+Další úkol 3B.6 je úprava vlastní citace jako nové revize s ochranou proti souběžnému přepisu, ověřením původní revize po restartu a zachováním všech údajů, které formulář nepokrývá. Neměnit vestavěný zdroj ani přenášet schválení na změněný obsah. Bez publikování a vazby na výpočty.

@@ -44,3 +44,11 @@ V odděleném profilu `npm run desktop:projects` otevři **Odborné zdroje → Z
 - Automatický soubor `before-library-<UUID>.techbackup` používá formát celé databáze z 3B.2. Obsahuje soukromá data bez šifrování. Uchovávej jej v bezpečí. Záloha na stejném disku nechrání před ztrátou disku. Běžná nabídka pro obnovu výběru projektů tento formát nepřijímá.
 - Před zápisem se záloha obnoví do nového dočasného souboru. Na něm proběhne založení tabulek a kontrola integrity. Teprve potom se stejné tabulky vytvoří v původní databázi, ověří a potvrdí. Při chybě před potvrzením se transakce vrací zpět. Záloha zůstává k dispozici, pokud předtím úspěšně vznikla.
 - V případě ztráty spojení po potvrzení použij **Načíst znovu** pro zjištění skutečného stavu. Opakování nepřepisuje existující knihovnu. Pro návrat ke starším datům použij restoreDatabase do nového souboru a zachovej původní profil. Bez automatického přepnutí nebo přepsání pozdějších projektů.
+
+## 3B.5 · Vložení vlastní citace
+
+Po založení knihovny ve vývojovém profilu otevři **Odborné zdroje → Přidat vlastní zdroj**. Vyplň označení a název, vyber jednu ze 16 oblastí. Vydání, rok, vydavatel a odkaz HTTPS jsou nepovinné. **Uložit zdroj** vytvoří první revizi. Otevři vybranou oblast a zvol položku se štítkem **Osobní**. Před odesláním lze formulář zavřít nebo zrušit klávesou Escape. Při chybě zápisu zůstávají pole vyplněná.
+
+- `src/desktop/citation-form.mts` vytváří místní modální okno bez Node, preloadu a přístupu k datům editoru. Dostane pouze texty rozhraní a názvy oblastí. Odkaz se nestahuje ani neotevírá.
+- Příkaz `addCitation` vyžaduje existující knihovnu. V transakci vytvoří nové osobní ID, přebírá jen povolená pole a opakuje validaci. Identifikátor, odborné schválení, oprávnění a vazby z formuláře nepřebírá. Výchozí stav je pouze citace, nezpracováno, právo šíření neověřeno. Neznámé údaje zůstanou prázdné.
+- Jednotlivé zápisy jsou samostatné, shodné označení neslouží jako klíč k přepisu jiného zdroje. Úpravy, slučování duplicit, přílohy a zapojení do výpočtů zatím nejsou v nabídce. Bez změny schématu. Předchozí sestavení 3B.4 umí uloženou citaci přečíst.
