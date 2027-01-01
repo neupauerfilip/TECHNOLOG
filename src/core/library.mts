@@ -141,3 +141,45 @@ export function personalCitation(input: Citation): Reference {
   validateReference(data);
   return data;
 }
+
+/** Předá izolovanému oknu pouze pole, která uživatel může upravit. */
+export function citationFields(r: Reference): Citation {
+  return {
+    code: r.code,
+    title: r.title,
+    area: r.areas[0]!,
+    edition: r.edition ?? "",
+    publisher: r.publisher ?? "",
+    year: r.year?.toString() ?? "",
+    url: r.url ?? "",
+  };
+}
+
+/** Zachová další oblasti a metadata mimo formulář. Změněný obsah vyžaduje nové ověření. */
+export function reviseCitation(
+  previous: Reference,
+  input: Citation,
+): Reference {
+  const next = personalCitation(input);
+  const fields = citationFields(previous);
+  const edited = citationFields(next);
+  if (
+    (Object.keys(fields) as (keyof Citation)[]).every(
+      (key) => fields[key] === edited[key],
+    )
+  )
+    return previous;
+  return {
+    ...previous,
+    code: next.code,
+    title: next.title,
+    edition: next.edition,
+    publisher: next.publisher,
+    year: next.year,
+    url: next.url,
+    areas: [...new Set([edited.area, ...previous.areas.slice(1)])],
+    status: "unprocessed",
+    distribution:
+      previous.distribution === "restricted" ? "restricted" : "unknown",
+  };
+}

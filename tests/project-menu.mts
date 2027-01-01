@@ -38,12 +38,14 @@ async function verify() {
   const prompts: string[] = [];
   const details: string[] = [];
   const answers: number[] = [];
+  const actions: string[][] = [];
   Object.assign(dialog, {
     showMessageBox: async (
       _win: unknown,
-      options: { message: string; detail?: string },
+      options: { message: string; detail?: string; buttons?: string[] },
     ) => {
       prompts.push(options.message);
+      actions.push(options.buttons ?? []);
       details.push(options.detail ?? "");
       return { response: answers.shift() ?? 0 };
     },
@@ -96,6 +98,7 @@ async function verify() {
   openSource("14", "occt-wasm");
   await until(() => details.length === 1);
   assert.match(details[0]!, /OcctKernel.getVolume/);
+  assert.ok(!actions[0]?.includes(csSources.edit));
   assert.deepEqual(readFileSync(database), original);
   const setup = async (answer: number) => {
     const button = sourceMenu().find((item) => item.label === csSources.setup);
@@ -118,10 +121,15 @@ async function verify() {
     ),
   );
   console.log("LIBRARY MENU SETUP OK · cancel, create, backup, repeat guard");
-  const formWindow = async () => {
-    const button = sourceMenu().find((item) => item.label === csSources.add);
-    assert.ok(button?.enabled);
-    button.click(button, win, {});
+  const formWindow = async (edit = false) => {
+    if (edit) {
+      answers.push(actions.at(-1)!.indexOf(csSources.edit));
+      openSource("04", "MOJE-1");
+    } else {
+      const button = sourceMenu().find((item) => item.label === csSources.add);
+      assert.ok(button?.enabled);
+      button.click(button, win, {});
+    }
     for (let i = 0; i < 200; i++) {
       const child = win.getChildWindows()[0];
       if (
@@ -173,6 +181,102 @@ async function verify() {
   assert.ok(details.at(-1)?.includes(csSources.unknown));
   assert.ok(details.at(-1)?.includes(csSources.unprocessed));
   console.log("PERSONAL CITATION UI OK · cancel, validation, create, detail");
+  const canceled = await formWindow(true);
+  await canceled.webContents.executeJavaScript(
+    "document.forms[0].elements.title.value='NEULOŽIT';setTimeout(()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})),10);void 0",
+  );
+  await until(() => canceled.isDestroyed());
+  assert.deepEqual(
+    executeProject(database, { kind: "references", query: "NEULOŽIT" }),
+    [],
+  );
+  const firstEdit = await formWindow(true);
+  assert.deepEqual(
+    await firstEdit.webContents.executeJavaScript(
+      "Object.fromEntries(new FormData(document.forms[0]))",
+    ),
+    {
+      code: "MOJE-1",
+      title: "Vlastní příručka",
+      area: "04",
+      year: "2026",
+      edition: "2",
+      publisher: "Dílna",
+      url: "https://example.org",
+    },
+  );
+  const submitTitle = (title: string) =>
+    `document.forms[0].elements.title.value=${JSON.stringify(title)};setTimeout(()=>document.forms[0].requestSubmit(),10);void 0`;
+  await firstEdit.webContents.executeJavaScript(
+    submitTitle("Změněná příručka"),
+  );
+  await until(() => firstEdit.isDestroyed());
+  const historyStart = prompts.length;
+  answers.push(1, 1, 0);
+  openSource("04", "MOJE-1");
+  await until(() => prompts.length === historyStart + 3);
+  assert.deepEqual(prompts.slice(historyStart), [
+    "MOJE-1 · Změněná příručka",
+    "MOJE-1 · Vlastní příručka",
+    "MOJE-1 · Změněná příručka",
+  ]);
+  assert.ok(!actions.at(-2)?.includes(csSources.edit));
+  const stale = await formWindow(true);
+  const current = executeProject(database, {
+    kind: "references",
+    query: "MOJE-1",
+  }) as { id: string; revision: number }[];
+  const concurrent = {
+    code: "MOJE-1",
+    title: "Jiný zápis",
+    area: "04" as const,
+    year: "",
+    edition: "",
+    publisher: "",
+    url: "",
+  };
+  executeProject(database, {
+    kind: "editCitation",
+    id: current[0]!.id,
+    revision: 2,
+    input: concurrent,
+  });
+  await stale.webContents.executeJavaScript(submitTitle("Rozepsaná změna"));
+  for (let i = 0; i < 100; i++) {
+    if (
+      await stale.webContents.executeJavaScript(
+        "!!document.querySelector('output').textContent",
+      )
+    )
+      break;
+    await wait(50);
+  }
+  assert.deepEqual(
+    await stale.webContents.executeJavaScript(
+      "[document.forms[0].elements.title.value,document.querySelector('output').textContent,document.querySelector('button[type=submit]').textContent]",
+    ),
+    ["Rozepsaná změna", csSources.conflict, csSources.saveCopy],
+  );
+  await stale.webContents.executeJavaScript(
+    "setTimeout(()=>document.forms[0].requestSubmit(),10);void 0",
+  );
+  await until(() => stale.isDestroyed());
+  const after = executeProject(database, {
+    kind: "references",
+    query: "MOJE-1",
+  }) as { id: string; revision: number; title: string }[];
+  assert.equal(after.length, 2);
+  assert.equal(
+    after.find((row) => row.id === current[0]!.id)?.title,
+    "Jiný zápis",
+  );
+  assert.equal(
+    after.find((row) => row.revision === 1)?.title,
+    "Rozepsaná změna",
+  );
+  console.log(
+    "CITATION REVISION UI OK · prefill, history, concurrent edit, save copy",
+  );
   prompts.length = 0;
   details.length = 0;
   const fixture = new DatabaseSync(database);

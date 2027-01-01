@@ -4,7 +4,7 @@ import {
   type BrowserWindow,
   type MenuItemConstructorOptions as Item,
 } from "electron";
-import { areas, type Reference } from "../core/library.mts";
+import { areas, citationFields, type Reference } from "../core/library.mts";
 import { cs, en, csSources, enSources } from "../i18n/library.mts";
 import type { Entry } from "../storage/library.mts";
 import type { connectProjects } from "./project-client.mts";
@@ -33,7 +33,10 @@ export function libraryMenu(
       failed = true;
     }
   }
-  async function show(entry: Summary) {
+  async function show(
+    entry: Summary,
+    run: (action: () => Promise<void>) => void,
+  ) {
     let revision = entry.revision;
     while (!win.isDestroyed()) {
       const current = await request<Entry | undefined>({
@@ -64,6 +67,8 @@ export function libraryMenu(
       const buttons = [t.close];
       if (revision > 1) buttons.push(t.previous);
       if (revision < entry.revision) buttons.push(t.next);
+      if (revision === entry.revision && entry.id.startsWith("personal:"))
+        buttons.push(t.edit);
       const { response } = await dialog.showMessageBox(win, {
         message: r.code + " · " + r.title,
         detail,
@@ -73,7 +78,10 @@ export function libraryMenu(
       });
       if (buttons[response] === t.previous) revision--;
       else if (buttons[response] === t.next) revision++;
-      else break;
+      else {
+        if (buttons[response] === t.edit) run(() => write(current));
+        break;
+      }
     }
   }
   async function create() {
@@ -102,11 +110,27 @@ export function libraryMenu(
       detail: t.saved + "\n" + path,
     });
   }
-  async function add() {
-    const saved = await collectCitation(win, t, labels, english, (input) =>
-      request({ kind: "addCitation", input }),
+  async function write(entry?: Entry) {
+    const saved = await collectCitation(
+      win,
+      t,
+      labels,
+      english,
+      (input) => request({ kind: "addCitation", input }),
+      entry
+        ? {
+            initial: citationFields(entry.data),
+            submit: (input) =>
+              request({
+                kind: "editCitation",
+                id: entry.id,
+                revision: entry.revision,
+                input,
+              }),
+          }
+        : undefined,
     );
-    if (saved) await reload();
+    if (saved || entry) await reload();
   }
   function template(
     refresh: () => void,
@@ -128,7 +152,7 @@ export function libraryMenu(
               .join(" · ")
               .replaceAll("&", "&&"),
             click: () =>
-              void show(e).catch(() => {
+              void show(e, run).catch(() => {
                 if (!win.isDestroyed())
                   void dialog.showMessageBox(win, {
                     type: "error",
@@ -140,7 +164,7 @@ export function libraryMenu(
     }
     if (!failed && personal)
       submenu.unshift(
-        { label: t.add, click: () => run(add) },
+        { label: t.add, click: () => run(write) },
         { type: "separator" },
       );
     submenu.push({ type: "separator" });

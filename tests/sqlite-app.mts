@@ -117,25 +117,43 @@ async function verify(): Promise<void> {
     try {
       if (mode === "recover") {
         await client.request({ kind: "setupLibrary" });
-        await client.request({
+        const input = {
+          code: "RESTART",
+          title: "Zkouška knihovny",
+          area: "14" as const,
+          edition: "",
+          publisher: "",
+          year: "",
+          url: "",
+        };
+        const created = await client.request<{ id: string; revision: number }>({
           kind: "addCitation",
-          input: {
-            code: "RESTART",
-            title: "Zkouška knihovny",
-            area: "14",
-            edition: "",
-            publisher: "",
-            year: "",
-            url: "",
-          },
+          input,
+        });
+        await client.request({
+          kind: "editCitation",
+          ...created,
+          input: { ...input, title: "Nové znění" },
         });
       } else {
         const rows = await client.request<
           { id: string; title: string; revision: number }[]
         >({ kind: "references", query: "RESTART" });
         assert.equal(rows.length, 1);
-        assert.equal(rows[0]?.title, "Zkouška knihovny");
-        assert.equal(rows[0]?.revision, 1);
+        assert.equal(rows[0]?.title, "Nové znění");
+        assert.equal(rows[0]?.revision, 2);
+        for (const [revision, title] of [
+          [1, "Zkouška knihovny"],
+          [2, "Nové znění"],
+        ] as const) {
+          const record: { data: { title: string } } = await client.request({
+            kind: "reference",
+            id: rows[0]!.id,
+            revision,
+          });
+          assert.equal(record.data.title, title);
+        }
+        console.log("CITATION REVISION RESTART OK");
         assert.match(rows[0]!.id, /^personal:/);
         console.log("PERSONAL CITATION RESTART OK");
       }

@@ -228,7 +228,59 @@ try {
     evidence: null,
   });
   assert.deepEqual(readReference(db, baseId, 1)?.data, api);
+  const edit = { kind: "editCitation" as const, ...created, input };
+  assert.deepEqual(executeProject(path, edit), created);
+  assert.throws(
+    () => executeProject(path, { ...edit, id: baseId }),
+    /INVALID_REFERENCE_KEY/,
+  );
+  assert.throws(
+    () => executeProject(path, { ...edit, revision: 0 }),
+    /INVALID_REFERENCE_KEY/,
+  );
+  assert.throws(
+    () => executeProject(path, { ...edit, input: { ...input, title: " " } }),
+    /INVALID_REFERENCE/,
+  );
+  assert.equal(readReference(db, created.id, 2), undefined);
+  assert.deepEqual(readReference(db, baseId, 1)?.data, api);
+  const rich: Reference = {
+    ...api,
+    availability: "full",
+    areas: ["01", "14"],
+    status: "approved",
+    distribution: "permitted",
+    evidence: "TEST",
+  };
+  const richId = "personal:review";
+  saveReference(db, richId, 0, rich);
+  const update = { ...edit, id: richId, input: forged };
+  assert.deepEqual(executeProject(path, update), { id: richId, revision: 2 });
+  assert.deepEqual(readReference(db, richId, 1)?.data, rich);
+  assert.deepEqual(readReference(db, richId, 2)?.data, {
+    ...rich,
+    code: "TEST",
+    title: "Vlastní zdroj",
+    areas: ["04", "14"],
+    edition: null,
+    url: null,
+    status: "unprocessed",
+    distribution: "unknown",
+  });
+  assert.throws(() => executeProject(path, update), /REFERENCE_CONFLICT/);
+  assert.equal(readReference(db, richId, 3), undefined);
+  const restricted = { ...rich, distribution: "restricted" as const };
+  saveReference(db, "personal:private", 0, restricted);
+  executeProject(path, { ...edit, id: "personal:private" });
+  assert.equal(
+    readReference(db, "personal:private", 2)?.data.distribution,
+    "restricted",
+  );
+  console.log(
+    "CITATION REVISION OK · history, conflict, metadata, approval, restricted rights",
+  );
   db.exec("UPDATE library_meta SET version=2");
+  assert.throws(() => executeProject(path, edit), /LIBRARY_SCHEMA/);
   assert.throws(() => executeProject(path, add), /LIBRARY_SCHEMA/);
   console.log("PERSONAL CITATION OK · validation, defaults, isolated base");
   assert.throws(() => executeProject(path, listCommand), /LIBRARY_SCHEMA/);

@@ -2,14 +2,15 @@ import { BrowserWindow } from "electron";
 import type { Area, Citation } from "../core/library.mts";
 import type { csSources } from "../i18n/library.mts";
 
-/** Izolovaný formulář. Elektron předává jen překlady, žádné záznamy z databáze. */
+/** Izolovaný formulář. Přijímá překlady a pouze upravitelná pole citace. */
 function render(
   t: typeof csSources,
   labels: Record<Area, string>,
   lang: string,
+  initial: Citation | null,
 ) {
   document.documentElement.lang = lang;
-  document.title = t.add;
+  document.title = initial ? t.editTitle : t.add;
   const policy = document.createElement("meta");
   policy.httpEquiv = "Content-Security-Policy";
   policy.content =
@@ -33,12 +34,13 @@ function render(
     el.textContent = value;
     form.append(el);
   }
-  heading("h1", t.add);
+  heading("h1", document.title);
   function field(key: keyof Citation, max: number, parent: HTMLElement = form) {
     const label = document.createElement("label");
     label.textContent = t[key];
     const input = document.createElement("input");
     input.name = key;
+    input.value = initial?.[key] ?? "";
     input.maxLength = max;
     if (key === "code" || key === "title") {
       input.required = true;
@@ -51,13 +53,14 @@ function render(
   const code = field("code", 80);
   field("title", 240);
   const category = document.createElement("label");
-  category.textContent = t.area;
+  category.textContent = initial ? t.primary : t.area;
   const area = document.createElement("select");
   area.name = "area";
   area.required = true;
   area.add(new Option(t.choose, ""));
   for (const key of (Object.keys(labels) as Area[]).sort())
     area.add(new Option(labels[key], key));
+  if (initial) area.value = initial.area;
   category.append(area);
   form.append(category);
   heading("h2", t.optional);
@@ -71,7 +74,7 @@ function render(
   const url = field("url", 2048);
   url.type = "url";
   url.pattern = "[Hh][Tt][Tt][Pp][Ss]://.+";
-  heading("p", t.hint);
+  heading("p", initial ? t.editHint : t.hint);
   const status = document.createElement("output");
   status.setAttribute("role", "alert");
   form.append(status);
@@ -81,7 +84,7 @@ function render(
   cancel.type = "button";
   cancel.textContent = t.cancel;
   save.type = "submit";
-  save.textContent = t.save;
+  save.textContent = initial ? t.saveRevision : t.save;
   footer.append(cancel, save);
   form.append(footer);
   document.body.append(form);
@@ -89,11 +92,12 @@ function render(
 }
 
 /** Po neúspěšném zápisu zachová všechny vyplněné hodnoty. */
-function waitForInput(error: string) {
+function waitForInput(error: string, copyLabel: string) {
   const form = document.querySelector("form")!;
   const cancel = form.querySelector<HTMLButtonElement>("button[type=button]")!;
   const save = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
   form.querySelector("output")!.textContent = error;
+  if (copyLabel) save.textContent = copyLabel;
   save.disabled = false;
   cancel.disabled = false;
   return new Promise((resolve) => {
@@ -119,6 +123,7 @@ export async function collectCitation(
   labels: Record<Area, string>,
   english: boolean,
   save: (input: Citation) => Promise<unknown>,
+  edit?: { initial: Citation; submit: (input: Citation) => Promise<unknown> },
 ) {
   const win = new BrowserWindow({
     parent,
@@ -144,23 +149,33 @@ export async function collectCitation(
   );
   try {
     await win.loadURL("about:blank");
-    const args = [t, labels, english ? "en" : "cs"]
+    const args = [t, labels, english ? "en" : "cs", edit?.initial ?? null]
       .map((x) => JSON.stringify(x))
       .join(",");
     await page.executeJavaScript(`(${render.toString()})(${args})`);
     let error = "";
+    let copy = false;
     while (!win.isDestroyed()) {
       const pending = page.executeJavaScript(
-        `(${waitForInput.toString()})(${JSON.stringify(error)})`,
+        `(${waitForInput.toString()})(${JSON.stringify(error)},${JSON.stringify(copy ? t.saveCopy : "")})`,
       );
       if (!error) win.show();
       const input: Citation | null = await Promise.race([pending, closed]);
       if (!input || win.isDestroyed()) return false;
       try {
-        await save(input);
+        if (edit && !copy) await edit.submit(input);
+        else await save(input);
         return true;
-      } catch {
-        error = t.saveFailed;
+      } catch (cause) {
+        if (
+          edit &&
+          !copy &&
+          cause instanceof Error &&
+          cause.message === "REFERENCE_CONFLICT"
+        ) {
+          copy = true;
+          error = t.conflict;
+        } else error = t.saveFailed;
       }
     }
     return false;

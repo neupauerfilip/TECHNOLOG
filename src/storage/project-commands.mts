@@ -22,6 +22,7 @@ import {
 } from "./library.mts";
 import {
   personalCitation,
+  reviseCitation,
   type Citation,
   type Area,
 } from "../core/library.mts";
@@ -30,6 +31,7 @@ export type Source =
   | { project: string; kind: "version"; number: number }
   | { project: string; kind: "draft"; session: string };
 export type Command =
+  | { kind: "editCitation"; id: string; revision: number; input: Citation }
   | { kind: "addCitation"; input: Citation }
   | { kind: "libraryStatus" }
   | { kind: "references"; query?: string; area?: Area }
@@ -113,10 +115,34 @@ export function executeProject(path: string, c: Command) {
   });
   try {
     const version = db.prepare("PRAGMA user_version").get()?.user_version;
-    if (c.kind === "addCitation") {
+    if (c.kind === "addCitation" || c.kind === "editCitation") {
       db.exec("PRAGMA trusted_schema=OFF; BEGIN IMMEDIATE");
       try {
         if (!hasLibrary(db)) throw Error("LIBRARY_REQUIRED");
+        if (c.kind === "editCitation") {
+          if (
+            !/^personal:[a-zA-Z0-9_-]+$/.test(c.id) ||
+            !Number.isSafeInteger(c.revision) ||
+            c.revision < 1
+          )
+            throw Error("INVALID_REFERENCE_KEY");
+          const latest = db
+            .prepare(
+              "SELECT max(revision) AS revision FROM library_sources WHERE id=?",
+            )
+            .get(c.id);
+          if (latest?.revision !== c.revision)
+            throw Error("REFERENCE_CONFLICT");
+          const current = readReference(db, c.id, c.revision);
+          if (!current) throw Error("REFERENCE_MISSING");
+          const edited = reviseCitation(current.data, c.input);
+          const revision =
+            edited === current.data
+              ? c.revision
+              : saveReference(db, c.id, c.revision, edited);
+          db.exec("COMMIT");
+          return { id: c.id, revision };
+        }
         const data = personalCitation(c.input);
         const id = "personal:" + randomUUID();
         const revision = saveReference(db, id, 0, data);

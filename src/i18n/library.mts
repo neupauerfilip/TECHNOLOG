@@ -37,6 +37,15 @@ export const en: Record<keyof typeof cs, string> = {
 
 export const csSources = {
   menu: "Odborné zdroje",
+  edit: "Upravit",
+  editTitle: "Upravit citaci",
+  saveRevision: "Uložit novou revizi",
+  editHint:
+    "Původní znění zůstane v historii. Změněná citace bude čekat na nové ověření.",
+  conflict:
+    "Zdroj se mezitím změnil. Rozepsané údaje můžete uložit jako samostatnou citaci nebo zrušit a otevřít aktuální znění.",
+  saveCopy: "Uložit jako kopii",
+  primary: "Hlavní oblast",
   add: "Přidat vlastní zdroj",
   code: "Označení",
   title: "Název",
@@ -84,6 +93,14 @@ export const csSources = {
 };
 export const enSources: Record<keyof typeof csSources, string> = {
   menu: "Technical references",
+  edit: "Edit",
+  editTitle: "Edit citation",
+  saveRevision: "Save new revision",
+  editHint: "The original stays in the history. Changes require a new review.",
+  conflict:
+    "This source has changed. Save the entered fields as a separate citation or cancel and reopen the latest revision.",
+  saveCopy: "Save as copy",
+  primary: "Primary category",
   add: "Add personal source",
   code: "Identifier",
   title: "Title",
