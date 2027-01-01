@@ -142,3 +142,7 @@ Zatím pouze testovací profil. Název vybírá test, běžný editor nemá dial
 ## 3A.8 · Automatické ukládání a obnova po přerušení zápisu
 
 [Windows 52953227185](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52953227185) ověřil be7fbbc. Po dvou změnách poznámky nad C vznikl oddělený snímek. Další proces Node byl ukončen během nové transakce po zápisu stránek před COMMIT. Po obnově žurnálu se v Electronu otevřela poslední potvrzená kopie a všech pět původních archivů. Ověřeno pořadí, izolace relací a kontrola otisku. Na Windows prošla instalace i obnova, na Linuxu zkouška v Chromium a na obou systémech 15 regresních sad. Zkouška nezachrání změnu před prvním úspěšným zápisem. Další krok je 3A.9, přenos záloh projektů mezi databázemi.
+
+## 3A.9 · Záloha projektových dat
+
+[Windows 52954003822](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/52954003822) ověřil 6714b6c. Dvě samostatné lokální databáze ověřily úplný i výběrový přenos projektů, náhled, shodu po opětovném exportu, ochranu proti přepsání existujícího souboru, bezpečnostní kopii před náhradou a návrat po chybě během obnovy. Prošlo 15 sad na každém systému. Přenos na dvou fyzických počítačích dosud neověřen. Formát .techbackup v1 pro projektová data má limit 128 MiB a neobsahuje samostatné knihovny ani nastavení. Další krok je 3A.10, ovládání ve vývojovém desktopu.
