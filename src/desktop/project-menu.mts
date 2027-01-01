@@ -72,6 +72,7 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
     page.executeJavaScript("window.technologActive===opts") as Promise<boolean>;
   const snapshot = async () => {
     const data: unknown = await page.executeJavaScript(`(()=>{
+ window.technologSnapshotData=JSON.stringify(projectData());
  const bytes=archive();let text="";
  for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));
  window.technologSnapshot=opts;
@@ -83,7 +84,7 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
   const bind = async (project: string, base: number) => {
     if (
       !(await page.executeJavaScript(
-        "window.technologActive=window.technologSnapshot;window.technologActive===opts",
+        "window.technologActive=window.technologSnapshot;window.technologSaved=window.technologSnapshotData;window.technologActive===opts",
       ))
     ) {
       active = undefined;
@@ -99,6 +100,12 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
       title(t.switch);
       return;
     }
+    if (
+      await page.executeJavaScript(
+        "window.technologSaved===JSON.stringify(projectData())",
+      )
+    )
+      return;
     const current = active;
     const archive = await snapshot();
     if (!(await same())) throw Error("PROJECT_CHANGED");
@@ -107,6 +114,9 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
       value: { ...current, sequence: ++current.sequence, archive },
     });
     if (!saved) throw Error("DRAFT_FAILED");
+    await page.executeJavaScript(
+      "window.technologSaved=window.technologSnapshotData;void 0",
+    );
     title(t.autosaved);
   };
   const copy = async (project: string, id: string) => {
@@ -157,6 +167,7 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
  const before=opts;
  await load(new File([Uint8Array.from(atob("${encoded}"),c=>c.charCodeAt(0))],"projekt.tech"));
  window.technologSnapshot=opts;
+ window.technologSnapshotData=JSON.stringify(projectData());
  return before!==opts;
  })()`);
     if (!ok) throw Error("OPEN_FAILED");
@@ -255,8 +266,13 @@ export async function attachProjects(win: BrowserWindow, profile: string) {
             ),
           ),
           ...drafts.map(({ session, base }, i) =>
-            item(t.draft + " " + base + " · " + (i + 1), () =>
-              open({ kind: "draft", project, session }),
+            item(
+              t.draft +
+                " " +
+                base +
+                " · " +
+                drafts.slice(i).filter((d) => d.base === base).length,
+              () => open({ kind: "draft", project, session }),
             ),
           ),
           ...conflicts.map(({ id }, i) =>

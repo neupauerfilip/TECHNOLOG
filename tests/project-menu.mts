@@ -87,6 +87,7 @@ async function verify() {
   const copy = "Páka · " + t.label;
   await click(copy, t.version + " 1");
   assert.equal(await page.executeJavaScript("opts.note"), "Jiná práce");
+  assert.equal(list().find((p) => p.project === "Páka")?.drafts.length, 1);
   await click("Páka", t.draft + " 1 · 1");
   assert.equal(await page.executeJavaScript("opts.note"), "Automatická kopie");
   await click(t.backup);
