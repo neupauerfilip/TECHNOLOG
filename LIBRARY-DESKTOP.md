@@ -69,4 +69,25 @@ V profilu `npm run desktop:projects` otevři **Odborné zdroje → Vyhledat zdro
 - Kliknutí otevře detail konkrétního záznamu. Enter v poli otevře první výsledek, Escape zavře hledání. Přes detail lze procházet starší revize. U osobních záznamů lze zahájit úpravy stejně jako z původní nabídky.
 - Hledá se souvislá část jednoho pole poslední revize. Při shodě označení i názvu se přidá pořadové číslo v závorce. Rozlišuje výsledky pouze v daném seznamu. Výběr se váže ke skutečnému ID a revizi, nikoli k textu nebo pořadí po filtraci.
 - Příkaz referenceIndex načte při každém otevření aktuální snímek v režimu pouze pro čtení. Izolované okno dostane bibliografický přehled a vyhledávací výrazy. Nepřebírá doklady, přílohy ani připojení k databázi. Po otevření se filtry uplatňují lokálně bez dalších dotazů. Souběžné změny se projeví při novém otevření. Bez změny schématu.
-- Zatím se načítá celý seznam. Před nasazením rozsáhlých katalogů zbývá změřit paměť a odezvu a podle výsledku upravit načítání a vykreslení.
+
+## 3B.8 · Velké seznamy
+
+V oblasti s více než 20 zdroji použij **Zobrazit všechny**. Hledání se otevře s vybranou oblastí. Kratší nabídky dál otevírají detail přímo. Filtry prohledávají všechny záznamy a po každé změně zobrazí první stránku.
+
+- Šipka dolů z pole hledání vybere první položku. Šipky nahoru a dolů procházejí i hranice stránek. Page Up a Page Down přejdou na začátek sousední stránky. Home a End v seznamu vyberou první a poslední shodu. Enter otevře vybraný zdroj.
+- Okno vykreslí nejvýše 50 položek. Zachovává indexy do původního snímku. V paměti zůstává celý index a při každém dotazu se prochází lineárně. Pro podstatně větší data znovu změř přenos a paměť před případným přesunem filtrů do databáze.
+
+### Měření v Chromium na Linuxu
+
+Syntetický katalog 5 000 citací ze dvou oblastí, okno 820 × 610 px. Ve třech nových stránkách se měřil první přenos do stránky a rozložení bez spuštění prohlížeče a bez SQLite. Poté následovalo vždy pět dotazů od „p“ po „priru“, všechny s 5 000 výsledky. Čas filtru zahrnuje událost input a vynucení rozložení přes scrollHeight.
+
+| Medián | 3B.7 | 3B.8 |
+|---|---:|---:|
+| První zobrazení, 3 měření | 455,84 ms | 170,82 ms |
+| Filtr, 15 měření | 322,2 ms | 5,4 ms |
+| Počet tlačítek ve výsledcích | 5 000 | 50 |
+| embedderHeapUsedSize po uvolnění paměti | 56,01 MiB | 1,18 MiB |
+
+Údaj z CDP Runtime.getHeapUsage zachycuje jen část paměti. JavaScriptová halda zůstala přibližně 6 MB. Výsledky platí pro tento test. Regrese kontroluje počet položek, výběr a ovládání bez pevného časového limitu odezvy.
+
+Na Windows v GitHub Actions měřil tests/project-menu.mts nad dočasnou SQLite s 5 000 přidanými citacemi obnovu nabídky (50 ms), otevření hledání včetně načtení indexu a čekání na připravené okno (216 ms) a filtr „zkusebni“ včetně rozložení (5,3 ms). Jediný běh, časy otevření zahrnují interval kontroly připravenosti. Po výběru na sté stránce se otevřel LOAD-4999.

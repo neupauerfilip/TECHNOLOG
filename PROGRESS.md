@@ -210,3 +210,11 @@ Výchozí 90ae6b7. Commit 70bf6e7 přidává Odborné zdroje → Vyhledat zdroj 
 [Windows 53158178515](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53158178515) ověřil index, hledání v Electronu, české dotazy, filtr, prázdný výsledek, reset, shodná označení, historii, zrušení, vzhled, instalaci a obnovu. Windows i Linux po 15 regresních sadách. V Chromium navíc ověřeno samostatné vykreslení při 820 a 370 px se syntetickými duplicitami, včetně výběru po filtraci.
 
 Navazuje 3B.8. Změřit načítání a filtrování na větším syntetickém katalogu, omezit počet současně vykreslených položek podle výsledků a zachovat výběr podle ID i klávesnicí. Bez importu soukromých dokumentů či odhadovaných odborných hodnot.
+
+## 3B.8 · 1. 1. 2027 · integration/desktop
+
+Výchozí a4bf5e5. Commit db8466a omezuje vykreslení na 50 výsledků, podporuje průchod klávesnicí a pro oblasti nad 20 zdrojů otevírá hledání s předvolenou oblastí. Index se nadále načítá celý. Schéma, veřejný web, instalátor a stříhání beze změny.
+
+[Windows 53162228998](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53162228998) prošel včetně Electronu se SQLite, výběru LOAD-4999, vizuální kontroly, instalace a obnovy. Otevření hledání 216 ms a filtr 5,3 ms v jednom běhu s 5 000 přidanými citacemi. Na Linuxu i Windows prošlo 15 regresních sad a navíc tests/reference-results.mts při šířkách 820 a 370 px. Medián filtru v samostatném testu Chromium na Linuxu klesl z 322,2 na 5,4 ms. Podmínky a omezení viz [LIBRARY-DESKTOP.md](LIBRARY-DESKTOP.md).
+
+Navržený další krok 3B.9 je otestovat datový model vlastní materiálové karty s vazbou na konkrétní revizi zdroje, jednotkami a chybějícími hodnotami. Nejprve v izolovaných testech bez migrace a bez napojení na výpočty stříhání.
