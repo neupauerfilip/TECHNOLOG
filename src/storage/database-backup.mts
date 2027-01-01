@@ -16,6 +16,11 @@ import { dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createProjectStore } from "./projects.mts";
 import { initLibrary } from "./library.mts";
+import {
+  hasMaterialStore,
+  initMaterialStore,
+  verifyMaterialHistory,
+} from "./material.mts";
 import { validateReference } from "../core/library.mts";
 import { readDraft } from "./drafts.mts";
 
@@ -48,6 +53,8 @@ function inspect(path: string) {
       )
       .get();
     if (library) initLibrary(model);
+    const materials = hasMaterialStore(db);
+    if (materials) initMaterialStore(model);
     if (schema(model) !== schema(db)) throw Error("UNKNOWN_SCHEMA");
     if (
       db.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||
@@ -55,6 +62,7 @@ function inspect(path: string) {
     )
       throw Error("DAMAGED_DATABASE");
     if (library) {
+      if (materials) verifyMaterialHistory(db);
       const versions = db.prepare("SELECT version FROM library_meta").all();
       if (versions.length !== 1 || versions[0]?.version !== 1)
         throw Error("LIBRARY_SCHEMA");

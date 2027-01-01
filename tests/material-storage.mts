@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createProjectStore } from "../src/storage/projects.mts";
+import { initLibrary, saveReference } from "../src/storage/library.mts";
+import { personalCitation } from "../src/core/library.mts";
+import {
+  backupDatabase,
+  restoreDatabase,
+} from "../src/storage/database-backup.mts";
+import {
+  initMaterialStore,
+  readMaterial,
+  saveMaterial,
+  materialSources,
+} from "../src/storage/material.mts";
+import type { MaterialCard } from "../src/core/material.mts";
+
+const folder = mkdtempSync(join(tmpdir(), "TECH-karta-"));
+const path = join(folder, "test.sqlite");
+const db = new DatabaseSync(path);
+const id = "personal:card";
+const card: MaterialCard = {
+  name: "TEST",
+  designations: [],
+  records: [
+    {
+      property: "E",
+      unit: "MPa",
+      scope: {},
+      value: { kind: "indicative", amount: 1 },
+      source: { id: "personal:test", revision: 1, location: "TEST" },
+    },
+  ],
+};
+try {
+  createProjectStore(db);
+  assert.throws(() => initMaterialStore(db), /LIBRARY_REQUIRED/);
+  initLibrary(db);
+  assert.equal(readMaterial(db, id, 1), undefined);
+  assert.throws(() => saveMaterial(db, id, 0, card), /MATERIAL_STORE_REQUIRED/);
+  initMaterialStore(db);
+  assert.throws(() => saveMaterial(db, id, 0, card), /MATERIAL_SOURCE_MISSING/);
+  saveReference(
+    db,
+    "personal:test",
+    0,
+    personalCitation({
+      code: "TEST",
+      title: "A",
+      area: "01",
+      publisher: "",
+      year: "",
+      edition: "",
+      url: "",
+    }),
+  );
+  assert.throws(() => saveMaterial(db, "base:card", 0, card), /MATERIAL_KEY/);
+  assert.equal(saveMaterial(db, id, 0, card), 1);
+  const other = new DatabaseSync(path);
+  try {
+    assert.equal(saveMaterial(other, id, 1, { ...card, name: "TEST 2" }), 2);
+    assert.throws(() => saveMaterial(db, id, 1, card), /MATERIAL_CONFLICT/);
+  } finally {
+    other.close();
+  }
+  assert.deepEqual(readMaterial(db, id, 1), card);
+  assert.equal(readMaterial(db, id, 3), undefined);
+  const out = path + ".techbackup";
+  await backupDatabase(db, out);
+  await restoreDatabase(out, path + ".copy");
+  const restored = new DatabaseSync(path + ".copy", { readOnly: true });
+  try {
+    assert.deepEqual(readMaterial(restored, id, 1), card);
+    assert.equal(readMaterial(restored, id, 2)?.name, "TEST 2");
+    assert.equal(
+      materialSources(restored, readMaterial(restored, id, 2)!)[0]?.status,
+      "found",
+    );
+  } finally {
+    restored.close();
+  }
+  db.exec("DELETE FROM library_sources");
+  await assert.rejects(
+    backupDatabase(db, out + ".broken"),
+    /MATERIAL_SOURCE_MISSING/,
+  );
+  assert.ok(!existsSync(out + ".broken"));
+  db.exec("DELETE FROM library_materials_v1 WHERE revision=1");
+  await assert.rejects(backupDatabase(db, out + ".gap"), /MATERIAL_HISTORY/);
+  console.log(
+    "MATERIAL STORAGE OK · revisions, conflict, restore, dangling reference, gap",
+  );
+} finally {
+  db.close();
+  rmSync(folder, { recursive: true, force: true });
+}
