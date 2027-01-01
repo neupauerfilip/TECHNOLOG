@@ -194,3 +194,11 @@ Výchozí fae76c6. Commit 0ec68fe doplňuje do desktop:projects formulář Odbor
 [Windows 53140599163](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53140599163) ověřil povinná pole, volbu oblasti, zrušení, vytvoření, detail a v samostatném testu přečtení osobní citace po restartu Electronu. Ověřena ochrana základní vrstvy a neověřená práva, projekty, zálohy, vzhled, instalace a obnova. Na Linuxu i Windows prošlo 15 regresních sad. Zbývá ruční kontrola ergonomie a DPI.
 
 Další úkol 3B.6 je úprava vlastní citace jako nové revize s ochranou proti souběžnému přepisu, ověřením původní revize po restartu a zachováním všech údajů, které formulář nepokrývá. Neměnit vestavěný zdroj ani přenášet schválení na změněný obsah. Bez publikování a vazby na výpočty.
+
+## 3B.6 · 1. 1. 2027 · integration/desktop
+
+Výchozí 4f7942a. Commit a412771 umožňuje upravovat poslední revizi osobní citace. Původní znění, vedlejší oblasti a metadata zůstávají zachovány. Změněný obsah vyžaduje nové ověření. Při souběžné úpravě lze uložit pole formuláře samostatně. Bez změny schématu, jádra stříhání a webu. Viz [LIBRARY-DESKTOP.md](LIBRARY-DESKTOP.md).
+
+[První běh](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53150895332) ověřil revize, ale při úklidu instalačního testu narazil na zamčenou složku. Původní příčina před úklidem není potvrzená. a128678 upravuje jen testy, ověřuje trvání okna, zaznamenává chybu před úklidem a omezeně opakuje přesun při zámku. [Druhý běh Windows](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53151553807) prošel včetně úprav, historie po restartu, kopie při konfliktu, instalace, obnovy a vzhledu. Linux i Windows po 15 regresních sadách.
+
+Navazuje 3B.7. Zpřístupnit stávající offline hledání v uživatelském rozhraní zdrojů, filtrovat podle oblasti, rozlišit shodná označení a ověřit česky psané dotazy s diakritikou i bez ní. Zachovat přístup k detailu a historii každé nalezené citace.

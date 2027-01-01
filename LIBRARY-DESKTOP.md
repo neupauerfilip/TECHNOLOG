@@ -52,3 +52,12 @@ Po založení knihovny ve vývojovém profilu otevři **Odborné zdroje → Při
 - `src/desktop/citation-form.mts` vytváří místní modální okno bez Node, preloadu a přístupu k datům editoru. Dostane pouze texty rozhraní a názvy oblastí. Odkaz se nestahuje ani neotevírá.
 - Příkaz `addCitation` vyžaduje existující knihovnu. V transakci vytvoří nové osobní ID, přebírá jen povolená pole a opakuje validaci. Identifikátor, odborné schválení, oprávnění a vazby z formuláře nepřebírá. Výchozí stav je pouze citace, nezpracováno, právo šíření neověřeno. Neznámé údaje zůstanou prázdné.
 - Jednotlivé zápisy jsou samostatné, shodné označení neslouží jako klíč k přepisu jiného zdroje. Úpravy, slučování duplicit, přílohy a zapojení do výpočtů zatím nejsou v nabídce. Bez změny schématu. Předchozí sestavení 3B.4 umí uloženou citaci přečíst.
+
+## 3B.6 · Úpravy osobních citací
+
+V nabídce **Odborné zdroje** otevři svou citaci a u poslední revize vyber **Upravit**. Pole jsou předvyplněná. Po změně použij **Uložit novou revizi**. Předchozí znění najdeš přes **Starší revize**. Uložení stejných hodnot další revizi nevytvoří. Zrušení formuláře nebo Escape ukončí úpravu bez zápisu. U vestavěných zdrojů a starších revizí se možnost úprav nezobrazí.
+
+- Izolované okno obdrží pouze upravitelná pole vybrané citace. Zbývající data přebírá databázový proces z přesné revize. Při změně hlavní oblasti ponechá další přiřazení a odstraní případnou duplicitu. Dostupnost, doklad a evidované vazby zůstávají zachované.
+- Změněné znění je nezpracované. Omezená práva zůstávají omezená, oprávnění k šíření se musí ověřit znovu. Původní stav včetně schválení je dostupný v historii. Změna nic nepublikuje ani nepřepočítává.
+- Příkaz editCitation kontroluje osobní ID, aktuální číslo revize a hodnoty uvnitř jedné transakce. Při konfliktu se novější revize nepřepíše. **Uložit jako kopii** vytvoří samostatný osobní záznam z vyplněných polí s výchozími právy a bez historie. Při zrušení se zobrazí aktualizovaná nabídka.
+- Bez migrace. Sestavení 3B.5 dokáže přečíst původní i nové revize.
