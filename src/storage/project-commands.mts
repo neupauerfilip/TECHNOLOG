@@ -1,0 +1,124 @@
+import { DatabaseSync } from "node:sqlite";
+import { createProjectStore } from "./projects.mts";
+import {
+  pendingConflicts,
+  saveConflictAs,
+  saveRevisionOrConflict,
+} from "./conflicts.mts";
+import { readDraft, saveDraft, type Draft } from "./drafts.mts";
+import {
+  exportProjects,
+  previewProjects,
+  restoreProjects,
+  type RestoreChoice,
+} from "./backup.mts";
+
+export type Source =
+  | { project: string; kind: "version"; number: number }
+  | { project: string; kind: "draft"; session: string };
+export type Command =
+  | { kind: "list" }
+  | { kind: "open"; source: Source }
+  | { kind: "save"; project: string; base: number; archive: Uint8Array }
+  | { kind: "draft"; value: Draft }
+  | { kind: "copy"; id: string; name: string }
+  | { kind: "export"; path: string; selection?: string[] }
+  | { kind: "preview"; path: string }
+  | {
+      kind: "restore";
+      path: string;
+      hash: string;
+      choices: RestoreChoice[];
+      safetyPath?: string;
+    };
+
+/** Načte metadata pro nabídku, bez přenosu archivů jednotlivých projektů. */
+function list(db: DatabaseSync) {
+  return db
+    .prepare("SELECT name FROM projects ORDER BY name")
+    .all()
+    .map((row) => {
+      const project = String(row.name);
+      const versions = db
+        .prepare(
+          "SELECT revision FROM revisions WHERE project=? ORDER BY revision DESC",
+        )
+        .all(project)
+        .map((r) => Number(r.revision));
+      const drafts = db
+        .prepare(
+          "SELECT session,base FROM drafts WHERE project=? ORDER BY rowid DESC",
+        )
+        .all(project)
+        .map((r) => ({ session: String(r.session), base: Number(r.base) }));
+      return {
+        project,
+        versions: [...versions, 1],
+        drafts,
+        conflicts: pendingConflicts(db, project),
+      };
+    });
+}
+export type ProjectList = ReturnType<typeof list>;
+
+/** Zpracuje požadavek hlavního procesu. Databáze patří jedinému profilu a nepřijímá cesty z webu. */
+export function executeProject(path: string, c: Command) {
+  const db = new DatabaseSync(path, {
+    enableForeignKeyConstraints: true,
+    timeout: 5000,
+  });
+  try {
+    const version = db.prepare("PRAGMA user_version").get()?.user_version;
+    if (version === 0) createProjectStore(db);
+    else if (version !== 4) throw Error("UNKNOWN_SCHEMA");
+    switch (c.kind) {
+      case "list":
+        return list(db);
+      case "save": {
+        if (!c.project.trim() || !c.archive.length)
+          throw Error("INVALID_PROJECT");
+        if (c.base === 0) {
+          db.prepare("INSERT INTO projects VALUES(?,?)").run(
+            c.project,
+            c.archive,
+          );
+          return { kind: "revision" as const, revision: 1 };
+        }
+        return saveRevisionOrConflict(db, c.project, c.base, c.archive);
+      }
+      case "draft":
+        return saveDraft(db, c.value);
+      case "copy":
+        return saveConflictAs(db, c.id, c.name);
+      case "open": {
+        const s = c.source;
+        if (s.kind === "draft") {
+          const d = readDraft(db, s.project, s.session);
+          if (!d) throw Error("MISSING_DRAFT");
+          return d;
+        }
+        const row =
+          s.number === 1
+            ? db
+                .prepare("SELECT archive FROM projects WHERE name=?")
+                .get(s.project)
+            : db
+                .prepare(
+                  "SELECT archive FROM revisions WHERE project=? AND revision=?",
+                )
+                .get(s.project, s.number);
+        if (!(row?.archive instanceof Uint8Array))
+          throw Error("MISSING_REVISION");
+        return { archive: row.archive, base: s.number };
+      }
+      case "export":
+        return exportProjects(db, c.path, c.selection);
+      case "preview":
+        return previewProjects(db, c.path);
+      case "restore":
+        return restoreProjects(db, c.path, c.hash, c.choices, c.safetyPath);
+    }
+  } finally {
+    db.close();
+  }
+}

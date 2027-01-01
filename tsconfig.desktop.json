@@ -13,6 +13,7 @@
     "tests/sqlite-worker.mts",
     "tests/sqlite-app.mts",
     "tests/window.mts",
+    "tests/project-menu.mts",
     "tests/visual.mts"
   ]
 }

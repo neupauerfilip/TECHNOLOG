@@ -12,8 +12,9 @@
     "build:desktop": "tsc -p tsconfig.desktop.json",
     "test:process": "npm run build:desktop && electron dist/tests/process.mjs",
     "desktop": "npm run build:desktop && electron dist/src/desktop/main.mjs",
+    "desktop:projects": "npm run build:desktop && electron dist/src/desktop/projects-main.mjs",
     "test:visual": "npm run build:desktop && electron dist/tests/visual.mjs",
-    "test:window": "npm run build:desktop && electron dist/tests/window.mjs && node tests/sqlite-restart.mts"
+    "test:window": "npm run build:desktop && electron dist/tests/window.mjs && node tests/sqlite-restart.mts && electron dist/tests/project-menu.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

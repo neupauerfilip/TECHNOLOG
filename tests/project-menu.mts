@@ -1,0 +1,113 @@
+import { app, dialog, type MenuItem } from "electron";
+import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
+import assert from "node:assert/strict";
+import { openEditor } from "../src/desktop/window.mts";
+import { attachProjects } from "../src/desktop/project-menu.mts";
+import { csProjects as t } from "../src/i18n/projects.mts";
+import {
+  executeProject,
+  type ProjectList,
+} from "../src/storage/project-commands.mts";
+
+const folder = mkdtempSync(join(tmpdir(), "TECHNOLOG menu-"));
+const database = join(folder, "projects.sqlite");
+const backup = join(folder, "test.techbackup");
+app.setPath("userData", folder);
+app.disableHardwareAcceleration();
+
+/** Vyvolá skutečné akce nabídky. Systémové výběry souborů a potvrzení odpovídají automaticky. */
+async function verify() {
+  const win = await openEditor(false);
+  const page = win.webContents;
+  const bytes = readFileSync("fixtures/v32-45.tech").toString("base64");
+  await page.executeJavaScript(`(async()=>{
+ window.confirm=()=>true;
+ window.alert=m=>{throw Error(m)};
+ if(guided)document.getElementById("mode").click();
+ await load(new File([Uint8Array.from(atob("${bytes}"),c=>c.charCodeAt(0))],"test.tech"));
+ opts.title="Páka";
+ go(0);
+ })()`);
+  const prompts: string[] = [];
+  Object.assign(dialog, {
+    showMessageBox: async (_win: unknown, options: { message: string }) => {
+      prompts.push(options.message);
+      return { response: 0 };
+    },
+    showSaveDialog: async () => ({ filePath: backup }),
+    showOpenDialog: async () => ({ filePaths: [backup] }),
+  });
+  const ui = await attachProjects(win, folder);
+  const list = () => executeProject(database, { kind: "list" }) as ProjectList;
+  const until = async (test: () => boolean) => {
+    for (let i = 0; i < 300; i++) {
+      if (!ui.busy && test()) return;
+      await wait(50);
+    }
+    throw Error("MENU_TIMEOUT " + win.getTitle());
+  };
+  const click = async (...labels: string[]) => {
+    await until(() => true);
+    let entry: MenuItem | undefined = ui.menu.items[0];
+    for (const label of labels) {
+      const items: MenuItem[] = entry?.submenu?.items ?? [];
+      entry = items.find((item: MenuItem) => item.label === label);
+      assert.ok(
+        entry?.enabled,
+        label + " " + items.map((i) => i.label).join("|"),
+      );
+    }
+    assert.ok(entry);
+    console.log("PROJECT MENU", labels.join("/"));
+    entry.click(entry, win, {});
+    await until(() => true);
+    assert.ok(!prompts.includes(t.failed));
+  };
+  await click(t.add);
+  assert.deepEqual(list()[0]?.versions, [1]);
+  const edit = async (note: string) =>
+    page.executeJavaScript(`(()=>{
+ go(0);
+ const field=document.querySelector('input[onchange="opts.note=this.value"]');
+ field.value=${JSON.stringify(note)};
+ field.dispatchEvent(new Event('change',{bubbles:true}));
+ })()`);
+  await edit("Automatická kopie");
+  await until(() => !!list()[0]?.drafts.length);
+  await click(t.save);
+  assert.deepEqual(list()[0]?.versions, [2, 1]);
+  await click("Páka", t.version + " 1");
+  assert.equal(await page.executeJavaScript('opts.note||""'), "");
+  await edit("Jiná práce");
+  await click(t.save);
+  assert.ok(prompts.includes(t.conflict));
+  const copy = "Páka · " + t.label;
+  await click(copy, t.version + " 1");
+  assert.equal(await page.executeJavaScript("opts.note"), "Jiná práce");
+  await click("Páka", t.draft + " 1 · 1");
+  assert.equal(await page.executeJavaScript("opts.note"), "Automatická kopie");
+  await click(t.backup);
+  assert.ok(existsSync(backup));
+  await click(t.restore);
+  assert.ok(prompts.includes(t.preview));
+  assert.equal(list().length, 4);
+  await click("Páka (2)", t.version + " 2");
+  assert.equal(await page.executeJavaScript("opts.note"), "Automatická kopie");
+  assert.equal(await page.executeJavaScript("typeof require"), "undefined");
+  console.log("PROJECT UI AUTOSAVE CONFLICT BACKUP OK");
+  win.destroy();
+}
+const timer = setTimeout(() => app.exit(2), 90000);
+void verify()
+  .then(() => {
+    clearTimeout(timer);
+    // Profil Chromium uvolní Windows až při ukončení procesu.
+    app.exit(0);
+  })
+  .catch((error: unknown) => {
+    console.error(error);
+    app.exit(1);
+  });
