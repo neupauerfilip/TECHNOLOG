@@ -1,3 +1,6 @@
+import { setupMaterialStore } from "../src/storage/library-setup.mts";
+import { saveMaterial } from "../src/storage/material.mts";
+import { csMaterial } from "../src/i18n/material.mts";
 import { DatabaseSync } from "node:sqlite";
 import { hasLibrary, saveReference } from "../src/storage/library.mts";
 import { personalCitation, stepReference } from "../src/core/library.mts";
@@ -471,6 +474,66 @@ async function verify() {
     Math.round(searchMs),
     state[3],
   );
+  await until(() => true);
+  const store = new DatabaseSync(database);
+  try {
+    await setupMaterialStore(store, join(folder, "before-cards.techbackup"));
+    saveMaterial(store, "personal:sheet", 0, {
+      name: "TEST <b>01</b>",
+      designations: [],
+      records: [
+        {
+          property: "Rm",
+          unit: "MPa",
+          scope: {},
+          value: { kind: "typical", amount: 1 },
+          source: { id: "personal:menu", revision: 1, location: "TEST" },
+        },
+        {
+          property: "Z",
+          unit: "%",
+          scope: {},
+          value: { kind: "experimental", amount: 0 },
+          source: null,
+        },
+      ],
+    });
+  } finally {
+    store.close();
+  }
+  await reload();
+  const entry = sourceMenu().find((item) => item.label === csMaterial.menu)
+    ?.submenu?.items[0];
+  assert.ok(entry?.enabled);
+  entry.click(entry, win, {});
+  let tested = false;
+  for (let i = 0; i < 200; i++) {
+    const child = win.getChildWindows()[0];
+    if (
+      child &&
+      !child.isDestroyed() &&
+      (await child.webContents.executeJavaScript(
+        "!!document.querySelector('aside strong')",
+      ))
+    ) {
+      const values = await child.webContents.executeJavaScript(`(()=>{
+     const result=[typeof require,document.querySelector('h1').textContent,document.querySelector('aside').innerText];
+     document.querySelectorAll('section button')[1].click();
+     result.push(document.querySelector('aside').innerText);
+     setTimeout(()=>document.querySelector('footer button').click(),10);
+     return result})()`);
+      assert.equal(values[0], "undefined");
+      assert.equal(values[1], "TEST <b>01</b>");
+      assert.match(values[2], /První/);
+      assert.match(values[3], /0 %/);
+      await until(() => child.isDestroyed());
+      tested = true;
+      break;
+    }
+    await wait(50);
+  }
+  assert.ok(tested);
+  console.log("MATERIAL UI OK · exact source, text, zero, sandbox");
   win.destroy();
 }
 const timer = setTimeout(() => app.exit(2), 90000);

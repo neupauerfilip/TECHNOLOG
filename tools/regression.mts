@@ -42,6 +42,7 @@ function run(file: string, ...args: string[]): void {
 run("build-offline.cjs", "--check");
 run("test.cjs");
 run("tests/reference-results.mts");
+run("tests/material-view.mts");
 const suites = readdirSync(root)
   .filter((name) => /^test-.*\.cjs$/.test(name))
   .sort();

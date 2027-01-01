@@ -1,3 +1,6 @@
+import { showMaterial } from "./material-window.mts";
+import type { MaterialDetail, materialIndex } from "../storage/material.mts";
+import { csMaterial, enMaterial } from "../i18n/material.mts";
 import { searchReferences } from "./reference-search.mts";
 import type { Area, ReferenceResult } from "../core/library.mts";
 import { collectCitation } from "./citation-form.mts";
@@ -25,6 +28,9 @@ export function libraryMenu(
   let entries: Summary[] = [];
   let failed = false;
   let personal = false;
+  const material = english ? enMaterial : csMaterial;
+  let cards: ReturnType<typeof materialIndex> = [];
+  let cardsFailed = false;
   async function reload() {
     try {
       personal = await request<boolean>({ kind: "libraryStatus" });
@@ -33,6 +39,15 @@ export function libraryMenu(
     } catch {
       entries = [];
       failed = true;
+    }
+    cards = [];
+    cardsFailed = false;
+    if (personal && !failed) {
+      try {
+        cards = await request({ kind: "materialIndex" });
+      } catch {
+        cardsFailed = true;
+      }
     }
   }
   async function show(
@@ -203,6 +218,34 @@ export function libraryMenu(
         label: t.search,
         click: () => openSearch(),
       });
+    if (cardsFailed)
+      submenu.push({ label: material.menu + " · " + t.failed, enabled: false });
+    if (cards.length) {
+      const items = (start: number) =>
+        cards.slice(start, start + 20).map(({ name, id, revision }, i) => ({
+          label: start + i + 1 + " · " + name.replaceAll("&", "&&"),
+          click: () =>
+            run(async () => {
+              const detail = await request<MaterialDetail | undefined>({
+                kind: "materialDetail",
+                id,
+                revision,
+              });
+              if (!detail) throw Error("MATERIAL_MISSING");
+              await showMaterial(win, detail, english);
+            }),
+        }));
+      submenu.unshift({
+        label: material.menu,
+        submenu:
+          cards.length <= 20
+            ? items(0)
+            : Array.from({ length: Math.ceil(cards.length / 20) }, (_, i) => ({
+                label: 20 * i + 1 + "–" + Math.min(cards.length, 20 * i + 20),
+                submenu: items(20 * i),
+              })),
+      });
+    }
     submenu.push({ type: "separator" });
     if (!failed)
       submenu.push(
