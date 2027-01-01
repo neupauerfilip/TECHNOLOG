@@ -129,3 +129,45 @@ export function verifyMaterialHistory(db: DatabaseSync) {
     checkSources(db, JSON.parse(String(row.data)));
   }
 }
+
+/** Poslední revize pro výběr karty. Vlastnosti ani zdroje seznam nepotřebuje. */
+export function materialIndex(db: DatabaseSync) {
+  if (!hasLibrary(db) || !hasMaterialStore(db)) return [];
+  return db
+    .prepare(
+      `SELECT id, revision, json_extract(data,'$.name') AS name
+ FROM library_materials_v1 JOIN
+ (SELECT id,max(revision) AS revision FROM library_materials_v1 GROUP BY id)
+ USING(id,revision) ORDER BY name,id`,
+    )
+    .all()
+    .map((row) => {
+      const id = String(row.id),
+        revision = Number(row.revision);
+      checkKey(id, revision);
+      if (typeof row.name !== "string" || !row.name.trim())
+        throw Error("MATERIAL_CARD");
+      return { id, revision, name: row.name };
+    });
+}
+
+/** Detail pro izolované zobrazení bez příloh, odkazů na soubory a interních dokladů. */
+export function materialDetail(db: DatabaseSync, id: string, revision: number) {
+  if (!hasLibrary(db)) return undefined;
+  const card = readMaterial(db, id, revision);
+  if (!card) return undefined;
+  const sources = materialSources(db, card).map((result) => {
+    if (result.status !== "found") return result;
+    const { code, title, edition, year, status } = result.entry.data;
+    return {
+      status: "found",
+      code,
+      title,
+      edition,
+      year,
+      verification: status,
+    } as const;
+  });
+  return { card, revision, sources };
+}
+export type MaterialDetail = NonNullable<ReturnType<typeof materialDetail>>;

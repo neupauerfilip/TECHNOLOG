@@ -1,3 +1,4 @@
+import { executeProject } from "../src/storage/project-commands.mts";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
@@ -41,6 +42,7 @@ try {
   initLibrary(db);
   assert.equal(readMaterial(db, id, 1), undefined);
   assert.throws(() => saveMaterial(db, id, 0, card), /MATERIAL_STORE_REQUIRED/);
+  assert.deepEqual(executeProject(path, { kind: "materialIndex" }), []);
   initMaterialStore(db);
   assert.throws(() => saveMaterial(db, id, 0, card), /MATERIAL_SOURCE_MISSING/);
   saveReference(
@@ -68,6 +70,32 @@ try {
   }
   assert.deepEqual(readMaterial(db, id, 1), card);
   assert.equal(readMaterial(db, id, 3), undefined);
+  assert.deepEqual(executeProject(path, { kind: "materialIndex" }), [
+    { id, revision: 2, name: "TEST 2" },
+  ]);
+  const detail = executeProject(path, {
+    kind: "materialDetail",
+    id,
+    revision: 1,
+  });
+  assert.deepEqual(detail, {
+    card,
+    revision: 1,
+    sources: [
+      {
+        status: "found",
+        code: "TEST",
+        title: "A",
+        edition: null,
+        year: null,
+        verification: "unprocessed",
+      },
+    ],
+  });
+  assert.equal(
+    executeProject(path, { kind: "materialDetail", id, revision: 3 }),
+    undefined,
+  );
   const out = path + ".techbackup";
   await backupDatabase(db, out);
   await restoreDatabase(out, path + ".copy");

@@ -29,10 +29,13 @@ import {
   type Area,
 } from "../core/library.mts";
 
+import { materialIndex, materialDetail } from "./material.mts";
 export type Source =
   | { project: string; kind: "version"; number: number }
   | { project: string; kind: "draft"; session: string };
 export type Command =
+  | { kind: "materialIndex" }
+  | { kind: "materialDetail"; id: string; revision: number }
   | { kind: "editCitation"; id: string; revision: number; input: Citation }
   | { kind: "addCitation"; input: Citation }
   | { kind: "libraryStatus" }
@@ -86,6 +89,8 @@ export type ProjectList = ReturnType<typeof list>;
 /** Zpracuje požadavek hlavního procesu. Databáze patří jedinému profilu a nepřijímá cesty z webu. */
 export function executeProject(path: string, c: Command) {
   if (
+    c.kind === "materialIndex" ||
+    c.kind === "materialDetail" ||
     c.kind === "libraryStatus" ||
     c.kind === "referenceIndex" ||
     c.kind === "references" ||
@@ -94,6 +99,9 @@ export function executeProject(path: string, c: Command) {
     const reader = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
     try {
       reader.exec("PRAGMA trusted_schema=OFF; BEGIN");
+      if (c.kind === "materialIndex") return materialIndex(reader);
+      if (c.kind === "materialDetail")
+        return materialDetail(reader, c.id, c.revision);
       if (c.kind === "libraryStatus") return hasLibrary(reader);
       if (c.kind === "reference") {
         if (!Number.isSafeInteger(c.revision) || c.revision < 1)
