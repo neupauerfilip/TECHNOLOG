@@ -91,6 +91,7 @@ async function verify() {
     item.click(item, win, {});
     await until(() => ui.menu !== old);
   };
+  assert.ok(!sourceMenu().some((item) => item.label === csSources.add));
   const original = readFileSync(database);
   openSource("14", "occt-wasm");
   await until(() => details.length === 1);
@@ -117,6 +118,61 @@ async function verify() {
     ),
   );
   console.log("LIBRARY MENU SETUP OK · cancel, create, backup, repeat guard");
+  const formWindow = async () => {
+    const button = sourceMenu().find((item) => item.label === csSources.add);
+    assert.ok(button?.enabled);
+    button.click(button, win, {});
+    for (let i = 0; i < 200; i++) {
+      const child = win.getChildWindows()[0];
+      if (
+        child &&
+        !child.isDestroyed() &&
+        child.webContents.getURL() === "about:blank" &&
+        (await child.webContents.executeJavaScript(
+          "!!document.querySelector('form')?.onsubmit",
+        ))
+      )
+        return child;
+      await wait(50);
+    }
+    throw Error("CITATION_FORM_TIMEOUT");
+  };
+  const draft = await formWindow();
+  assert.equal(
+    await draft.webContents.executeJavaScript("typeof require"),
+    "undefined",
+  );
+  await draft.webContents.executeJavaScript(
+    "document.querySelector('[name=code]').value='CANCEL';setTimeout(()=>document.querySelector('button[type=button]').click(),10);void 0",
+  );
+  await until(() => draft.isDestroyed());
+  assert.deepEqual(
+    executeProject(database, { kind: "references", query: "CANCEL" }),
+    [],
+  );
+  const form = await formWindow();
+  const result = await form.webContents.executeJavaScript(`(()=>{
+    const f=document.forms[0],fields=f.elements;
+    const checks=[fields.area.options.length,f.checkValidity()];
+    fields.code.value='MOJE-1';fields.title.value='   ';fields.area.value='04';
+    checks.push(f.checkValidity());
+    fields.title.value='Vlastní příručka';fields.year.value='2026';fields.publisher.value='Dílna';fields.edition.value='2';
+    fields.url.value='http://example.org';checks.push(f.checkValidity());
+    fields.url.value='https://example.org';checks.push(f.checkValidity());
+    return checks
+  })()`);
+  assert.deepEqual(result, [17, false, false, false, true]);
+  await form.webContents.executeJavaScript(
+    "setTimeout(()=>document.forms[0].requestSubmit(),10);void 0",
+  );
+  await until(() => form.isDestroyed());
+  const count = details.length;
+  openSource("04", "MOJE-1");
+  await until(() => details.length > count);
+  assert.match(details.at(-1)!, /Dílna · 2026/);
+  assert.ok(details.at(-1)?.includes(csSources.unknown));
+  assert.ok(details.at(-1)?.includes(csSources.unprocessed));
+  console.log("PERSONAL CITATION UI OK · cancel, validation, create, detail");
   prompts.length = 0;
   details.length = 0;
   const fixture = new DatabaseSync(database);

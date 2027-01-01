@@ -1,3 +1,4 @@
+import { collectCitation } from "./citation-form.mts";
 import {
   dialog,
   type BrowserWindow,
@@ -101,6 +102,12 @@ export function libraryMenu(
       detail: t.saved + "\n" + path,
     });
   }
+  async function add() {
+    const saved = await collectCitation(win, t, labels, english, (input) =>
+      request({ kind: "addCitation", input }),
+    );
+    if (saved) await reload();
+  }
   function template(
     refresh: () => void,
     run: (action: () => Promise<void>) => void,
@@ -131,6 +138,11 @@ export function libraryMenu(
           })),
         });
     }
+    if (!failed && personal)
+      submenu.unshift(
+        { label: t.add, click: () => run(add) },
+        { type: "separator" },
+      );
     submenu.push({ type: "separator" });
     if (!failed)
       submenu.push(

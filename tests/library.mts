@@ -45,6 +45,17 @@ try {
   db.prepare("VACUUM INTO ?").run(path);
   db.close();
   const legacy = readFileSync(path);
+  const input = {
+    code: "  TEST  ",
+    title: " Vlastní zdroj ",
+    area: "04" as const,
+    edition: "",
+    publisher: "",
+    year: "",
+    url: "",
+  };
+  const add = { kind: "addCitation" as const, input };
+  assert.throws(() => executeProject(path, add), /LIBRARY_REQUIRED/);
   const baseId = "base:occt-wasm:5.31.0";
   const listCommand = { kind: "references" } as const;
   assert.deepEqual(executeProject(path, listCommand), [
@@ -171,7 +182,55 @@ try {
     undefined,
   );
   assert.deepEqual(readFileSync(path), saved);
+  for (const invalid of [
+    { code: " " },
+    { title: " " },
+    { area: "99" },
+    { year: "2e3" },
+    { url: "javascript:void(0)" },
+    { title: "a".repeat(241) },
+  ]) {
+    assert.throws(
+      () =>
+        executeProject(path, {
+          ...add,
+          input: { ...input, ...invalid } as typeof input,
+        }),
+      /INVALID_REFERENCE/,
+    );
+  }
+  assert.deepEqual(readFileSync(path), saved);
+  const forged = {
+    ...input,
+    status: "approved",
+    distribution: "permitted",
+    uses: api.uses,
+    id: baseId,
+  };
+  const created = executeProject(path, { ...add, input: forged }) as {
+    id: string;
+    revision: number;
+  };
+  assert.match(created.id, /^personal:/);
+  assert.equal(created.revision, 1);
+  assert.deepEqual(readReference(db, created.id, 1)?.data, {
+    code: "TEST",
+    title: "Vlastní zdroj",
+    areas: ["04"],
+    edition: null,
+    publisher: null,
+    year: null,
+    url: null,
+    status: "unprocessed",
+    availability: "citation",
+    distribution: "unknown",
+    uses: [],
+    evidence: null,
+  });
+  assert.deepEqual(readReference(db, baseId, 1)?.data, api);
   db.exec("UPDATE library_meta SET version=2");
+  assert.throws(() => executeProject(path, add), /LIBRARY_SCHEMA/);
+  console.log("PERSONAL CITATION OK · validation, defaults, isolated base");
   assert.throws(() => executeProject(path, listCommand), /LIBRARY_SCHEMA/);
   assert.throws(
     () => executeProject(path, { kind: "reference", id, revision: 1 }),

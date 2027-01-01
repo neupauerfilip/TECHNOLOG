@@ -102,3 +102,42 @@ export function stepReference(): Reference {
     })),
   };
 }
+
+export interface Citation {
+  code: string;
+  title: string;
+  area: Area;
+  edition: string;
+  publisher: string;
+  year: string;
+  url: string;
+}
+
+/** Přijme pouze bibliografická pole. Stav ověření, práva ani vazby nelze převzít z formuláře. */
+export function personalCitation(input: Citation): Reference {
+  const text = (s: string, max: number) => {
+    if (typeof s !== "string" || s.length > max || /[\r\n\t]/.test(s))
+      throw Error("INVALID_REFERENCE");
+    return s.trim();
+  };
+  const year = text(input.year, 4);
+  if (year && !/^[1-9]\d{0,3}$/.test(year)) throw Error("INVALID_REFERENCE");
+  const url = text(input.url, 2048);
+  if (url && !/^https:\/\//i.test(url)) throw Error("INVALID_REFERENCE");
+  const data: Reference = {
+    code: text(input.code, 80),
+    title: text(input.title, 240),
+    areas: [input.area],
+    edition: text(input.edition, 100) || null,
+    publisher: text(input.publisher, 160) || null,
+    year: year ? Number(year) : null,
+    url: url || null,
+    status: "unprocessed",
+    availability: "citation",
+    distribution: "unknown",
+    evidence: null,
+    uses: [],
+  };
+  validateReference(data);
+  return data;
+}

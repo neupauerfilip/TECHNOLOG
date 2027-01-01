@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { createProjectStore } from "./projects.mts";
 import {
@@ -13,13 +14,23 @@ import {
   type RestoreChoice,
 } from "./backup.mts";
 
-import { findReferences, readReference, hasLibrary } from "./library.mts";
-import type { Area } from "../core/library.mts";
+import {
+  findReferences,
+  readReference,
+  hasLibrary,
+  saveReference,
+} from "./library.mts";
+import {
+  personalCitation,
+  type Citation,
+  type Area,
+} from "../core/library.mts";
 
 export type Source =
   | { project: string; kind: "version"; number: number }
   | { project: string; kind: "draft"; session: string };
 export type Command =
+  | { kind: "addCitation"; input: Citation }
   | { kind: "libraryStatus" }
   | { kind: "references"; query?: string; area?: Area }
   | { kind: "reference"; id: string; revision: number }
@@ -102,6 +113,20 @@ export function executeProject(path: string, c: Command) {
   });
   try {
     const version = db.prepare("PRAGMA user_version").get()?.user_version;
+    if (c.kind === "addCitation") {
+      db.exec("PRAGMA trusted_schema=OFF; BEGIN IMMEDIATE");
+      try {
+        if (!hasLibrary(db)) throw Error("LIBRARY_REQUIRED");
+        const data = personalCitation(c.input);
+        const id = "personal:" + randomUUID();
+        const revision = saveReference(db, id, 0, data);
+        db.exec("COMMIT");
+        return { id, revision };
+      } catch (error) {
+        if (db.isTransaction) db.exec("ROLLBACK");
+        throw error;
+      }
+    }
     if (version === 0) createProjectStore(db);
     else if (version !== 4) throw Error("UNKNOWN_SCHEMA");
     switch (c.kind) {

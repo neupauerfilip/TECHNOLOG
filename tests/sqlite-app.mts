@@ -1,3 +1,4 @@
+import { connectProjects } from "../src/desktop/project-client.mts";
 import { watchChanges } from "../src/app/autosave.mts";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -109,6 +110,37 @@ async function verify(): Promise<void> {
       })()`);
       assert.deepEqual(loaded, [width, 93, 3, 3, 87, 1, revision, note]);
       console.log("SQLITE EDITOR LOAD OK", name, width);
+    }
+  }
+  if (mode === "recover" || mode === "read") {
+    const client = connectProjects(profile);
+    try {
+      if (mode === "recover") {
+        await client.request({ kind: "setupLibrary" });
+        await client.request({
+          kind: "addCitation",
+          input: {
+            code: "RESTART",
+            title: "Zkouška knihovny",
+            area: "14",
+            edition: "",
+            publisher: "",
+            year: "",
+            url: "",
+          },
+        });
+      } else {
+        const rows = await client.request<
+          { id: string; title: string; revision: number }[]
+        >({ kind: "references", query: "RESTART" });
+        assert.equal(rows.length, 1);
+        assert.equal(rows[0]?.title, "Zkouška knihovny");
+        assert.equal(rows[0]?.revision, 1);
+        assert.match(rows[0]!.id, /^personal:/);
+        console.log("PERSONAL CITATION RESTART OK");
+      }
+    } finally {
+      client.close();
     }
   }
   writeFileSync(join(profile, mode + ".ok"), String(process.pid), {

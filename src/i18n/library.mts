@@ -37,6 +37,18 @@ export const en: Record<keyof typeof cs, string> = {
 
 export const csSources = {
   menu: "Odborné zdroje",
+  add: "Přidat vlastní zdroj",
+  code: "Označení",
+  title: "Název",
+  area: "Oblast",
+  choose: "Vyberte oblast",
+  publisher: "Vydavatel",
+  year: "Rok",
+  url: "Odkaz (https://)",
+  save: "Uložit zdroj",
+  optional: "Nepovinné údaje",
+  hint: "Citace zůstane v osobní knihovně. Její obsah ani práva k šíření nejsou ověřené.",
+  saveFailed: "Zápis se nezdařil. Zkontrolujte knihovnu a zkuste to znovu.",
   setup: "Založit osobní knihovnu",
   ready: "Osobní knihovna je založená",
   confirm:
@@ -72,6 +84,18 @@ export const csSources = {
 };
 export const enSources: Record<keyof typeof csSources, string> = {
   menu: "Technical references",
+  add: "Add personal source",
+  code: "Identifier",
+  title: "Title",
+  area: "Category",
+  choose: "Choose a category",
+  publisher: "Publisher",
+  year: "Year",
+  url: "Link (https://)",
+  save: "Save source",
+  optional: "Optional details",
+  hint: "This citation stays in your personal library. Content and distribution rights are unverified.",
+  saveFailed: "Could not save. Check the library and try again.",
   setup: "Create personal library",
   ready: "Personal library created",
   confirm:
