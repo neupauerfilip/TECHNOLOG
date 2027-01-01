@@ -14,3 +14,14 @@ Rozsah této části je datové rozhraní pro vývoj. Není aktivní v uživatel
 ## Meze a návrat
 
 Testovací databáze se po testu zahodí. Pro návrat stačí předchozí sestavení. Před nasazením do existujícího profilu je potřeba ověřit zálohu a obnovu celé databáze, včetně historie knihovny. Současný přenos projektů tuto historii nezahrnuje. Projektům zbývá doplnit kopii skutečně použitých hodnot s přesnými odkazy. Do té doby nepoužívej katalog jako zdroj pro automatické výpočty.
+
+## 3B.2 · Záloha celé databáze
+
+`src/storage/database-backup.mts` nabízí dvě asynchronní funkce pro vývojové testy v Node 24. Obě vracejí počet projektů a příznak přítomnosti knihovny. Soubory jsou místní a nešifrované. Považuj je za soukromé, mohou obsahovat i nepoužívané stránky databáze. Kontrolní součet neslouží k ověření původu souboru.
+
+- `backupDatabase(db, target, signal?)` vytvoří konzistentní obraz přes SQLite Online Backup včetně potvrzených změn z WAL. Připojení musí být mimo transakci. Během operace jej nepoužívej pro další zápisy.
+- `restoreDatabase(archive, target, signal?)` zapisuje do nového souboru. Nemění aktuální profil. Před případným přepnutím je potřeba uživatelská kontrola a samostatná integrace.
+- Binární formát začíná ASCII řádkem `TECHNOLOG-DATABASE/1` ukončeným LF. Následuje obsah SQLite a 32 bajtů SHA-256 z tohoto obsahu. Rozlišuj podle hlavičky od selektivního formátu `TECHNOLOG-PROJECTS/1`. Stávající nabídka projektů přijímá pouze selektivní formát.
+- Povolena je přesná struktura projektů v4 samostatně nebo s knihovnou v1. Ověřují se integrita SQLite, cizí klíče, číslování revizí, odkazy na výchozí revize, kontrolní součty konceptů a metadata každé revize osobních zdrojů. Vestavěný katalog je součástí programu, záloha nekopíruje program ani externí soubory.
+- Pracovní adresář leží vedle cíle. Zápis po blocích lze přerušit přes AbortSignal. Probíhající kopírování uvnitř SQLite může před zrušením doběhnout. Cílové jméno vznikne až po kontrole pomocí pevného odkazu. Vyžaduje svazek s podporou pevných odkazů a dostatek prostoru na obraz i archiv. Neúspěch nesmí vést k přepisu jiného souboru.
+- Po řízeném přerušení se pracovní adresář uklidí. Tvrdý pád procesu může ponechat skrytý adresář .technolog-… s citlivými daty. Test nepokrývá fyzický výpadek napájení. Návrat k předchozímu sestavení nevyžaduje migraci.

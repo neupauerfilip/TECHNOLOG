@@ -162,3 +162,11 @@ Pro další práci zbývá ruční kontrola ergonomie, zkouška přenosu mezi dv
 [Windows 53074340315](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53074340315) a Linux ověřily nové testy a 15 regresních sad. Windows navíc ověřily procesy, vzhled, projektovou nabídku, instalaci a obnovu. Rozsah a návrat popisuje [LIBRARY-DESKTOP.md](LIBRARY-DESKTOP.md). Zatím bez uživatelského rozhraní knihovny, přenosu jejích revizí, odborných tabulek či napojení na výpočty.
 
 Další úkol 3B.2 je ověřit konzistentní zálohu společné databáze a obnovu do nového souboru včetně zdrojů, historie a projektů. Prověřit přerušení zápisu, poškozený soubor, neznámou verzi a zachování originálu. Teprve poté připojit čtení v odděleném vývojovém profilu.
+
+## 3B.2 · 1. 1. 2027 · integration/desktop
+
+Výchozí 029f71f. d8b5241 přidává úplnou zálohu a obnovu do nového souboru nad SQLite v4 s knihovnou v1 i bez ní. Test ověřil přenos potvrzených projektů, revizí, konfliktů, konceptů a zdrojů, odmítnutí přepisu, neznámé verze a poškození i zrušení probíhající obnovy. Viz [formát a omezení](LIBRARY-DESKTOP.md). Jen vývojové rozhraní, bez změny instalátoru, webu a stříhání.
+
+[První běh](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53124878008) prošel testy dat, ale Windows zamkly složku předchozí verze v instalačním testu. db1c3b3 umožňuje pouze při chybě sdílení čekat nejvýše 5 sekund a kontroluje skutečné přesunutí složky. [Opakovaný běh](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53125602451) prošel včetně instalace, obnovy, oken a vzhledu. Linux a Windows po 15 regresních sadách.
+
+Další úkol 3B.3 je čtení zdrojů přes databázový proces odděleného profilu desktop:projects. Bez automatické změny databáze v4 bez knihovny, s otestováním osobních revizí a odmítnutí neznámé verze. Před uživatelským zpřístupněním záloh dořešit podporu disků bez pevných odkazů, úklid po tvrdém pádu a rozlišení obou formátů v nabídce.
