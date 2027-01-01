@@ -61,3 +61,12 @@ V nabídce **Odborné zdroje** otevři svou citaci a u poslední revize vyber **
 - Změněné znění je nezpracované. Omezená práva zůstávají omezená, oprávnění k šíření se musí ověřit znovu. Původní stav včetně schválení je dostupný v historii. Změna nic nepublikuje ani nepřepočítává.
 - Příkaz editCitation kontroluje osobní ID, aktuální číslo revize a hodnoty uvnitř jedné transakce. Při konfliktu se novější revize nepřepíše. **Uložit jako kopii** vytvoří samostatný osobní záznam z vyplněných polí s výchozími právy a bez historie. Při zrušení se zobrazí aktualizovaná nabídka.
 - Bez migrace. Sestavení 3B.5 dokáže přečíst původní i nové revize.
+
+## 3B.7 · Offline vyhledávání
+
+V profilu `npm run desktop:projects` otevři **Odborné zdroje → Vyhledat zdroj**. Piš část označení, názvu, vydání, vydavatele nebo roku. Fungují také názvy evidovaných funkcí a umístění vztahů. Vyhledávání ignoruje velikost písmen i diakritiku. Další volbou můžeš výsledek omezit na jednu ze 16 oblastí. **Vymazat filtry** obnoví úplný seznam.
+
+- Kliknutí otevře detail konkrétního záznamu. Enter v poli otevře první výsledek, Escape zavře hledání. Přes detail lze procházet starší revize. U osobních záznamů lze zahájit úpravy stejně jako z původní nabídky.
+- Hledá se souvislá část jednoho pole poslední revize. Při shodě označení i názvu se přidá pořadové číslo v závorce. Rozlišuje výsledky pouze v daném seznamu. Výběr se váže ke skutečnému ID a revizi, nikoli k textu nebo pořadí po filtraci.
+- Příkaz referenceIndex načte při každém otevření aktuální snímek v režimu pouze pro čtení. Izolované okno dostane bibliografický přehled a vyhledávací výrazy. Nepřebírá doklady, přílohy ani připojení k databázi. Po otevření se filtry uplatňují lokálně bez dalších dotazů. Souběžné změny se projeví při novém otevření. Bez změny schématu.
+- Zatím se načítá celý seznam. Před nasazením rozsáhlých katalogů zbývá změřit paměť a odezvu a podle výsledku upravit načítání a vykreslení.

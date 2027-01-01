@@ -202,3 +202,11 @@ Výchozí 4f7942a. Commit a412771 umožňuje upravovat poslední revizi osobní 
 [První běh](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53150895332) ověřil revize, ale při úklidu instalačního testu narazil na zamčenou složku. Původní příčina před úklidem není potvrzená. a128678 upravuje jen testy, ověřuje trvání okna, zaznamenává chybu před úklidem a omezeně opakuje přesun při zámku. [Druhý běh Windows](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53151553807) prošel včetně úprav, historie po restartu, kopie při konfliktu, instalace, obnovy a vzhledu. Linux i Windows po 15 regresních sadách.
 
 Navazuje 3B.7. Zpřístupnit stávající offline hledání v uživatelském rozhraní zdrojů, filtrovat podle oblasti, rozlišit shodná označení a ověřit česky psané dotazy s diakritikou i bez ní. Zachovat přístup k detailu a historii každé nalezené citace.
+
+## 3B.7 · 1. 1. 2027 · integration/desktop
+
+Výchozí 90ae6b7. Commit 70bf6e7 přidává Odborné zdroje → Vyhledat zdroj v desktop:projects. Podporuje text bez diakritiky, filtr 16 oblastí, samostatný výběr shodných označení a otevření konkrétní historie. Bez migrace, změny webu, jádra stříhání a instalátoru. Viz [LIBRARY-DESKTOP.md](LIBRARY-DESKTOP.md).
+
+[Windows 53158178515](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53158178515) ověřil index, hledání v Electronu, české dotazy, filtr, prázdný výsledek, reset, shodná označení, historii, zrušení, vzhled, instalaci a obnovu. Windows i Linux po 15 regresních sadách. V Chromium navíc ověřeno samostatné vykreslení při 820 a 370 px se syntetickými duplicitami, včetně výběru po filtraci.
+
+Navazuje 3B.8. Změřit načítání a filtrování na větším syntetickém katalogu, omezit počet současně vykreslených položek podle výsledků a zachovat výběr podle ID i klávesnicí. Bez importu soukromých dokumentů či odhadovaných odborných hodnot.
