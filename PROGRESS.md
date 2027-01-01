@@ -178,3 +178,11 @@ Výchozí 37dd526. Commit 349f7ce připojil čtecí příkazy references a refer
 [Windows 53130522492](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53130522492) ověřil čtení v4 bez změny bajtů, historii osobních zdrojů, nabídku Electronu s automatickými odpověďmi, dostupnost projektů při neznámé verzi knihovny, opětovné načtení, zálohy, instalaci, obnovu a vizuální regresi. Na Linuxu i Windows prošlo 15 regresních sad. Ruční ergonomie a práce s velkými katalogy čekají na ověření.
 
 Další úkol 3B.4 je připravit řízené založení osobní knihovny na kopii profilu v4 s předchozí ověřenou zálohou, explicitní volbou a návratem při chybě. Čtení zůstane bez migrace. Zápis osobních zdrojů přes UI není součástí 3B.3. Otevřená omezení záloh z 3B.2 trvají.
+
+## 3B.4 · 1. 1. 2027 · integration/desktop
+
+Výchozí e73bab4. Commit 5e216d8 přidává do nabídky Odborné zdroje v desktop:projects potvrzené založení prázdné osobní knihovny. Před zápisem proběhne automatická záloha, obnova do nového souboru a zkouška přechodu na kopii. Omezení a postup návratu viz [LIBRARY-DESKTOP.md](LIBRARY-DESKTOP.md). Záloha je místní, nešifrovaná a vyžaduje podporu pevných odkazů. Obnova celé databáze zatím nemá uživatelské ovládání.
+
+[Windows 53135225815](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53135225815) ověřil obsazený cíl, SQLITE_FULL, rollback, WAL, zámek zápisu, obnovu, zrušení a potvrzení v nabídce s automatickými odpověďmi, zákaz opakování, historii, vzhled, instalaci a obnovu aplikace. Na Windows i Linuxu prošlo všech 15 regresních sad. Bez změny webu, instalátoru a jádra stříhání.
+
+Další úkol 3B.5 je přidání prvního osobního zdroje ve vývojovém profilu. Ověřit povinná pole, volbu oblasti, ochranu základní vrstvy, výchozí neověřená práva, zrušení formuláře a načtení po restartu. Bez automatického schvalování, publikování nebo přenosu do výpočtů.

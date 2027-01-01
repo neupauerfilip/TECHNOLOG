@@ -34,3 +34,13 @@ V `npm run desktop:projects` otevři **Odborné zdroje** vedle nabídky **Projek
 - První příkaz přijímá nepovinnou oblast a dotaz, vrací identifikátory, čísla revizí, označení, názvy a oblasti. Vyhledávací pole zatím v nabídce není. Druhý vyžaduje konkrétní identifikátor a číslo revize. Chybějící revizi nenahrazuje jinou.
 - Databáze projektů v4 bez knihovny poskytuje jen vestavěný podklad. Neúplná dvojice tabulek nebo nepodporovaná verze knihovny způsobí chybu zdrojů. Po opětovném načtení se při chybě starý seznam skryje. Projekty zůstávají dostupné.
 - Rozhraní nic nezapisuje do knihovny. Vložení osobních záznamů je zatím jen v testech na dočasných datech. Návrat k předchozímu sestavení nevyžaduje migraci. Instalátor a veřejný web tuto nabídku nemají.
+
+## 3B.4 · Založení osobní knihovny
+
+V odděleném profilu `npm run desktop:projects` otevři **Odborné zdroje → Založit osobní knihovnu**. Předvolená odpověď je **Zrušit**. Teprve potvrzením začne příprava zálohy. Po dokončení dialog ukáže přesnou cestu k souboru. Nabídka pak zobrazuje stav **Osobní knihovna je založená**. Knihovna vzniká prázdná. Editor osobních záznamů zatím není k dispozici.
+
+- Čtení stavu přes `libraryStatus` probíhá bez migrace. Příkaz `setupLibrary` se řadí s ostatními požadavky databázového procesu. Cílovou cestu tvoří proces sám vedle projects.sqlite. Při neúplné nebo neznámé verzi knihovny se založení nenabídne.
+- `src/storage/library-setup.mts` zajistí rezervaci zápisu přes BEGIN IMMEDIATE. Jiné připojení pouze pro čtení zálohuje potvrzená data profilu v4. Do zálohy nepatří neuložené změny z okna editoru. Při větším profilu mohou další operace s projekty čekat.
+- Automatický soubor `before-library-<UUID>.techbackup` používá formát celé databáze z 3B.2. Obsahuje soukromá data bez šifrování. Uchovávej jej v bezpečí. Záloha na stejném disku nechrání před ztrátou disku. Běžná nabídka pro obnovu výběru projektů tento formát nepřijímá.
+- Před zápisem se záloha obnoví do nového dočasného souboru. Na něm proběhne založení tabulek a kontrola integrity. Teprve potom se stejné tabulky vytvoří v původní databázi, ověří a potvrdí. Při chybě před potvrzením se transakce vrací zpět. Záloha zůstává k dispozici, pokud předtím úspěšně vznikla.
+- V případě ztráty spojení po potvrzení použij **Načíst znovu** pro zjištění skutečného stavu. Opakování nepřepisuje existující knihovnu. Pro návrat ke starším datům použij restoreDatabase do nového souboru a zachovej původní profil. Bez automatického přepnutí nebo přepsání pozdějších projektů.
