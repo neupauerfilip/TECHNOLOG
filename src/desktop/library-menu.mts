@@ -1,4 +1,5 @@
-import { showMaterial } from "./material-window.mts";
+import { csEditor, enEditor } from "../i18n/material-editor.mts";
+import { showMaterial, editMaterial } from "./material-window.mts";
 import type { MaterialDetail, materialIndex } from "../storage/material.mts";
 import { csMaterial, enMaterial } from "../i18n/material.mts";
 import { searchReferences } from "./reference-search.mts";
@@ -30,6 +31,8 @@ export function libraryMenu(
   let personal = false;
   const material = english ? enMaterial : csMaterial;
   let cards: ReturnType<typeof materialIndex> = [];
+  const editor = english ? enEditor : csEditor;
+  let enabled = false;
   let cardsFailed = false;
   async function reload() {
     try {
@@ -40,10 +43,12 @@ export function libraryMenu(
       entries = [];
       failed = true;
     }
+    enabled = false;
     cards = [];
     cardsFailed = false;
     if (personal && !failed) {
       try {
+        enabled = await request<boolean>({ kind: "materialStatus" });
         cards = await request({ kind: "materialIndex" });
       } catch {
         cardsFailed = true;
@@ -165,6 +170,68 @@ export function libraryMenu(
     );
     if (saved || entry) await reload();
   }
+  async function activateMaterials() {
+    const { response } = await dialog.showMessageBox(win, {
+      message: editor.setup,
+      detail: editor.notice,
+      buttons: [editor.setup, t.cancel],
+      cancelId: 1,
+      defaultId: 1,
+    });
+    if (response !== 0) return;
+    try {
+      const path = await request<string>({ kind: "setupMaterials" });
+      await dialog.showMessageBox(win, {
+        message: editor.ready,
+        detail: t.saved + "\n" + path,
+      });
+    } catch {
+      await dialog.showMessageBox(win, {
+        type: "error",
+        message: t.setupFailed,
+      });
+    }
+    await reload();
+  }
+  async function writeCard(previous?: { id: string; detail: MaterialDetail }) {
+    const options = entries.map(({ id, revision, code, title }) => ({
+      id,
+      revision,
+      code,
+      title,
+    }));
+    previous?.detail.sources.forEach((source, i) => {
+      const link = previous.detail.card.records[i]?.source;
+      if (
+        link &&
+        source.status === "found" &&
+        !options.some((r) => r.id === link.id && r.revision === link.revision)
+      )
+        options.push({
+          id: link.id,
+          revision: link.revision,
+          code: source.code,
+          title: source.title,
+        });
+    });
+    await editMaterial(
+      win,
+      english,
+      previous?.detail.card ?? null,
+      options,
+      async (card, copy) => {
+        if (previous && !copy)
+          await request({
+            kind: "editMaterial",
+            id: previous.id,
+            revision: previous.detail.revision,
+            card,
+          });
+        else await request({ kind: "addMaterial", card });
+      },
+    );
+    await reload();
+  }
   function template(
     refresh: () => void,
     run: (action: () => Promise<void>) => void,
@@ -218,6 +285,12 @@ export function libraryMenu(
         label: t.search,
         click: () => openSearch(),
       });
+    if (personal && !failed && !cardsFailed)
+      submenu.unshift(
+        enabled
+          ? { label: editor.add, click: () => run(() => writeCard()) }
+          : { label: editor.setup, click: () => run(activateMaterials) },
+      );
     if (cardsFailed)
       submenu.push({ label: material.menu + " · " + t.failed, enabled: false });
     if (cards.length) {
@@ -232,7 +305,8 @@ export function libraryMenu(
                 revision,
               });
               if (!detail) throw Error("MATERIAL_MISSING");
-              await showMaterial(win, detail, english);
+              if (await showMaterial(win, detail, english))
+                await writeCard({ id, detail });
             }),
         }));
       submenu.unshift({

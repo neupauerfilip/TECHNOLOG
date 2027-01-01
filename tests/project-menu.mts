@@ -1,4 +1,9 @@
-import { setupMaterialStore } from "../src/storage/library-setup.mts";
+import { csEditor } from "../src/i18n/material-editor.mts";
+import { connectProjects } from "../src/desktop/project-client.mts";
+import type {
+  MaterialDetail,
+  materialIndex,
+} from "../src/storage/material.mts";
 import { saveMaterial } from "../src/storage/material.mts";
 import { csMaterial } from "../src/i18n/material.mts";
 import { DatabaseSync } from "node:sqlite";
@@ -475,9 +480,16 @@ async function verify() {
     state[3],
   );
   await until(() => true);
+  function trigger(item: MenuItem | undefined) {
+    assert.ok(item?.enabled);
+    item.click(item, win, {});
+  }
+  trigger(sourceMenu().find((item) => item.label === csEditor.setup));
+  await until(() => sourceMenu().some((item) => item.label === csEditor.add));
+  assert.equal(prompts.at(-1), csEditor.ready);
+  assert.ok(existsSync(details.at(-1)!.split("\n").at(-1)!));
   const store = new DatabaseSync(database);
   try {
-    await setupMaterialStore(store, join(folder, "before-cards.techbackup"));
     saveMaterial(store, "personal:sheet", 0, {
       name: "TEST <b>01</b>",
       designations: [],
@@ -534,6 +546,78 @@ async function verify() {
   }
   assert.ok(tested);
   console.log("MATERIAL UI OK · exact source, text, zero, sandbox");
+  const childWith = async (selector: string) => {
+    for (let i = 0; i < 200; i++) {
+      const child = win.getChildWindows()[0];
+      if (
+        child &&
+        !child.isDestroyed() &&
+        (await child.webContents.executeJavaScript(
+          "!!document.querySelector(" + JSON.stringify(selector) + ")",
+        ))
+      )
+        return child;
+      await wait(50);
+    }
+    throw Error("MATERIAL_WINDOW_TIMEOUT " + selector);
+  };
+  trigger(sourceMenu().find((item) => item.label === csEditor.add));
+  const create = await childWith("form");
+  await create.webContents.executeJavaScript(`(()=>{
+    document.querySelector("[name=name]").value="TEST NEW";
+    document.querySelector("aside>button").click();
+    document.querySelector("[name=amount]").value="12,5";
+    setTimeout(()=>document.querySelector("form").requestSubmit(),20)
+  })()`);
+  await until(() => create.isDestroyed());
+  const cardItem = sourceMenu()
+    .find((item) => item.label === csMaterial.menu)
+    ?.submenu?.items.find((i) => i.label.includes("TEST NEW"));
+  trigger(cardItem);
+  const view = await childWith("aside strong");
+  await view.webContents.executeJavaScript(
+    "setTimeout(()=>document.querySelector('footer button:last-child').click(),10);void 0",
+  );
+  await untilClosed(view);
+  async function untilClosed(child: typeof win) {
+    for (let i = 0; i < 200 && !child.isDestroyed(); i++) await wait(30);
+    assert.ok(child.isDestroyed());
+  }
+  const editWin = await childWith("form");
+  assert.equal(
+    await editWin.webContents.executeJavaScript(
+      "document.querySelector('[name=amount]').value",
+    ),
+    "12.5",
+  );
+  await editWin.webContents.executeJavaScript(
+    "document.querySelector('[name=amount]').value='14';setTimeout(()=>document.querySelector('form').requestSubmit(),10);void 0",
+  );
+  await until(() => editWin.isDestroyed());
+  const fresh = connectProjects(folder);
+  try {
+    const cards = await fresh.request<ReturnType<typeof materialIndex>>({
+      kind: "materialIndex",
+    });
+    const created = cards.find((row) => row.name === "TEST NEW")!;
+    assert.equal(created.revision, 2);
+    for (const revision of [1, 2]) {
+      const stored = await fresh.request<MaterialDetail>({
+        kind: "materialDetail",
+        id: created.id,
+        revision,
+      });
+      assert.deepEqual(stored.card.records[0]?.value, {
+        kind: "indicative",
+        amount: revision === 1 ? 12.5 : 14,
+      });
+    }
+  } finally {
+    fresh.close();
+  }
+  console.log(
+    "MATERIAL EDITOR WINDOWS OK · setup, archive, add, edit, independent process, history",
+  );
   win.destroy();
 }
 const timer = setTimeout(() => app.exit(2), 90000);

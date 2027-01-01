@@ -8,6 +8,7 @@ export function renderMaterial(
   t: typeof csMaterial,
   s: typeof csSources,
   lang: string,
+  editable = false,
 ) {
   const { card, revision, sources } = detail;
   document.documentElement.lang = lang;
@@ -73,7 +74,9 @@ export function renderMaterial(
   aside.setAttribute("aria-live", "polite");
   const footer = el("footer"),
     close = el("button", s.close);
-  footer.append(el("small", t.view), close);
+  footer.append(el("small", editable ? t.library : t.view), close);
+  const edit = el("button", s.edit);
+  if (editable) footer.append(edit);
   article.append(table, aside);
   main.append(title, article, footer);
   document.body.append(header, main);
@@ -182,10 +185,11 @@ export function renderMaterial(
     };
   });
   buttons[0]?.click();
-  return new Promise<void>((resolve) => {
-    close.onclick = () => resolve();
+  return new Promise<boolean>((resolve) => {
+    edit.onclick = () => resolve(true);
+    close.onclick = () => resolve(false);
     document.onkeydown = (e) => {
-      if (e.key === "Escape") resolve();
+      if (e.key === "Escape") resolve(false);
     };
   });
 }

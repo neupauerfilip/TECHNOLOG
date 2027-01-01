@@ -34,7 +34,9 @@ export function connectProjects(profile: string) {
     child.once("error", () => reject(Error("PROJECT_START_FAILED")));
   });
   return {
-    async request<T>(command: Command | { kind: "setupLibrary" }): Promise<T> {
+    async request<T>(
+      command: Command | { kind: "setupLibrary" | "setupMaterials" },
+    ): Promise<T> {
       await ready;
       if (closed) throw Error("PROJECT_PROCESS_EXIT");
       const key = ++id;
