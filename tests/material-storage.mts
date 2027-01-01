@@ -43,6 +43,11 @@ try {
   assert.equal(readMaterial(db, id, 1), undefined);
   assert.throws(() => saveMaterial(db, id, 0, card), /MATERIAL_STORE_REQUIRED/);
   assert.deepEqual(executeProject(path, { kind: "materialIndex" }), []);
+  assert.equal(executeProject(path, { kind: "materialStatus" }), false);
+  assert.throws(
+    () => executeProject(path, { kind: "addMaterial", card }),
+    /MATERIAL_STORE_REQUIRED/,
+  );
   initMaterialStore(db);
   assert.throws(() => saveMaterial(db, id, 0, card), /MATERIAL_SOURCE_MISSING/);
   saveReference(
@@ -96,6 +101,50 @@ try {
     executeProject(path, { kind: "materialDetail", id, revision: 3 }),
     undefined,
   );
+  assert.equal(executeProject(path, { kind: "materialStatus" }), true);
+  const added = executeProject(path, { kind: "addMaterial", card }) as {
+    id: string;
+    revision: number;
+  };
+  assert.match(added.id, /^personal:[a-f0-9-]{36}$/);
+  assert.equal(added.revision, 1);
+  const edit = {
+    kind: "editMaterial" as const,
+    ...added,
+    card: { ...card, name: "TEST EDIT" },
+  };
+  for (const extra of [
+    { approved: true },
+    {
+      records: [
+        {
+          ...card.records[0],
+          source: { ...card.records[0]!.source, verified: true },
+        },
+      ],
+    },
+  ]) {
+    assert.throws(
+      () =>
+        executeProject(path, {
+          ...edit,
+          card: { ...card, ...extra } as MaterialCard,
+        }),
+      /MATERIAL_FIELDS/,
+    );
+  }
+  assert.throws(
+    () => executeProject(path, { ...edit, revision: 0 }),
+    /MATERIAL_KEY/,
+  );
+  assert.throws(
+    () => executeProject(path, { ...edit, id: "base:test" }),
+    /MATERIAL_KEY/,
+  );
+  assert.deepEqual(executeProject(path, edit), { id: added.id, revision: 2 });
+  assert.throws(() => executeProject(path, edit), /MATERIAL_CONFLICT/);
+  assert.deepEqual(readMaterial(db, added.id, 1), card);
+  assert.equal(readMaterial(db, added.id, 2)?.name, "TEST EDIT");
   const out = path + ".techbackup";
   await backupDatabase(db, out);
   await restoreDatabase(out, path + ".copy");

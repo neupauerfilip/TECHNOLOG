@@ -216,3 +216,34 @@ export function matchMaterial(
         : "single";
   return { status, records } as const;
 }
+
+/** Povolí jen pole formuláře. Stav ověření, ID karty a revizi spravuje databázový proces. */
+export function validateMaterialInput(card: MaterialCard) {
+  function only(obj: object, keys: string[]) {
+    if (
+      !obj ||
+      Object.getPrototypeOf(obj) !== Object.prototype ||
+      Object.keys(obj).some((k) => !keys.includes(k))
+    )
+      throw Error("MATERIAL_FIELDS");
+  }
+  only(card, ["name", "designations", "records"]);
+  validateMaterial(card);
+  for (const d of card.designations) only(d, ["code", "system"]);
+  for (const r of card.records) {
+    only(r, ["property", "unit", "scope", "value", "source"]);
+    only(r.scope, [...fields, "size"]);
+    if (r.scope.size) {
+      only(r.scope.size, ["kind", "lower", "upper"]);
+      for (const limit of [r.scope.size.lower, r.scope.size.upper])
+        if (limit) only(limit, ["mm", "inclusive"]);
+    }
+    only(
+      r.value,
+      r.value.kind === "guaranteed"
+        ? ["kind", "min", "max"]
+        : ["kind", "amount"],
+    );
+    if (r.source) only(r.source, ["id", "revision", "location"]);
+  }
+}

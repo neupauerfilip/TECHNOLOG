@@ -29,11 +29,20 @@ import {
   type Area,
 } from "../core/library.mts";
 
-import { materialIndex, materialDetail } from "./material.mts";
+import { validateMaterialInput, type MaterialCard } from "../core/material.mts";
+import {
+  saveMaterial,
+  hasMaterialStore,
+  materialIndex,
+  materialDetail,
+} from "./material.mts";
 export type Source =
   | { project: string; kind: "version"; number: number }
   | { project: string; kind: "draft"; session: string };
 export type Command =
+  | { kind: "materialStatus" }
+  | { kind: "addMaterial"; card: MaterialCard }
+  | { kind: "editMaterial"; card: MaterialCard; id: string; revision: number }
   | { kind: "materialIndex" }
   | { kind: "materialDetail"; id: string; revision: number }
   | { kind: "editCitation"; id: string; revision: number; input: Citation }
@@ -89,6 +98,7 @@ export type ProjectList = ReturnType<typeof list>;
 /** Zpracuje požadavek hlavního procesu. Databáze patří jedinému profilu a nepřijímá cesty z webu. */
 export function executeProject(path: string, c: Command) {
   if (
+    c.kind === "materialStatus" ||
     c.kind === "materialIndex" ||
     c.kind === "materialDetail" ||
     c.kind === "libraryStatus" ||
@@ -99,6 +109,8 @@ export function executeProject(path: string, c: Command) {
     const reader = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
     try {
       reader.exec("PRAGMA trusted_schema=OFF; BEGIN");
+      if (c.kind === "materialStatus")
+        return hasLibrary(reader) && hasMaterialStore(reader);
       if (c.kind === "materialIndex") return materialIndex(reader);
       if (c.kind === "materialDetail")
         return materialDetail(reader, c.id, c.revision);
@@ -141,6 +153,27 @@ export function executeProject(path: string, c: Command) {
   });
   try {
     const version = db.prepare("PRAGMA user_version").get()?.user_version;
+    if (c.kind === "addMaterial" || c.kind === "editMaterial") {
+      db.exec("PRAGMA trusted_schema=OFF");
+      if (!hasLibrary(db) || !hasMaterialStore(db))
+        throw Error("MATERIAL_STORE_REQUIRED");
+      validateMaterialInput(c.card);
+      if (
+        c.kind === "editMaterial" &&
+        (!Number.isSafeInteger(c.revision) || c.revision < 1)
+      )
+        throw Error("MATERIAL_KEY");
+      const id = c.kind === "editMaterial" ? c.id : "personal:" + randomUUID();
+      return {
+        id,
+        revision: saveMaterial(
+          db,
+          id,
+          c.kind === "editMaterial" ? c.revision : 0,
+          c.card,
+        ),
+      };
+    }
     if (c.kind === "addCitation" || c.kind === "editCitation") {
       db.exec("PRAGMA trusted_schema=OFF; BEGIN IMMEDIATE");
       try {
