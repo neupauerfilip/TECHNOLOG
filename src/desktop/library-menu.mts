@@ -1,5 +1,5 @@
 import { searchReferences } from "./reference-search.mts";
-import type { ReferenceResult } from "../core/library.mts";
+import type { Area, ReferenceResult } from "../core/library.mts";
 import { collectCitation } from "./citation-form.mts";
 import {
   dialog,
@@ -86,10 +86,20 @@ export function libraryMenu(
       }
     }
   }
-  async function search(run: (action: () => Promise<void>) => void) {
+  async function search(
+    run: (action: () => Promise<void>) => void,
+    area: Area | "" = "",
+  ) {
     const rows = await request<ReferenceResult[]>({ kind: "referenceIndex" });
     if (win.isDestroyed()) return;
-    const selected = await searchReferences(win, t, labels, english, rows);
+    const selected = await searchReferences(
+      win,
+      t,
+      labels,
+      english,
+      rows,
+      area,
+    );
     if (selected) await show(selected, run);
   }
   async function create() {
@@ -145,29 +155,42 @@ export function libraryMenu(
     run: (action: () => Promise<void>) => void,
   ): Item {
     const submenu: Item[] = [];
+    const openSearch = (area: Area | "" = "") =>
+      void search(run, area).catch(() => {
+        if (!win.isDestroyed())
+          void dialog.showMessageBox(win, { type: "error", message: t.failed });
+      });
     if (failed) submenu.push({ label: t.failed, enabled: false });
     for (const area of areas) {
       const matches = entries.filter((e) => e.areas.includes(area));
       if (matches.length)
         submenu.push({
           label: labels[area],
-          submenu: matches.map((e) => ({
-            label: [
-              e.code,
-              e.title,
-              e.id.startsWith("base:") ? t.base : t.personal,
-            ]
-              .join(" · ")
-              .replaceAll("&", "&&"),
-            click: () =>
-              void show(e, run).catch(() => {
-                if (!win.isDestroyed())
-                  void dialog.showMessageBox(win, {
-                    type: "error",
-                    message: t.failed,
-                  });
-              }),
-          })),
+          submenu:
+            matches.length > 20
+              ? [
+                  {
+                    label: t.showAll + " (" + matches.length + ")",
+                    click: () => openSearch(area),
+                  },
+                ]
+              : matches.map((e) => ({
+                  label: [
+                    e.code,
+                    e.title,
+                    e.id.startsWith("base:") ? t.base : t.personal,
+                  ]
+                    .join(" · ")
+                    .replaceAll("&", "&&"),
+                  click: () =>
+                    void show(e, run).catch(() => {
+                      if (!win.isDestroyed())
+                        void dialog.showMessageBox(win, {
+                          type: "error",
+                          message: t.failed,
+                        });
+                    }),
+                })),
         });
     }
     if (!failed && personal)
@@ -178,14 +201,7 @@ export function libraryMenu(
     if (!failed)
       submenu.unshift({
         label: t.search,
-        click: () =>
-          void search(run).catch(() => {
-            if (!win.isDestroyed())
-              void dialog.showMessageBox(win, {
-                type: "error",
-                message: t.failed,
-              });
-          }),
+        click: () => openSearch(),
       });
     submenu.push({ type: "separator" });
     if (!failed)

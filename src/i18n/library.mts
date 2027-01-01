@@ -38,6 +38,9 @@ export const en: Record<keyof typeof cs, string> = {
 export const csSources = {
   menu: "Odborné zdroje",
   search: "Vyhledat zdroj",
+  pageBack: "Předchozí stránka",
+  pageNext: "Další stránka",
+  showAll: "Zobrazit všechny",
   allAreas: "Všechny oblasti",
   searchHint: "Označení, název, vydavatel nebo vydání",
   reset: "Vymazat filtry",
@@ -100,6 +103,9 @@ export const csSources = {
 export const enSources: Record<keyof typeof csSources, string> = {
   menu: "Technical references",
   search: "Find a source",
+  pageBack: "Previous page",
+  pageNext: "Next page",
+  showAll: "Show all",
   allAreas: "All categories",
   searchHint: "Identifier, title, publisher or edition",
   reset: "Clear filters",

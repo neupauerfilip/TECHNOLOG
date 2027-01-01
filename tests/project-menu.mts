@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { hasLibrary, saveReference } from "../src/storage/library.mts";
-import { stepReference } from "../src/core/library.mts";
+import { personalCitation, stepReference } from "../src/core/library.mts";
 import { cs, csSources } from "../src/i18n/library.mts";
 import { app, dialog, type MenuItem } from "electron";
 import { mkdtempSync, readFileSync, existsSync } from "node:fs";
@@ -277,8 +277,9 @@ async function verify() {
   console.log(
     "CITATION REVISION UI OK · prefill, history, concurrent edit, save copy",
   );
-  const openSearch = async () => {
-    const button = sourceMenu().find((item) => item.label === csSources.search);
+  const openSearch = async (
+    button = sourceMenu().find((item) => item.label === csSources.search),
+  ) => {
     assert.ok(button?.enabled);
     button.click(button, win, {});
     for (let i = 0; i < 200; i++) {
@@ -415,6 +416,61 @@ async function verify() {
   assert.equal(await page.executeJavaScript("opts.note"), "Automatická kopie");
   assert.equal(await page.executeJavaScript("typeof require"), "undefined");
   console.log("PROJECT UI AUTOSAVE CONFLICT BACKUP OK");
+  const bulk = new DatabaseSync(database);
+  try {
+    bulk.exec("BEGIN IMMEDIATE");
+    const insert = bulk.prepare(
+      "INSERT INTO library_sources(id,revision,data) VALUES(?,1,?)",
+    );
+    for (let i = 0; i < 5000; i++) {
+      const code = "LOAD-" + String(i).padStart(4, "0");
+      const record = personalCitation({
+        code,
+        title: "Zkušební zdroj " + i,
+        area: "16",
+        publisher: "Škola",
+        year: "2020",
+        edition: "1",
+        url: "",
+      });
+      insert.run("personal:" + code, JSON.stringify(record));
+    }
+    bulk.exec("COMMIT");
+  } finally {
+    bulk.close();
+  }
+  const started = performance.now();
+  await reload();
+  const menuMs = performance.now() - started;
+  const big = sourceMenu().find((i) => i.label === cs["16"])!.submenu!.items;
+  assert.equal(big.length, 1);
+  const opened = performance.now();
+  const bigWin = await openSearch(big[0]);
+  const searchMs = performance.now() - opened;
+  const state = await bigWin.webContents.executeJavaScript(`(()=>{
+    const q=document.querySelector("input"), list=document.querySelector("main");
+    const t=performance.now();
+    q.value="zkusebni";
+    q.dispatchEvent(new Event('input'));
+    void list.scrollHeight;
+    const elapsed=performance.now()-t;
+    q.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));
+    return [document.querySelector("select").value,list.childElementCount,document.querySelector("nav output").textContent,elapsed];
+  })()`);
+  assert.deepEqual(state.slice(0, 3), ["16", 50, "100 / 100"]);
+  const n = prompts.length;
+  await bigWin.webContents.executeJavaScript(
+    "setTimeout(()=>document.querySelector('main button:last-child').click(),10);void 0",
+  );
+  await until(() => bigWin.isDestroyed() && prompts.length > n);
+  assert.equal(prompts.at(-1), "LOAD-4999 · Zkušební zdroj 4999");
+  console.log(
+    "REFERENCE LARGE OK · 5000 · menu/search/filter ms",
+    Math.round(menuMs),
+    Math.round(searchMs),
+    state[3],
+  );
   win.destroy();
 }
 const timer = setTimeout(() => app.exit(2), 90000);
