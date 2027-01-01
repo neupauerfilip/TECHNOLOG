@@ -107,3 +107,17 @@ Rozšíření `library_materials_v1` zakládá výhradně test nad dočasnou kop
 - `saveMaterial` vyžaduje osobní ID, aktuální revizi (0 při založení) a celou kartu. V transakci ověří data a dostupnost odkazovaných revizí. Při MATERIAL_CONFLICT načti aktuální revizi a předej rozhodnutí uživateli. Původní verze zůstávají dostupné přes `readMaterial`.
 - Kontrola databázové zálohy vytváří odpovídající prázdné schéma v paměti. Při přítomnosti rozšíření kontroluje shodu struktury, návaznost historie od 1 a odkazy u všech verzí. Neúspěšná kontrola brání předání kopie. Projektový export .tech tuto knihovnu neobsahuje.
 - `node tests/material-storage.mts` ověřuje dva zapisovatele, znovuotevření kopie, dohledání citace a odmítnutí poškozených dat. Před nasazením do profilu doplnit explicitní aktivaci po záloze a zkoušce obnovy, detekci změny původní databáze, souběh a selhání zápisu. Žádné automatické změny uživatelských dat.
+
+## 3B.11 · Aktivace na testovací kopii
+
+`setupMaterialStore(db, archive)` vyžaduje souborovou databázi s existující knihovnou, vyhrazené připojení a volnou cestu k úplné záloze. Stejný postup používá i založení knihovny. Po BEGIN IMMEDIATE se vytvoří archiv, provede obnova do dočasného souboru, vyzkouší změna tabulek a ověří integrita. Teprve poté se stejná operace provede v otevřené transakci na cílové kopii. Před zápisem se kontroluje trvání transakce, total_changes a schema_version. Při chybě se nedokončená transakce vrátí zpět. Již vytvořený archiv zůstává pro návrat do nového souboru pomocí restoreDatabase.
+
+Test `node tests/material-setup.mts` ukončí samostatný proces s již vytvořenou tabulkou těsně před COMMIT. Kontroluje i SQLITE_FULL přes max_page_count, blokovaný cíl archivu, změnu dat stejným připojením, zámek druhého zapisovatele, WAL, opakované volání a původní revize citací. Tuto aktivaci dosud nevolá žádná obrazovka ani běžný start.
+
+## 3B.12–13 · Prohlížení existujících materiálových karet
+
+Ve vývojovém profilu desktop:projects otevři **Odborné zdroje → Materiálové karty**. Nabídka se objeví pouze v testovací kopii obsahující karty. Při změnách mimo aplikaci obnov seznam zdrojů. Po výběru řádku se ukáže hodnota, její druh, zadané podmínky, přesná revize a místo ve zdroji. Esc nebo Zavřít okno ukončí. Na úzké obrazovce je detail pod seznamem.
+
+- materialIndex načte jen identifikátory, názvy a čísla posledních revizí. materialDetail čte vybranou revizi a bibliografický výběr v jedné transakci pouze pro čtení. Okno nemá přístup k SQLite ani k editoru. Testovací hodnoty se do profilu nevkládají.
+- Formulář pro založení a úpravu, výběr historie, vyhledávání ve velkém seznamu a předání do výpočtů zatím chybí. Před zapnutím pro skutečná data nahradit rozsáhlou nativní nabídku výběrem s filtrem a omezeným počtem vykreslených položek.
+- Testy v Electronu používají izolovanou SQLite a skutečnou nabídku. `node tests/material-view.mts` vykreslí stejnou komponentu v Chromium s označenými syntetickými daty. CHROMIUM určuje cestu k prohlížeči, volitelný MATERIAL_PREVIEW nastavuje předponu výstupních PNG. Ukázkové hodnoty nemají odbornou platnost.

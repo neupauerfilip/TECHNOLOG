@@ -226,3 +226,11 @@ Výchozí ad78105. Commit 5a99b17 zavádí první sadu podmíněných vlastnost�
 V bězích 53164617396 a 53164829399 prošly nové testy, ale Windows odmítl přesun dočasné instalační složky. Commit 58176ab rozšiřuje pouze testovací skript o opakování při ERROR_ACCESS_DENIED do 5 s s kontrolou cest. [Windows 53165442920](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53165442920) prošel včetně obou testů karet, vizuální regrese dosavadního rozhraní, obnovy po zamrznutí, instalace, odinstalace a 15 sad. Při úspěšném běhu se odepření přístupu neopakovalo, větev opakování proto zatím nemá přímý důkaz. Linux rovněž 15 sad a oba nové testy.
 
 Další 3B.11. Ověřit bezpečné zapnutí úložiště na kopii profilu s předchozí zálohou a zkušební obnovou. Otestovat konflikt, plný disk, přerušení a návrat. Pak zpřístupnit karty přes databázový proces a po dokončení grafického rozhraní dodat náhled skutečné karty s označenými testovacími daty. Veřejný web a jádro stříhání beze změny.
+
+## 3B.11 až 3B.13 · 1. 1. 2027 · integration/desktop
+
+Výchozí 74f9965. Commit 84d3c34 ověřuje aktivaci úložiště na kopii až po obnově zálohy. Commit 91dfe5e přidává čtení konkrétní revize a seznamu přes databázový proces. Commit 119dc47 přidává okno pro čtení existujících materiálových karet v desktop:projects. Podmínky a zdroj se mění podle vybrané vlastnosti. Snímky pro uživatele vznikly přímo z komponenty v Chromium při 1100 a 390 px se syntetickými údaji. Profil bez karet se nemění. Žádné zapnutí v běžném profilu, změna veřejného webu ani změna stříhání.
+
+[Windows 53167432146](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53167432146) ověřil aktivaci, přerušení před COMMIT, SQLITE_FULL, souběh, obnovu, Electron včetně skutečného výběru karty, izolaci, instalaci, odinstalaci, obnovu projektu a vizuální regrese. Linux i Windows po 15 sadách a navíc MATERIAL VIEW OK při 1100, 390 a 820 px v češtině a angličtině. Detaily a omezení viz LIBRARY-DESKTOP.md.
+
+Navazuje 3B.14. Připravit příkazy zápisu vlastní karty přes oddělený proces na dočasné kopii. Ověřit přidělení osobního ID, konflikt revizí, kontrolu zdroje, opětovné načtení po restartu a odmítnutí nepovolených polí. Pak editor, filtrovaný výběr pro větší katalog a explicitní aktivace po záloze. Do té doby žádný zápis z GUI ani použití v odborných výpočtech.
