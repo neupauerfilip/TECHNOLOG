@@ -154,3 +154,11 @@ Spuštění, použití a omezení popisuje [PROJECTS-DESKTOP.md](PROJECTS-DESKTO
 [Windows 53064308770](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53064308770) ověřil nabídku s reálným editorem a samostatným databázovým procesem. Prošlo založení, automatická kopie, revize 2, návrat k verzi 1, řešení konfliktu samostatnou kopií, načtení konceptu, záloha a přidání obnovených projektů. Dialogy byly zodpovězeny automaticky. Ověřen vzhled stávající aplikace, instalace i obnova. Na Windows a Linuxu prošlo po 15 regresních sadách.
 
 Pro další práci zbývá ruční kontrola ergonomie, zkouška přenosu mezi dvěma skutečnými počítači, ověření větších dat a řízený převod starších databází. Dále podle kapitoly 7 a ROADMAP.md navazuje příprava oblastí knihovny a zdrojů etapy 3B. Bez veřejného vydání a bez změny funkčního jádra stříhání.
+
+## 3B.1 · Oblasti a evidence zdrojů
+
+8cf4d1c přidává 16 stabilních kódů, popisky, lokální hledání, historii osobních zdrojů a citaci API měření STEP. [Windows 53073975518](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53073975518) prošel. Při první linuxové regresi vykázal simulovaný dotyk 40,99999567 místo 41 mm. 94b996d proto odděluje přesnost simulovaného vstupu od přesného zachování skutečné polohy po přisunutí. Bez úpravy editoru.
+
+[Windows 53074340315](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53074340315) a Linux ověřily nové testy a 15 regresních sad. Windows navíc ověřily procesy, vzhled, projektovou nabídku, instalaci a obnovu. Rozsah a návrat popisuje [LIBRARY-DESKTOP.md](LIBRARY-DESKTOP.md). Zatím bez uživatelského rozhraní knihovny, přenosu jejích revizí, odborných tabulek či napojení na výpočty.
+
+Další úkol 3B.2 je ověřit konzistentní zálohu společné databáze a obnovu do nového souboru včetně zdrojů, historie a projektů. Prověřit přerušení zápisu, poškozený soubor, neznámou verzi a zachování originálu. Teprve poté připojit čtení v odděleném vývojovém profilu.
