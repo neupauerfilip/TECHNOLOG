@@ -242,3 +242,11 @@ Výchozí 09c4579. ff7c8d6 přidává kontrolované příkazy zápisu vlastní k
 [Windows 53170285608](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53170285608) ověřil založení po záloze, uložení a úpravu přes Electron, načtení obou revizí dalším procesem, vizuální regrese, instalaci a obnovu. Windows a Linux po 15 sadách a navíc formulář v Chromium při 390, 820 a 1100 px. Konflikt byl ověřen odděleně v SQLite a simulací odpovědi v editoru. Snímky pro uživatele zachycují skutečný formulář se syntetickými hodnotami, mobilní rozměr je emulovaný.
 
 Navazuje 3B.16. Nahradit dlouhé nativní seznamy karet vyhledáváním podle názvu a označení, zobrazit historii s možností otevřít konkrétní revizi. Před propojením s výpočty doplnit záznam použitých hodnot v projektu a ověřit jejich odbornou platnost. Bez automatického přebírání vlastních údajů do stříhání.
+
+## 3B.16 · 2. 1. 2027 · integration/desktop
+
+Výchozí 2f7bd1e. Commity 98874f8 a 89ed5f9 přidávají hledání a kombinované filtry v seznamech aktuálních karet, čtení historie vybraného ID a výběr přesné revize bez možnosti úprav v historii. 8ef0d1e řeší zavření detailu křížkem ve Windows po selhání běhu 53271966477. 7e2d8f5 po chybě přejmenování používané složky v běhu 53272180530 přesouvá kontrolu chybějící předchozí verze před její instalaci na testovacím stroji. Beze změny spouštěče, vydávaného instalátoru, veřejného webu, schématu a jádra stříhání.
+
+[Windows 53272934638](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53272934638) prošel včetně výběru historie, hodnoty 12,5 MPa před úpravou na 14 MPa, zavření okna a zachování filtru, obnovy projektů a instalace. Linux a Windows po 15 sadách a navíc test katalogu v Chromium s 5 000 umělými kartami při 390, 820 a 1010 px. Šířky jsou simulované. Viz LIBRARY-DESKTOP.md. Metadata všech aktuálních karet zůstávají v paměti, po 50 se stránkuje zobrazení.
+
+Navržený další krok 3B.17. Připravit izolovaný test kopie vybraných vlastností materiálu pro projekt s jednotkami, podmínkami a konkrétní revizí karty i citace. Ověřit neměnnost po změně zdroje a odmítnutí nejednoznačných údajů. Zatím bez migrace projektů a bez napojení na výpočty.

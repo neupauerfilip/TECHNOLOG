@@ -134,3 +134,15 @@ Tento postup nahrazuje dřívější omezení na čtení v desktop:projects. Ve 
 6. Z nabídky **Materiálové karty** otevři detail a klikni na **Upravit**. Uložení připojí revizi. Při konfliktu se novější revize zachová. Rozepsané změny lze potvrdit jako samostatnou kopii nebo zrušit.
 
 Příkazy addMaterial a editMaterial kontrolují povolená pole, rozměrové meze, jednotky a vazby v samostatném procesu. ID pro nový záznam přidělí proces. Okno neposílá vlastní stav schválení. Zápis neaktivuje tabulky. Zobrazení historie karet, hledání samotných materiálů a použití v technologických výpočtech zbývají. Snímky generuje tests/material-editor.mts s přepínačem prostředí MATERIAL_PREVIEW nastaveným na předponu cesty. Vstupy této zkoušky jsou umělé.
+
+## 3B.16 · Knihovna materiálů a historie
+
+V odděleném profilu desktop:projects otevři po aktivaci karet **Odborné zdroje → Materiálové karty**. Místo nabídky po dvaceti položkách se otevře knihovna. Tlačítko **Nový materiál** vede do stávajícího editoru.
+
+- Napiš část názvu nebo označení, případně soustavu a značku dohromady. Mezery, diakritika a velikost písmen se ignorují. Přidej filtr soustavy a vlastnosti. Filtr vlastnosti sleduje přítomnost záznamu. Neověřuje jeho vhodnost pro konkrétní stav či rozměr. Filtr soustavy a hledaná značka se musí vztahovat ke stejnému označení.
+- Kliknutím na řádek otevřeš vybranou revizi. V hlavním seznamu lze přejít k úpravě. V historii se zobrazí čísla revizí, původní názvy, označení a časy uložení v UTC. Všechny detaily otevřené z historie jsou pouze pro čtení. **Zpět na seznam** nebo Esc obnoví filtry a stránku. Pro zobrazení změn z jiného procesu knihovnu znovu otevři.
+- Šipka dolů z hledání přejde na první výsledek. Enter otevře výsledek. V seznamu fungují šipky, Home, End, Page Up a Page Down. Vymazat filtry vrátí celý seznam.
+
+Příkaz materialIndex načte při otevření metadata posledních revizí. materialHistory načítá revize jediného ID až po volbě Historie. Hlavní proces překládá index do svého snímku. ID ani číslo revize nepřebírá od stránky. Přes materialDetail se získá konkrétní verze. Dialog drží metadata v paměti, vykresluje nejvýše 50 řádků a neprovádí databázovou migraci. Návrat k předchozímu sestavení nemění data.
+
+Příkaz node tests/material-browser.mts používá Chromium dle CHROMIUM. Volitelná předpona MATERIAL_PREVIEW uloží snímky knihovny a historie s umělými údaji. Nejedná se o skutečné normové značky ani katalog.
