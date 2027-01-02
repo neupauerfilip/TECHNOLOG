@@ -192,3 +192,20 @@ draft_material používá dvojici projekt a relace. Číslo automatického ulož
 Ve src/storage/conflicts.mts mají původní příkazy nadále vlastní transakci. Vnitřní operace stageRevisionOrConflict a stageConflictCopy vyžadují otevřenou transakci. Testovací vrstva v tests/working-material.mts tím může potvrdit archiv i výběr společně. Při chybě zápisu nebo kolizi jména se vrací obě změny.
 
 Zkouška používá dvě připojení SQLite se záměrně seřazenými požadavky. Neověřuje dva současně ovládané editory. Materiálové tabulky jsou pouze na zkušební kopii. Před nasazením musí všechny cesty zápisu včetně importu a obnovy profilu používat stejnou evidenci. Běžný formát .techbackup toto schéma dosud nepřijímá.
+
+## 3B.20.4 · Databázový kontejner .techbackup verze 2
+
+Nové rozhraní je určeno pro oddělené profily s úplnou evidencí materiálu. V běžném profilu zůstávají příkazy backupDatabase a restoreDatabase omezené na verzi 1. Projektový archiv .tech má nadále samostatný formát.
+
+| Formát | Hlavička ASCII zakončená LF | Obsah za hlavičkou | Posledních 32 bajtů |
+|---|---|---|---|
+| 1 | TECHNOLOG-DATABASE/1 | Obraz SQLite bez tabulek vazeb | SHA-256 obrazu |
+| 2 | TECHNOLOG-DATABASE/2 | Obraz SQLite s vazbami projektu, revizí, konceptů i konfliktů | SHA-256 hlavičky včetně LF a obrazu |
+
+Kontrolní součet slouží k detekci poškození. Nepotvrzuje původ souboru. Číslo kontejneru je nezávislé na SQLite user_version, která zůstává 4.
+
+- backupMaterialDatabase vytvoří verzi 2. Před zápisem porovná definice objektů s čistým modelem a zkontroluje historii i vazby. Přijímá profil bez knihovny nebo s kompletní knihovnou včetně materiálových karet.
+- restoreProfileDatabase načte verzi 1 nebo 2 podle hlavičky. Nevynucuje převod staršího projektu. Neznámá verze, neplatný součet, nesprávná struktura nebo porušená evidence zabrání vytvoření cíle.
+- Obnova vyžaduje samostatný, předem připravený adresář bez souběžného otevírání cíle. Nový soubor vznikne pevným odkazem po ověření pracovní kopie. Stávající soubor ani profil se nepřepíše. Přepnutí aplikace na nový profil, uživatelská aktivace a selektivní přenos nejsou součástí tohoto kroku.
+
+Test porovnává řádky všech tabulek před přenosem a po obnově. Po vyřešení dvou konfliktů přenese databázi znovu a ověří tři projekty s příslušnými materiály. Zvlášť zkouší poškozený obsah se správně přepočteným součtem.

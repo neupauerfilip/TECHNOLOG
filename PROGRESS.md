@@ -294,3 +294,11 @@ Další krok 3B.20.3. Na dočasné kopii ověřit, že rozpracované projekty a 
 Linux sestavení desktopu a npm test. [Windows 53286363492](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53286363492) včetně WORKING MATERIAL OK, 14 předchozích a 6 nových vadných obrazů, instalace a obnovy. Oba systémy po 15 regresních sadách. Vazby jsou zatím pouze v testu bez připojení k editoru. Web a stříhání beze změny.
 
 Další krok 3B.20.4. Na oddělené kopii ověřit přenos rozšířené databáze přes zálohovací kontejner, kontrolní součet, plnou obnovu do nového profilu a odmítnutí nepodporované verze. Zachovat staré zálohy i odmítnutí neznámých schémat. Před nasazením zbývá aktivace se zálohou a ověření zápisů z rozhraní.
+
+## 3B.20.4 · Úplná záloha s materiálovými vazbami
+
+e615ec1 přidává samostatný export verze 2 a obnovu obou verzí .techbackup do nového souboru v odděleném profilu. Porovnány všechny tabulky, po vyřešení konfliktů druhá záloha a obnova tří projektů. Ověřeno odmítnutí nepodporované verze, poškozených dat, nesprávného součtu, samotné hlavičky bez obrazu, cizího schématu a chybějící či poškozené vazby i s platným součtem. Původní příkazy zůstaly u verze 1. Viz LIBRARY-DESKTOP.md.
+
+Linux sestavení desktopu a npm test. [Windows 53287885237](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53287885237) včetně MATERIAL BACKUP V2 OK, DATABASE BACKUP OK, instalace a obnovy. Oba systémy po 15 regresních sadách. Bez změny webu, jádra stříhání a uživatelských dat.
+
+Další krok 3B.20.5. V odděleném profilu ověřit bezpečnou aktivaci evidence po vytvoření a zkušební obnově původní zálohy. Zastavit při souběžné změně, nedostatku místa nebo přerušení. Neaktivovat běžné profily před zapojením všech cest zápisu a ověřením z rozhraní.
