@@ -6,19 +6,6 @@ import {
 import { saveDraft, type Draft } from "../src/storage/drafts.mts";
 import { decodeMaterialSnapshot } from "../src/core/material-snapshot.mts";
 
-/** Doplní jen testovací databázi v transakci inicializace. Existující záznamy nemají známý výběr. */
-export function createWorkingBindings(db: DatabaseSync) {
-  const fields = `state TEXT NOT NULL CHECK(state IN ('legacy','none','selected')),
- snapshot TEXT CHECK((state='selected')=(snapshot IS NOT NULL))`;
-  db.exec(`CREATE TABLE project_material(project TEXT PRIMARY KEY REFERENCES projects(name),${fields}) STRICT;
- INSERT INTO project_material SELECT name,'legacy',NULL FROM projects;
- CREATE TABLE draft_material(project TEXT NOT NULL,session TEXT NOT NULL,sequence INTEGER NOT NULL,${fields},
- PRIMARY KEY(project,session),FOREIGN KEY(project,session) REFERENCES drafts(project,session) ON DELETE CASCADE) STRICT;
- INSERT INTO draft_material SELECT project,session,sequence,'legacy',NULL FROM drafts;
- CREATE TABLE conflict_material(id TEXT PRIMARY KEY REFERENCES conflicts(id) ON DELETE CASCADE,${fields}) STRICT;
- INSERT INTO conflict_material SELECT id,'legacy',NULL FROM conflicts;`);
-}
-
 /** Ověří volbu a potvrdí archiv i vazbu společně. Výjimka vrací obě změny. */
 function write<T>(db: DatabaseSync, operation: () => T): T {
   db.exec("PRAGMA foreign_keys=ON; BEGIN IMMEDIATE");

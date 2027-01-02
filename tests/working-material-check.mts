@@ -1,3 +1,8 @@
+import {
+  backupMaterialDatabase,
+  restoreProfileDatabase,
+} from "../src/storage/database-backup.mts";
+import { verifyMaterialBackup } from "./material-backup.mts";
 import assert from "node:assert/strict";
 import { DatabaseSync, backup } from "node:sqlite";
 import { readFileSync, existsSync } from "node:fs";
@@ -31,7 +36,6 @@ export async function verifyWorkingMaterials(
   current: string,
 ) {
   const path = join(folder, "working.sqlite"),
-    image = join(folder, "working-backup.sqlite"),
     target = join(folder, "working-restored.sqlite");
   await backup(source, path);
   const a = {
@@ -48,6 +52,7 @@ export async function verifyWorkingMaterials(
   };
   const db = new DatabaseSync(path),
     other = new DatabaseSync(path);
+  let profile: string;
   let selected: string, empty: string;
   try {
     assert.throws(
@@ -86,7 +91,7 @@ export async function verifyWorkingMaterials(
     if (left.kind !== "conflict" || right.kind !== "conflict") assert.fail();
     selected = left.id;
     empty = right.id;
-    await backup(db, image);
+    profile = await verifyMaterialBackup(db, folder);
     const errors = [
       ["DELETE FROM project_material", /MATERIAL_BINDING_MISSING/],
       ["DELETE FROM conflict_material", /MATERIAL_BINDING_MISSING/],
@@ -117,9 +122,8 @@ export async function verifyWorkingMaterials(
     other.close();
     db.close();
   }
-  await restoreTestImage(image, target);
-  const restored = new DatabaseSync(target);
-  const final = join(folder, "resolved.sqlite");
+  const restored = new DatabaseSync(profile);
+  const final = join(folder, "resolved.techbackup");
   try {
     for (const [draft, json] of [
       [a, old],
@@ -150,12 +154,15 @@ export async function verifyWorkingMaterials(
     copyWorkingConflict(restored, selected, " Kopie ");
     copyWorkingConflict(restored, empty, "Další");
     assert.deepEqual(pendingConflicts(restored, "TEST"), []);
-    await backup(restored, final);
+    await backupMaterialDatabase(restored, final);
   } finally {
     restored.close();
   }
   const reopened = join(folder, "resolved-read.sqlite");
-  await restoreTestImage(final, reopened);
+  assert.deepEqual(await restoreProfileDatabase(final, reopened), {
+    library: true,
+    projects: 3,
+  });
   const reader = new DatabaseSync(reopened, { readOnly: true });
   try {
     assert.deepEqual(readTestRevision(reader, "Kopie", 1), {

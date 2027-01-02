@@ -12,7 +12,7 @@ import {
 import { join } from "node:path";
 import {
   backupDatabase,
-  restoreDatabase,
+  restoreProfileDatabase,
 } from "../src/storage/database-backup.mts";
 import { createProjectStore } from "../src/storage/projects.mts";
 import { decodeMaterialSnapshot } from "../src/core/material-snapshot.mts";
@@ -45,7 +45,7 @@ export async function verifyRevisionMaterial(
   } finally {
     original.close();
   }
-  await restoreDatabase(legacy, work);
+  await restoreProfileDatabase(legacy, work);
   const db = new DatabaseSync(work);
   const check = (reader: DatabaseSync) => {
     assert.deepEqual(readTestRevision(reader, "Historie", 2), {

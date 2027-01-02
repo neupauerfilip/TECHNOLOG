@@ -23,8 +23,16 @@ import {
 } from "./material.mts";
 import { validateReference } from "../core/library.mts";
 import { readDraft } from "./drafts.mts";
+import {
+  createMaterialBindings,
+  verifyMaterialBindings,
+} from "./material-bindings.mts";
 
-const signature = Buffer.from("TECHNOLOG-DATABASE/1\n");
+const signatures = {
+  1: Buffer.from("TECHNOLOG-DATABASE/1\n"),
+  2: Buffer.from("TECHNOLOG-DATABASE/2\n"),
+};
+type Version = keyof typeof signatures;
 const digestSize = 32;
 
 /** Porovná i indexy a omezení s čistou instalací. Cizí triggery a pohledy nejsou součástí formátu. */
@@ -39,13 +47,13 @@ function schema(db: DatabaseSync) {
 }
 
 /** Ověří uzavřenou pracovní kopii ještě před jejím předáním uživateli. */
-function inspect(path: string) {
+function inspect(path: string, version: Version) {
   const db = new DatabaseSync(path, { readOnly: true });
   const model = new DatabaseSync(":memory:");
   try {
     db.exec("PRAGMA trusted_schema=OFF");
     if (db.prepare("PRAGMA user_version").get()?.user_version !== 4)
-      throw Error("PROJECT_SCHEMA");
+      throw Error(version === 1 ? "PROJECT_SCHEMA" : "UNKNOWN_SCHEMA");
     createProjectStore(model);
     const library = !!db
       .prepare(
@@ -54,7 +62,9 @@ function inspect(path: string) {
       .get();
     if (library) initLibrary(model);
     const materials = hasMaterialStore(db);
+    if (version === 2 && library !== materials) throw Error("UNKNOWN_SCHEMA");
     if (materials) initMaterialStore(model);
+    if (version === 2) createMaterialBindings(model);
     if (schema(model) !== schema(db)) throw Error("UNKNOWN_SCHEMA");
     if (
       db.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||
@@ -99,6 +109,7 @@ function inspect(path: string) {
       .prepare("SELECT project,session FROM drafts")
       .iterate())
       readDraft(db, String(row.project), String(row.session));
+    if (version === 2) verifyMaterialBindings(db);
     return {
       library,
       projects: Number(
@@ -111,34 +122,55 @@ function inspect(path: string) {
   }
 }
 
-/** Přenese data po blocích. Kontrolní součet pokrývá celý obraz SQLite. */
+/** Ověří uzavřenou rozšířenou pracovní kopii ještě před přenosem do profilu.
+ * @param path - Cesta k obrazu SQLite bez hlavičky kontejneru.
+ * @returns Počet projektů a přítomnost knihovny.
+ * @throws Při neznámém schématu nebo porušení vazeb a integrity.
+ */
+export function inspectMaterialImage(path: string) {
+  return inspect(path, 2);
+}
+
+/** Přenese obraz po blocích. Verze 2 zahrnuje do součtu i hlavičku.
+ * @param input - Zdrojový soubor.
+ * @param output - Nový soubor ve vyhrazeném adresáři.
+ * @param restore - Rozbalení při obnově, jinak vytvoření kontejneru.
+ * @param allowed - Verze zápisu nebo nejvyšší podporovaná verze čtení.
+ * @param signal - Volitelné přerušení přenosu.
+ * @returns Skutečná verze formátu.
+ * @throws Při chybě přenosu, verze nebo kontrolního součtu.
+ */
 async function transfer(
   input: string,
   output: string,
   restore: boolean,
+  allowed: Version,
   signal?: AbortSignal,
 ) {
+  let version = allowed;
   const hash = createHash("sha256");
   const size = statSync(input).size;
-  const start = restore ? signature.length : 0;
+  const start = restore ? signatures[1].length : 0;
   const end = size - 1 - (restore ? digestSize : 0);
   if (end < start) throw Error("TRUNCATED_DATABASE");
   const digest = Buffer.alloc(digestSize);
   if (restore) {
     const fd = openSync(input, "r");
     try {
-      const header = Buffer.alloc(signature.length);
-      if (
-        readSync(fd, header, 0, header.length, 0) !== header.length ||
-        !header.equals(signature)
-      )
+      const header = Buffer.alloc(signatures[1].length);
+      if (readSync(fd, header, 0, header.length, 0) !== header.length)
         throw Error("BACKUP_FORMAT");
+      if (header.equals(signatures[1])) version = 1;
+      else if (allowed === 2 && header.equals(signatures[2])) version = 2;
+      else throw Error("BACKUP_FORMAT");
       if (readSync(fd, digest, 0, digestSize, end + 1) !== digestSize)
         throw Error("TRUNCATED_DATABASE");
     } finally {
       closeSync(fd);
     }
   }
+  const signature = signatures[version];
+  if (version === 2) hash.update(signature);
   await pipeline(
     createReadStream(input, { start, end }),
     async function* (chunks: AsyncIterable<Buffer>) {
@@ -154,12 +186,14 @@ async function transfer(
     createWriteStream(output, { flags: "wx", mode: 0o600, flush: true }),
     { signal },
   );
+  return version;
 }
 
 /** Cílový název vzniká jedinou operací až po ověření, nikdy nepřepíše existující soubor. */
 async function stage(
   source: DatabaseSync | string,
   target: string,
+  allowed: Version,
   signal?: AbortSignal,
 ) {
   signal?.throwIfAborted();
@@ -168,13 +202,14 @@ async function stage(
   const bundle = join(dir, "archive.techbackup");
   try {
     const restore = typeof source === "string";
-    if (restore) await transfer(source, image, true, signal);
+    let version = allowed;
+    if (restore) version = await transfer(source, image, true, allowed, signal);
     else {
       if (source.isTransaction) throw Error("ACTIVE_TRANSACTION");
       await backup(source, image);
     }
-    const summary = inspect(image);
-    if (!restore) await transfer(image, bundle, false, signal);
+    const summary = inspect(image, version);
+    if (!restore) await transfer(image, bundle, false, version, signal);
     signal?.throwIfAborted();
     if (
       restore &&
@@ -194,7 +229,7 @@ export function backupDatabase(
   target: string,
   signal?: AbortSignal,
 ) {
-  return stage(db, target, signal);
+  return stage(db, target, 1, signal);
 }
 
 /** Obnova do nového souboru bez přepnutí nebo otevření aktivního profilu. */
@@ -203,5 +238,35 @@ export function restoreDatabase(
   target: string,
   signal?: AbortSignal,
 ) {
-  return stage(archive, target, signal);
+  return stage(archive, target, 1, signal);
+}
+
+/** Vytvoří zálohu verze 2 pouze z ověřené databáze s materiálovými vazbami.
+ * @param db - Připojení mimo otevřenou transakci.
+ * @param target - Nový soubor .techbackup.
+ * @param signal - Volitelné přerušení.
+ * @returns Počet projektů a přítomnost knihovny.
+ * @throws Při neplatném obrazu, kolizi názvu nebo selhání přenosu.
+ */
+export function backupMaterialDatabase(
+  db: DatabaseSync,
+  target: string,
+  signal?: AbortSignal,
+) {
+  return stage(db, target, 2, signal);
+}
+
+/** Rozbalí podporovanou zálohu do nového souboru bez přepnutí nebo migrace profilu.
+ * @param archive - Soubor .techbackup verze 1 nebo 2.
+ * @param target - Neobsazená cesta k SQLite v odděleném profilu.
+ * @param signal - Volitelné přerušení.
+ * @returns Počet projektů a přítomnost knihovny.
+ * @throws Při neznámé verzi, porušení integrity nebo obsazeném cíli.
+ */
+export function restoreProfileDatabase(
+  archive: string,
+  target: string,
+  signal?: AbortSignal,
+) {
+  return stage(archive, target, 2, signal);
 }

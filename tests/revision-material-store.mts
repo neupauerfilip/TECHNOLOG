@@ -1,29 +1,7 @@
-import { createWorkingBindings } from "./working-material.mts";
+export { createMaterialBindings as createTestBindings } from "../src/storage/material-bindings.mts";
 import type { DatabaseSync } from "node:sqlite";
 import { appendRevision } from "../src/storage/revisions.mts";
 import { decodeMaterialSnapshot } from "../src/core/material-snapshot.mts";
-
-/** Pouze pro dočasnou kopii. Originál projektu má číslo 1 a nemá řádek v revisions. */
-export function createTestBindings(db: DatabaseSync) {
-  db.exec("PRAGMA foreign_keys=ON; BEGIN IMMEDIATE");
-  try {
-    db.exec(`
-    CREATE TABLE revision_material(
-      project TEXT NOT NULL, revision INTEGER NOT NULL,
-      state TEXT NOT NULL CHECK(state IN ('legacy','none','selected')),
-      snapshot TEXT CHECK((state='selected')=(snapshot IS NOT NULL)),
-      PRIMARY KEY(project,revision),
-      FOREIGN KEY(project,revision) REFERENCES revisions(project,revision)
-    ) STRICT;
-    INSERT INTO revision_material SELECT project,revision,'legacy',NULL FROM revisions;
-    `);
-    createWorkingBindings(db);
-    db.exec("COMMIT");
-  } catch (error) {
-    if (db.isTransaction) db.exec("ROLLBACK");
-    throw error;
-  }
-}
 
 /** Přidá archiv i volitelný materiál v jedné transakci. Při konfliktu nic nepřepíše. */
 export function saveTestRevision(
