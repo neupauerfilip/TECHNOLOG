@@ -278,3 +278,11 @@ Další krok 3B.20.1. Na dočasné kopii rozlišit historickou revizi bez eviden
 0b025a2 ukládá pro každou revizi od čísla 2 stav legacy, none nebo selected. Chybějící evidence je chyba při čtení i obnově. Zkouška s historickou revizí a třemi dalšími vadnými obrazy prošla na Linuxu a ve [Windows 53282989575](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53282989575). REVISION MATERIAL GUARD OK 14, na každém systému 15 regresních sad. Windows navíc instalace a obnova. Žádné zásahy do skutečných profilů, stříhání a webu.
 
 3B.20 zůstává rozpracovaná. Následuje 3B.20.2. Na kopii společné databáze ověřit souběh projektů s knihovnou a historií karet, obnovu po změně karty a citace i konzistenci při chybě zápisu. Před aktivací v desktopu zbývá bezpečná integrace s .techbackup, konflikty, koncepty a obnova profilu. Viz LIBRARY-DESKTOP.md.
+
+## 3B.20.2 · Společný obraz a dílčí výsledky
+
+32a8133 na dočasné kopii propojuje historii projektu s knihovnou. Ověřen návrat k výběru před změnou karty a citace, přerušený zápis, odmítnutí mezery v historii materiálu a samostatná dostupnost objemu a hmotnosti. Nevybraný materiál neblokuje nezávislé výpočty. Rozlišujeme součást, nástroj a destičku. Viz LIBRARY-DESKTOP.md. Nová funkce se volá v testech, není zapojená do UI ani jádra stříhání.
+
+Linux npm run build:desktop a npm test, [Windows 53284668263](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53284668263) včetně SHARED MATERIAL OK, 14 odmítnutých obrazů, instalace a obnovy. Oba systémy po 15 regresních sadách.
+
+Další krok 3B.20.3. Na dočasné kopii ověřit, že rozpracované projekty a konfliktní zápisy zachovají vlastní výběr materiálu i stav dosud nevybráno. Před aktivací zbývá integrace s .techbackup a obnova profilu. Při zapojování výpočtů zobrazovat chybějící vstupy u jednotlivých výsledků, bez globální blokace práce.

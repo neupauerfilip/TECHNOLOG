@@ -172,3 +172,13 @@ Po uzavření prověřené kopie ji zpřístupní pevným odkazem jen pod novým
 Tato úprava nahrazuje volitelný řádek z 3B.18 a odstraňuje omezení z 3B.19 při ztrátě celého řádku. Na obnovené testovací kopii dostane každá existující revize od čísla 2 stav legacy v téže transakci, která zakládá tabulku. Původní archiv číslo 1 se čte jako legacy bez zápisu. Historický stav neříká, zda uvnitř původního .tech byl vyplněn materiál.
 
 Nová revize ukládá vždy právě jeden řádek. Stav none vyjadřuje výslovnou volbu bez kopie, selected vyžaduje platný JSON. Chybějící řádek od revize 2 je chyba MATERIAL_BINDING_MISSING při čtení i obnově. Kontrola odhalí ztrátu řádku, ne úmyslnou náhradu jiným platným stavem. Testovací schéma se vytváří vždy z původní zálohy. Zatím nebylo aktivováno v aplikaci ani pro souběh s knihovnou.
+
+## 3B.20.2 · Nezávislé výsledky a společná obnova
+
+Pro všechny moduly platí, že nevybraný materiál omezuje jen výsledky, které skutečně potřebují jeho vlastnosti. Stav none v testu znamená dosud nevybranou kopii. Není to materiál nabízený v seznamu. Rozpracovaný projekt lze uchovat. Změna vstupů vyžaduje nové vyhodnocení, včetně odstranění neplatných výsledků z výstupů.
+
+MaterialRoles odděluje materiál součásti, nástroje a břitové destičky. U destičky eviduje také jakost, povlak a geometrii břitu. Role se vzájemně nezastupují. Pro budoucí doporučení řezných podmínek bude nutné ověřit také stav a tvrdost obrobku a odpovídající katalogovou kombinaci. Tato etapa zatím neukládá role nástrojů ani neurčuje řezné podmínky.
+
+positiveResult vyžaduje kladné konečné hodnoty, rozlišuje chybějící a neplatné vstupy. Pro veličiny s přípustnou nulou nebo znaménkem je třeba jiný rozsah. sheetResults při každém volání spočítá objem homogenního plechu z čisté plochy a tloušťky. Pro hmotnost použije jen bodovou hustotu z vybrané kopie součásti při odpovídajících podmínkách. Nevytváří průměr z intervalu ani nedoplňuje nulu. Uživatel musí mít při budoucím zobrazení přístup i k druhu hodnoty a zdroji.
+
+V testu shared-material.mts vznikne společná databáze s projektem a úplnou knihovnou. Obnova z obrazu SQLite ověřuje i posloupnost citací a historii materiálů. Umělý příklad má objem 10 000 mm² × 2 mm = 20 000 mm³ = 0,00002 m³. Zkušební hustoty 1 000 a 2 000 kg/m³ dávají 0,02 a 0,04 kg. Nejde o katalogové údaje. Veřejný web, .tech a běžný export .techbackup se nemění.
