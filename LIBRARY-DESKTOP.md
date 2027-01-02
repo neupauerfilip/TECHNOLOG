@@ -209,3 +209,14 @@ Kontrolní součet slouží k detekci poškození. Nepotvrzuje původ souboru. �
 - Obnova vyžaduje samostatný, předem připravený adresář bez souběžného otevírání cíle. Nový soubor vznikne pevným odkazem po ověření pracovní kopie. Stávající soubor ani profil se nepřepíše. Přepnutí aplikace na nový profil, uživatelská aktivace a selektivní přenos nejsou součástí tohoto kroku.
 
 Test porovnává řádky všech tabulek před přenosem a po obnově. Po vyřešení dvou konfliktů přenese databázi znovu a ověří tři projekty s příslušnými materiály. Zvlášť zkouší poškozený obsah se správně přepočteným součtem.
+
+## 3B.20.5 · Aktivace evidence v odděleném profilu
+
+setupMaterialBindings přijímá vyhrazené připojení k souborové databázi, volnou cestu k trvalé záloze a volitelný AbortSignal. Volá se pouze v izolovaných testech. Podporuje profil bez knihovny i profil s knihovnou a kartami. U samotné knihovny bez karet skončí INCOMPLETE_LIBRARY. Opakovanou nebo částečnou instalaci odmítne. Připojení během operace nesmí obsluhovat jiné požadavky.
+
+1. BEGIN IMMEDIATE zablokuje další zápisy. Čtecí připojení uloží původní databázi do .techbackup verze 1 bez přepsání existujícího souboru.
+2. V dočasném adresáři se záloha obnoví a proběhne zkušební aktivace. Nová evidence přiřadí starším záznamům stav legacy a zachová čísla konceptů. Tato kopie projde zálohou verze 2 a opětovnou obnovou.
+3. Před zápisem se kontroluje transakce, počet změn, verze schématu, profilu a dat. Po vytvoření vazeb se ověří jejich úplnost, cizí klíče a integrita. Teprve poté se transakce potvrdí.
+4. Výjimka před potvrzením vrací změny. Každá již dokončená záloha verze 1 zůstává k dispozici. Pro návrat po potvrzení lze použít restoreDatabase do nové cesty. Tato záloha neobsahuje pozdější změny. Přepnutí běžného profilu ani obsluha z editoru se neprovádí.
+
+Test nedostatku místa používá limit max_page_count v SQLite. Pád vyvolá ukončením podřízeného procesu před COMMIT. Signalizované zrušení se kontroluje během přenosů a mezi synchronními kroky. Po dobu operace je potřeba volné místo na původní zálohu, pracovní kopie a žurnál.

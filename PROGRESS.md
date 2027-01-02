@@ -302,3 +302,11 @@ e615ec1 přidává samostatný export verze 2 a obnovu obou verzí .techbackup d
 Linux sestavení desktopu a npm test. [Windows 53287885237](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53287885237) včetně MATERIAL BACKUP V2 OK, DATABASE BACKUP OK, instalace a obnovy. Oba systémy po 15 regresních sadách. Bez změny webu, jádra stříhání a uživatelských dat.
 
 Další krok 3B.20.5. V odděleném profilu ověřit bezpečnou aktivaci evidence po vytvoření a zkušební obnově původní zálohy. Zastavit při souběžné změně, nedostatku místa nebo přerušení. Neaktivovat běžné profily před zapojením všech cest zápisu a ověřením z rozhraní.
+
+## 3B.20.5 · Aktivace po zkušební obnově
+
+10f9ac4 zavádí setupMaterialBindings pro oddělené profily. Pod zámkem uloží zálohu v1, na obnovené kopii založí evidenci a vyzkouší zálohu i obnovu v2. Před potvrzením kontroluje změny, historii, integritu a vazby. Ověřen obsazený název, limit velikosti databáze, zrušení, změna dat i čísla verze, ukončení procesu před COMMIT, druhý zapisovatel, opakování a návrat k záloze v1 do nového souboru. Podrobnosti v LIBRARY-DESKTOP.md.
+
+Linux sestavení desktopu a npm test. [Windows 53292903853](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53292903853) prošel včetně BINDING SETUP OK, instalace a obnovy. Oba systémy po 15 regresních sadách. Aktivace je volána pouze testy. Web, stříhání a uživatelské profily beze změny.
+
+Další krok 3B.20.6. V odděleném databázovém procesu desktopu ověřit čtení stavu evidence a ukládání originálu, revize, konceptu a konfliktu včetně výběru materiálu. Zachovat původní chování profilů bez vazeb, otestovat restart a odmítnout zápis, který by vazbu ztratil. Před povolením v běžném profilu zbývá ověřit všechny cesty zápisu a ovládání z rozhraní.
