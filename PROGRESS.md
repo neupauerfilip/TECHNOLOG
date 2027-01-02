@@ -272,3 +272,9 @@ Další krok 3B.19. V izolovaném testu připravit striktní kontrolu experiment
 b954927 ověřuje přesné schéma, integritu a všechny uložené materiálové kopie před vytvořením cíle. Odmítnuto 11 vadných obrazů, samostatně ověřen existující cíl a žurnál. Linux npm test a [Windows 53281689029](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53281689029) prošly včetně REVISION MATERIAL GUARD OK 11 a po 15 regresních sadách. Ve Windows prošla také instalace a obnova. Běžná .techbackup, web i stříhání beze změny.
 
 Další krok 3B.20.1. Na dočasné kopii rozlišit historickou revizi bez evidence, úmyslnou absenci materiálu a ztrátu celého záznamu. Dosavadní volitelná vazba třetí situaci nerozpozná.
+
+## 3B.20.1 · Rozlišení ztracené vazby v testovací kopii
+
+0b025a2 ukládá pro každou revizi od čísla 2 stav legacy, none nebo selected. Chybějící evidence je chyba při čtení i obnově. Zkouška s historickou revizí a třemi dalšími vadnými obrazy prošla na Linuxu a ve [Windows 53282989575](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53282989575). REVISION MATERIAL GUARD OK 14, na každém systému 15 regresních sad. Windows navíc instalace a obnova. Žádné zásahy do skutečných profilů, stříhání a webu.
+
+3B.20 zůstává rozpracovaná. Následuje 3B.20.2. Na kopii společné databáze ověřit souběh projektů s knihovnou a historií karet, obnovu po změně karty a citace i konzistenci při chybě zápisu. Před aktivací v desktopu zbývá bezpečná integrace s .techbackup, konflikty, koncepty a obnova profilu. Viz LIBRARY-DESKTOP.md.

@@ -166,3 +166,9 @@ Test ověřuje návrat čtením vybrané revize. Nepřepisuje historii. Změněn
 Funkce restoreTestImage v tests/revision-material-restore.mts pracuje pouze s obrazem SQLite z experimentu 3B.18 bez knihovny. Ze zdroje otevřeného pro čtení vytvoří pracovní kopii vedle cíle. Na ní porovná verzi a definice všech objektů s čistým modelem v paměti. Prověří integritu, cizí klíče, souvislost historie, návaznost konceptů a konfliktů a čitelnost konceptů. U každé uložené kopie materiálu včetně historie čte celý obsah jako bajty, aby skrytý konec za nulovým znakem neprošel jako platný JSON. Kontroluje UTF-8 a volá decodeMaterialSnapshot.
 
 Po uzavření prověřené kopie ji zpřístupní pevným odkazem jen pod novým jménem bez souvisejícího žurnálu. Dočasný adresář uklidí i při chybě. Test předpokládá oddělený adresář bez konkurenčního otevření cíle. Kontrola nemůže odlišit smazání celé volitelné vazby od revize, která materiál nikdy neměla. Nezaručuje odbornou správnost hodnot. Běžné .techbackup nadále používá vlastní kontrolní součet a původní seznam povolených schémat.
+
+## 3B.20.1 · Povinná evidence volby v experimentu
+
+Tato úprava nahrazuje volitelný řádek z 3B.18 a odstraňuje omezení z 3B.19 při ztrátě celého řádku. Na obnovené testovací kopii dostane každá existující revize od čísla 2 stav legacy v téže transakci, která zakládá tabulku. Původní archiv číslo 1 se čte jako legacy bez zápisu. Historický stav neříká, zda uvnitř původního .tech byl vyplněn materiál.
+
+Nová revize ukládá vždy právě jeden řádek. Stav none vyjadřuje výslovnou volbu bez kopie, selected vyžaduje platný JSON. Chybějící řádek od revize 2 je chyba MATERIAL_BINDING_MISSING při čtení i obnově. Kontrola odhalí ztrátu řádku, ne úmyslnou náhradu jiným platným stavem. Testovací schéma se vytváří vždy z původní zálohy. Zatím nebylo aktivováno v aplikaci ani pro souběh s knihovnou.
