@@ -29,8 +29,13 @@ import {
   type Area,
 } from "../core/library.mts";
 
+import {
+  encodeMaterialSnapshot,
+  type MaterialSelection,
+} from "../core/material-snapshot.mts";
 import { validateMaterialInput, type MaterialCard } from "../core/material.mts";
 import {
+  readMaterial,
   saveMaterial,
   hasMaterialStore,
   materialIndex,
@@ -42,6 +47,7 @@ export type Source =
   | { project: string; kind: "draft"; session: string };
 export type Command =
   | { kind: "materialStatus" }
+  | { kind: "materialSnapshot"; selection: MaterialSelection }
   | { kind: "addMaterial"; card: MaterialCard }
   | { kind: "editMaterial"; card: MaterialCard; id: string; revision: number }
   | { kind: "materialIndex" }
@@ -100,6 +106,7 @@ export type ProjectList = ReturnType<typeof list>;
 /** Zpracuje požadavek hlavního procesu. Databáze patří jedinému profilu a nepřijímá cesty z webu. */
 export function executeProject(path: string, c: Command) {
   if (
+    c.kind === "materialSnapshot" ||
     c.kind === "materialStatus" ||
     c.kind === "materialIndex" ||
     c.kind === "materialHistory" ||
@@ -112,6 +119,17 @@ export function executeProject(path: string, c: Command) {
     const reader = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
     try {
       reader.exec("PRAGMA trusted_schema=OFF; BEGIN");
+      if (c.kind === "materialSnapshot") {
+        const { id, revision } = c.selection;
+        if (!hasLibrary(reader)) throw Error("LIBRARY_REQUIRED");
+        const card = readMaterial(reader, id, revision);
+        if (!card) throw Error("MATERIAL_MISSING");
+        return encodeMaterialSnapshot(
+          c.selection,
+          card,
+          (key, version) => readReference(reader, key, version)?.data,
+        );
+      }
       if (c.kind === "materialStatus")
         return hasLibrary(reader) && hasMaterialStore(reader);
       if (c.kind === "materialHistory") return materialHistory(reader, c.id);

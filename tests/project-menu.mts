@@ -1,3 +1,4 @@
+import { decodeMaterialSnapshot } from "../src/core/material-snapshot.mts";
 import { csEditor } from "../src/i18n/material-editor.mts";
 import { connectProjects } from "../src/desktop/project-client.mts";
 import type {
@@ -592,6 +593,28 @@ async function verify() {
   await until(() => editWin.isDestroyed());
   const fresh = connectProjects(folder);
   try {
+    const selection = {
+      id: "personal:sheet",
+      revision: 1,
+      query: {},
+      properties: ["Rm" as const],
+    };
+    const snapshot = decodeMaterialSnapshot(
+      await fresh.request<string>({ kind: "materialSnapshot", selection }),
+    );
+    assert.equal(snapshot.citations[0]?.title, "První");
+    assert.equal(snapshot.card.records.length, 1);
+    assert.equal(snapshot.card.records[0]?.unit, "MPa");
+    await assert.rejects(
+      fresh.request({
+        kind: "materialSnapshot",
+        selection: { ...selection, properties: ["Z"] },
+      }),
+      /SNAPSHOT_UNREFERENCED/,
+    );
+    console.log(
+      "MATERIAL SNAPSHOT WINDOWS OK · isolated reader, pinned citation, no implicit fallback",
+    );
     const cards = await fresh.request<ReturnType<typeof materialIndex>>({
       kind: "materialIndex",
     });
