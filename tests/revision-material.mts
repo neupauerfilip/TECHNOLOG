@@ -1,6 +1,13 @@
+import { restoreTestImage } from "./revision-material-restore.mts";
 import assert from "node:assert/strict";
 import { backup, DatabaseSync } from "node:sqlite";
-import { existsSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  copyFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import {
   backupDatabase,
@@ -99,12 +106,11 @@ export async function verifyRevisionMaterial(
   } finally {
     db.close();
   }
-  const copy = new DatabaseSync(image, { readOnly: true });
-  try {
-    await backup(copy, target);
-  } finally {
-    copy.close();
-  }
+  await verifyRejectedImages(folder, image);
+  await restoreTestImage(image, target);
+  const before = readFileSync(target);
+  await assert.rejects(restoreTestImage(image, target), { code: "EEXIST" });
+  assert.deepEqual(readFileSync(target), before);
   const restored = new DatabaseSync(target, { readOnly: true });
   try {
     check(restored);
@@ -114,4 +120,63 @@ export async function verifyRevisionMaterial(
   console.log(
     "REVISION MATERIAL OK · legacy backup, isolation, rollback, SQLite restore",
   );
+}
+
+/** Každé poškození vzniká na nové kopii uzavřeného obrazu. */
+async function verifyRejectedImages(folder: string, image: string) {
+  const cases: [string, RegExp][] = [
+    ["PRAGMA user_version=5", /UNKNOWN_SCHEMA/],
+    ["CREATE VIEW extra AS SELECT * FROM revisions", /UNKNOWN_SCHEMA/],
+    [
+      "CREATE TRIGGER extra AFTER DELETE ON revisions BEGIN SELECT 1; END",
+      /UNKNOWN_SCHEMA/,
+    ],
+    ["CREATE INDEX extra ON revision_material(snapshot)", /UNKNOWN_SCHEMA/],
+    ["ALTER TABLE revision_material ADD COLUMN extra TEXT", /UNKNOWN_SCHEMA/],
+    ["DROP TABLE revision_material", /UNKNOWN_SCHEMA/],
+    [
+      "UPDATE revision_material SET project='Bez materiálu' WHERE revision=3",
+      /DAMAGED_DATABASE/,
+    ],
+    [
+      "DELETE FROM revision_material WHERE revision=2; DELETE FROM revisions WHERE project='Páka' AND revision=2",
+      /PROJECT_HISTORY/,
+    ],
+    [
+      "UPDATE revision_material SET snapshot='{' WHERE revision=2",
+      /DAMAGED_MATERIAL_SNAPSHOT/,
+    ],
+    [
+      "UPDATE revision_material SET snapshot=json_set(snapshot,'$.citations',json('[]')) WHERE revision=2",
+      /DAMAGED_MATERIAL_SNAPSHOT/,
+    ],
+    [
+      "UPDATE revision_material SET snapshot= snapshot || char(0) || 'x' WHERE revision=3",
+      /DAMAGED_MATERIAL_SNAPSHOT/,
+    ],
+  ];
+  const target = join(folder, "rejected.sqlite");
+  for (const [index, [sql, error]] of cases.entries()) {
+    const path = join(folder, "bad-" + index + ".sqlite");
+    copyFileSync(image, path);
+    const db = new DatabaseSync(path);
+    try {
+      db.exec("PRAGMA foreign_keys=OFF; " + sql);
+    } finally {
+      db.close();
+    }
+    const before = readFileSync(path);
+    await assert.rejects(restoreTestImage(path, target), error);
+    assert.equal(existsSync(target), false);
+    assert.deepEqual(readFileSync(path), before);
+  }
+  writeFileSync(target + "-wal", "TEST");
+  await assert.rejects(restoreTestImage(image, target), /DATABASE_SIDECAR/);
+  assert.equal(existsSync(target), false);
+  assert.equal(readFileSync(target + "-wal", "utf8"), "TEST");
+  assert.equal(
+    readdirSync(folder).some((name) => name.startsWith(".restore-test-")),
+    false,
+  );
+  console.log("REVISION MATERIAL GUARD OK", cases.length);
 }

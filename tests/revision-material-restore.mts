@@ -1,0 +1,92 @@
+import { backup, DatabaseSync } from "node:sqlite";
+import { existsSync, linkSync, mkdtempSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { createProjectStore } from "../src/storage/projects.mts";
+import { readDraft } from "../src/storage/drafts.mts";
+import { decodeMaterialSnapshot } from "../src/core/material-snapshot.mts";
+import { createTestBindings } from "./revision-material-store.mts";
+
+function schema(db: DatabaseSync) {
+  return JSON.stringify(
+    db
+      .prepare(
+        "SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name",
+      )
+      .all(),
+  );
+}
+
+/** Přijímá jen přesný testovací model 3B.18 bez knihovny. Kontroluje i neaktivní revize. */
+function inspect(path: string) {
+  const db = new DatabaseSync(path, { readOnly: true });
+  const model = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA trusted_schema=OFF");
+    createProjectStore(model);
+    createTestBindings(model);
+    if (
+      db.prepare("PRAGMA user_version").get()?.user_version !== 4 ||
+      schema(db) !== schema(model)
+    )
+      throw Error("UNKNOWN_SCHEMA");
+    if (
+      db.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||
+      db.prepare("PRAGMA foreign_key_check").get()
+    )
+      throw Error("DAMAGED_DATABASE");
+    if (
+      db
+        .prepare(
+          "SELECT project FROM revisions GROUP BY project HAVING max(revision)<>count(*)+1",
+        )
+        .get() ||
+      db
+        .prepare(
+          `SELECT 1 FROM (SELECT project,base FROM drafts UNION ALL SELECT project,base FROM conflicts) item
+ WHERE base>1 AND NOT EXISTS(SELECT 1 FROM revisions WHERE project=item.project AND revision=item.base)`,
+        )
+        .get()
+    )
+      throw Error("PROJECT_HISTORY");
+    for (const row of db
+      .prepare("SELECT project,session FROM drafts")
+      .iterate())
+      readDraft(db, String(row.project), String(row.session));
+    for (const row of db
+      .prepare("SELECT CAST(snapshot AS BLOB) AS bytes FROM revision_material")
+      .iterate()) {
+      try {
+        const json = new TextDecoder("utf-8", {
+          fatal: true,
+          ignoreBOM: true,
+        }).decode(row.bytes as Uint8Array);
+        decodeMaterialSnapshot(json);
+      } catch (cause) {
+        throw Error("DAMAGED_MATERIAL_SNAPSHOT", { cause });
+      }
+    }
+  } finally {
+    model.close();
+    db.close();
+  }
+}
+
+/** Zveřejní teprve prověřený obraz SQLite, bez přepsání existujícího cíle. Pouze pro testy. */
+export async function restoreTestImage(source: string, target: string) {
+  const dir = mkdtempSync(join(dirname(target), ".restore-test-"));
+  const image = join(dir, "candidate.sqlite");
+  try {
+    const reader = new DatabaseSync(source, { readOnly: true });
+    try {
+      await backup(reader, image);
+    } finally {
+      reader.close();
+    }
+    inspect(image);
+    if (["-wal", "-shm", "-journal"].some((s) => existsSync(target + s)))
+      throw Error("DATABASE_SIDECAR");
+    linkSync(image, target);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
