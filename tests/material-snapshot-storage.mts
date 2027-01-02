@@ -1,3 +1,4 @@
+import { verifyRevisionMaterial } from "./revision-material.mts";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -88,6 +89,7 @@ try {
     saveMaterial(db, id, 1, card(2));
     assert.equal(capture(1), original);
     const updated = decodeMaterialSnapshot(capture(2));
+    await verifyRevisionMaterial(folder, original, capture(2));
     assert.deepEqual(updated.card, card(2));
     assert.deepEqual(
       updated.citations.map((c) => [c.revision, c.title]),
