@@ -1,4 +1,5 @@
 import { restoreTestImage } from "./revision-material-restore.mts";
+import { appendRevision } from "../src/storage/revisions.mts";
 import assert from "node:assert/strict";
 import { backup, DatabaseSync } from "node:sqlite";
 import {
@@ -37,8 +38,9 @@ export async function verifyRevisionMaterial(
   const original = new DatabaseSync(src);
   try {
     createProjectStore(original);
-    for (const name of ["Páka", "Bez materiálu"])
+    for (const name of ["Páka", "Bez materiálu", "Historie"])
       original.prepare("INSERT INTO projects VALUES(?,?)").run(name, a);
+    appendRevision(original, "Historie", 1, b);
     await backupDatabase(original, legacy);
   } finally {
     original.close();
@@ -46,24 +48,34 @@ export async function verifyRevisionMaterial(
   await restoreDatabase(legacy, work);
   const db = new DatabaseSync(work);
   const check = (reader: DatabaseSync) => {
+    assert.deepEqual(readTestRevision(reader, "Historie", 2), {
+      archive: b,
+      state: "legacy",
+      material: null,
+    });
     assert.deepEqual(readTestRevision(reader, "Páka", 3), {
       archive: a,
+      state: "selected",
       material: decodeMaterialSnapshot(second),
     });
     assert.deepEqual(readTestRevision(reader, "Páka", 2), {
       archive: b,
+      state: "selected",
       material: decodeMaterialSnapshot(first),
     });
     assert.deepEqual(readTestRevision(reader, "Páka", 1), {
       archive: a,
+      state: "legacy",
       material: null,
     });
     assert.deepEqual(readTestRevision(reader, "Bez materiálu", 2), {
       archive: b,
+      state: "none",
       material: null,
     });
     assert.deepEqual(readTestRevision(reader, "Páka", 4), {
       archive: b,
+      state: "none",
       material: null,
     });
     assert.throws(
@@ -91,10 +103,23 @@ export async function verifyRevisionMaterial(
     assert.throws(
       () =>
         db
-          .prepare("INSERT INTO revision_material VALUES(?,?,?)")
+          .prepare("INSERT INTO revision_material VALUES(?,?,'selected',?)")
           .run("Páka", 5, first),
       /FOREIGN KEY/,
     );
+    assert.throws(
+      () =>
+        db.exec("UPDATE revision_material SET snapshot=NULL WHERE revision=3"),
+      /CHECK constraint/,
+    );
+    db.exec(
+      "SAVEPOINT missing; DELETE FROM revision_material WHERE revision=3",
+    );
+    assert.throws(
+      () => readTestRevision(db, "Páka", 3),
+      /MATERIAL_BINDING_MISSING/,
+    );
+    db.exec("ROLLBACK TO missing; RELEASE missing");
     check(db);
     await assert.rejects(
       backupDatabase(db, image + ".techbackup"),
@@ -125,6 +150,18 @@ export async function verifyRevisionMaterial(
 /** Každé poškození vzniká na nové kopii uzavřeného obrazu. */
 async function verifyRejectedImages(folder: string, image: string) {
   const cases: [string, RegExp][] = [
+    [
+      "DELETE FROM revision_material WHERE revision=3",
+      /MATERIAL_BINDING_MISSING/,
+    ],
+    [
+      "DELETE FROM revision_material WHERE state='none'",
+      /MATERIAL_BINDING_MISSING/,
+    ],
+    [
+      "DELETE FROM revision_material WHERE state='legacy'",
+      /MATERIAL_BINDING_MISSING/,
+    ],
     ["PRAGMA user_version=5", /UNKNOWN_SCHEMA/],
     ["CREATE VIEW extra AS SELECT * FROM revisions", /UNKNOWN_SCHEMA/],
     [
@@ -139,11 +176,11 @@ async function verifyRejectedImages(folder: string, image: string) {
       /DAMAGED_DATABASE/,
     ],
     [
-      "DELETE FROM revision_material WHERE revision=2; DELETE FROM revisions WHERE project='Páka' AND revision=2",
+      "DELETE FROM revision_material WHERE project='Páka' AND revision=2; DELETE FROM revisions WHERE project='Páka' AND revision=2",
       /PROJECT_HISTORY/,
     ],
     [
-      "UPDATE revision_material SET snapshot='{' WHERE revision=2",
+      "UPDATE revision_material SET snapshot='{' WHERE project='Páka' AND revision=2",
       /DAMAGED_MATERIAL_SNAPSHOT/,
     ],
     [

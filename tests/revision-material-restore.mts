@@ -48,12 +48,22 @@ function inspect(path: string) {
         .get()
     )
       throw Error("PROJECT_HISTORY");
+    if (
+      db
+        .prepare(
+          "SELECT 1 FROM revisions LEFT JOIN revision_material USING(project,revision) WHERE state IS NULL LIMIT 1",
+        )
+        .get()
+    )
+      throw Error("MATERIAL_BINDING_MISSING");
     for (const row of db
       .prepare("SELECT project,session FROM drafts")
       .iterate())
       readDraft(db, String(row.project), String(row.session));
     for (const row of db
-      .prepare("SELECT CAST(snapshot AS BLOB) AS bytes FROM revision_material")
+      .prepare(
+        "SELECT CAST(snapshot AS BLOB) AS bytes FROM revision_material WHERE snapshot IS NOT NULL",
+      )
       .iterate()) {
       try {
         const json = new TextDecoder("utf-8", {

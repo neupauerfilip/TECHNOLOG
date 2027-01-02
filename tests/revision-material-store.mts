@@ -4,13 +4,22 @@ import { decodeMaterialSnapshot } from "../src/core/material-snapshot.mts";
 
 /** Pouze pro dočasnou kopii. Originál projektu má číslo 1 a nemá řádek v revisions. */
 export function createTestBindings(db: DatabaseSync) {
-  db.exec(`PRAGMA foreign_keys=ON;
+  db.exec("PRAGMA foreign_keys=ON; BEGIN IMMEDIATE");
+  try {
+    db.exec(`
     CREATE TABLE revision_material(
       project TEXT NOT NULL, revision INTEGER NOT NULL,
-      snapshot TEXT NOT NULL,
+      state TEXT NOT NULL CHECK(state IN ('legacy','none','selected')),
+      snapshot TEXT CHECK((state='selected')=(snapshot IS NOT NULL)),
       PRIMARY KEY(project,revision),
       FOREIGN KEY(project,revision) REFERENCES revisions(project,revision)
-    ) STRICT`);
+    ) STRICT;
+    INSERT INTO revision_material SELECT project,revision,'legacy',NULL FROM revisions;
+    COMMIT`);
+  } catch (error) {
+    if (db.isTransaction) db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 /** Přidá archiv i volitelný materiál v jedné transakci. Při konfliktu nic nepřepíše. */
@@ -25,14 +34,13 @@ export function saveTestRevision(
   try {
     const revision = appendRevision(db, project, base, archive);
     if (revision === null) throw Error("REVISION_CONFLICT");
-    if (snapshot !== null) {
-      decodeMaterialSnapshot(snapshot);
-      db.prepare("INSERT INTO revision_material VALUES(?,?,?)").run(
-        project,
-        revision,
-        snapshot,
-      );
-    }
+    if (snapshot !== null) decodeMaterialSnapshot(snapshot);
+    db.prepare("INSERT INTO revision_material VALUES(?,?,?,?)").run(
+      project,
+      revision,
+      snapshot === null ? "none" : "selected",
+      snapshot,
+    );
     db.exec("COMMIT");
     return revision;
   } catch (error) {
@@ -49,7 +57,7 @@ export function readTestRevision(
 ) {
   const row = db
     .prepare(
-      `SELECT a.archive,m.snapshot FROM (
+      `SELECT a.archive,m.state,m.snapshot FROM (
     SELECT name AS project,1 AS revision,archive FROM projects
     UNION ALL SELECT project,revision,archive FROM revisions
   ) a LEFT JOIN revision_material m USING(project,revision)
@@ -57,7 +65,10 @@ export function readTestRevision(
     )
     .get(project, revision);
   if (!row) throw Error("REVISION_MISSING");
+  if (revision !== 1 && row.state === null)
+    throw Error("MATERIAL_BINDING_MISSING");
   return {
+    state: revision === 1 ? "legacy" : row.state,
     archive: Buffer.from(row.archive as Uint8Array),
     material:
       row.snapshot === null
