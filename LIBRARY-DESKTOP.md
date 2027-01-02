@@ -146,3 +146,11 @@ V odděleném profilu desktop:projects otevři po aktivaci karet **Odborné zdro
 Příkaz materialIndex načte při otevření metadata posledních revizí. materialHistory načítá revize jediného ID až po volbě Historie. Hlavní proces překládá index do svého snímku. ID ani číslo revize nepřebírá od stránky. Přes materialDetail se získá konkrétní verze. Dialog drží metadata v paměti, vykresluje nejvýše 50 řádků a neprovádí databázovou migraci. Návrat k předchozímu sestavení nemění data.
 
 Příkaz node tests/material-browser.mts používá Chromium dle CHROMIUM. Volitelná předpona MATERIAL_PREVIEW uloží snímky knihovny a historie s umělými údaji. Nejedná se o skutečné normové značky ani katalog.
+
+## 3B.17 · Samostatná kopie vlastností materiálu
+
+Interní příkaz `materialSnapshot` přijímá v `selection` ID a číslo revize osobní karty, seznam různých veličin `properties` a podmínky výběru `query`. V jedné čtecí transakci načte kartu a pouze použité revize citací. Každé veličině musí odpovídat právě jeden úplný záznam s odkazem na konkrétní zdroj. Neúplný výběr, souběh více možností, chybějící citace či nenalezená revize ukončí celý požadavek chybou. Vlastní záznam bez zdroje lze dál uchovat v knihovně.
+
+Výsledek je samostatný řetězec JSON ve formátu `TECHNOLOG-MATERIAL/1`. Obsahuje ID a revizi, dotaz, název a označení karty, vybrané záznamy v pořadí požadavku včetně jednotek, mezí, podmínek a místa ve zdroji. Každá dvojice ID a revize zdroje má jeden záznam v `citations`. Zachovává bibliografické údaje a tehdejší stav ověření, dostupnosti a distribuce. Nepřenáší přílohy, URL ani doklady k právům.
+
+`decodeMaterialSnapshot` kontroluje strukturu a vazby offline. Neověřuje pravost dat, oprávnění k šíření ani vhodnost hodnoty pro výpočet. Kopie se po změně knihovny sama nepřepočítává. Příkaz zatím nepoužívá uživatelské rozhraní ani zápis do projektů. Formát .tech a databázové schéma zůstávají stejné.

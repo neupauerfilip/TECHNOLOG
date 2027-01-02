@@ -250,3 +250,11 @@ Výchozí 2f7bd1e. Commity 98874f8 a 89ed5f9 přidávají hledání a kombinovan
 [Windows 53272934638](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53272934638) prošel včetně výběru historie, hodnoty 12,5 MPa před úpravou na 14 MPa, zavření okna a zachování filtru, obnovy projektů a instalace. Linux a Windows po 15 sadách a navíc test katalogu v Chromium s 5 000 umělými kartami při 390, 820 a 1010 px. Šířky jsou simulované. Viz LIBRARY-DESKTOP.md. Metadata všech aktuálních karet zůstávají v paměti, po 50 se stránkuje zobrazení.
 
 Navržený další krok 3B.17. Připravit izolovaný test kopie vybraných vlastností materiálu pro projekt s jednotkami, podmínkami a konkrétní revizí karty i citace. Ověřit neměnnost po změně zdroje a odmítnutí nejednoznačných údajů. Zatím bez migrace projektů a bez napojení na výpočty.
+
+## 3B.17 · Izolovaná kopie materiálových údajů · integration/desktop
+
+6f97cc3 a eec9ef0 přidávají samostatný JSON s vybranými vlastnostmi a přesnými revizemi citací a čtení v jedné transakci. Ověřeno na umělých datech včetně nulové hodnoty, jednostranné meze, nejednoznačnosti, chybějícího odkazu, souběžného zápisu ve WAL, různých revizí téhož zdroje, načtení po zavření databáze a zachování původního archivu projektu. Podrobnosti v LIBRARY-DESKTOP.md. Bez migrací, zápisu do .tech, změny rozhraní, výpočtů stříhání a veřejného webu.
+
+Linux prošel kontrolami, sestavením desktopu a npm test. [Windows 53278049166](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53278049166) prošel včetně MATERIAL SNAPSHOT WINDOWS OK, vizuálního testu, instalace a obnovy. Na obou systémech prošlo po 15 regresních sadách.
+
+Další krok 3B.18. V oddělené testovací kopii ověřit vazbu volitelné kopie materiálu na konkrétní revizi projektu, návrat ke starší revizi a obnovu ze zálohy i pro projekty bez materiálové kopie. Zatím bez migrace uživatelských dat nebo zásahu do .tech a stříhání.
