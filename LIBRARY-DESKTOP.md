@@ -154,3 +154,9 @@ Interní příkaz `materialSnapshot` přijímá v `selection` ID a číslo reviz
 Výsledek je samostatný řetězec JSON ve formátu `TECHNOLOG-MATERIAL/1`. Obsahuje ID a revizi, dotaz, název a označení karty, vybrané záznamy v pořadí požadavku včetně jednotek, mezí, podmínek a místa ve zdroji. Každá dvojice ID a revize zdroje má jeden záznam v `citations`. Zachovává bibliografické údaje a tehdejší stav ověření, dostupnosti a distribuce. Nepřenáší přílohy, URL ani doklady k právům.
 
 `decodeMaterialSnapshot` kontroluje strukturu a vazby offline. Neověřuje pravost dat, oprávnění k šíření ani vhodnost hodnoty pro výpočet. Kopie se po změně knihovny sama nepřepočítává. Příkaz zatím nepoužívá uživatelské rozhraní ani zápis do projektů. Formát .tech a databázové schéma zůstávají stejné.
+
+## 3B.18 · Materiál revize pouze v testovací kopii
+
+Testy obnoví původní databázi z .techbackup do dočasného souboru. Pouze tam založí tabulku revision_material s cizím klíčem na dvojici projekt a číslo revize. Původní archiv v projects zůstává revizí 1 bez vazby. Materiál lze v experimentu připojit od revize 2. Uložení archivu a kontrola i zápis JSON tvoří jednu transakci. Prázdná vazba nepřebírá hodnoty z minulého uložení. Čtení historie nevyžaduje knihovnu.
+
+Test ověřuje návrat čtením vybrané revize. Nepřepisuje historii. Změněnou databázi zálohuje a obnovuje přes SQLite backup do nového souboru. Běžný export .techbackup záměrně končí UNKNOWN_SCHEMA a nevytvoří soubor. Před nasazením bude potřeba přesně vymezit novou podporovanou strukturu, ověřit obsah každé kopie a zachovat kontrolu původních záloh. Pro návrat stačí odstranit dočasnou kopii, což test provádí automaticky.

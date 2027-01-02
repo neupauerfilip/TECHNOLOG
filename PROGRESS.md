@@ -258,3 +258,11 @@ Navržený další krok 3B.17. Připravit izolovaný test kopie vybraných vlast
 Linux prošel kontrolami, sestavením desktopu a npm test. [Windows 53278049166](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53278049166) prošel včetně MATERIAL SNAPSHOT WINDOWS OK, vizuálního testu, instalace a obnovy. Na obou systémech prošlo po 15 regresních sadách.
 
 Další krok 3B.18. V oddělené testovací kopii ověřit vazbu volitelné kopie materiálu na konkrétní revizi projektu, návrat ke starší revizi a obnovu ze zálohy i pro projekty bez materiálové kopie. Zatím bez migrace uživatelských dat nebo zásahu do .tech a stříhání.
+
+## 3B.18 · Vazba materiálu na revizi v testu · integration/desktop
+
+881e921 ověřuje původní .techbackup, následně v dočasné kopii společný zápis archivu a volitelného materiálu od revize 2, konflikt, rollback chybné kopie, čtení starší revize, oddělení dvou projektů a obnovu experimentálního schématu přes SQLite backup bez knihovny. Původní export .techbackup takové schéma odmítne. Viz LIBRARY-DESKTOP.md. Žádné změny běhového kódu ani uživatelských dat.
+
+Linux npm test a [Windows 53280148251](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53280148251) prošly včetně REVISION MATERIAL OK a po 15 regresních sadách. Windows navíc proces, okno, vizuální test, instalace a obnova.
+
+Další krok 3B.19. V izolovaném testu připravit striktní kontrolu experimentálního schématu a obsahu před obnovou. Odmítnout cizí objekty, osiřelé vazby a poškozený JSON včetně starších revizí. Zachovat stávající ochrany .techbackup a kompatibilitu starých záloh. Bez migrace a bez zásahu do stříhání.
