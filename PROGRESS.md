@@ -286,3 +286,11 @@ Další krok 3B.20.1. Na dočasné kopii rozlišit historickou revizi bez eviden
 Linux npm run build:desktop a npm test, [Windows 53284668263](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53284668263) včetně SHARED MATERIAL OK, 14 odmítnutých obrazů, instalace a obnovy. Oba systémy po 15 regresních sadách.
 
 Další krok 3B.20.3. Na dočasné kopii ověřit, že rozpracované projekty a konfliktní zápisy zachovají vlastní výběr materiálu i stav dosud nevybráno. Před aktivací zbývá integrace s .techbackup a obnova profilu. Při zapojování výpočtů zobrazovat chybějící vstupy u jednotlivých výsledků, bez globální blokace práce.
+
+## 3B.20.3 · Koncepty a konfliktní kopie
+
+1604018 odděluje vnitřní databázové operace pro společný zápis. V testovací databázi uchovává volbu i pro koncepty, konflikty a první revizi nového projektu. Ověřeno na dvou připojeních SQLite s řízeným pořadím zápisů. Opožděná žádost, jiný základ, neplatný JSON, kolize názvu a vynucená chyba během kopírování nezpůsobily ztrátu předchozí práce. Po druhé obnově ověřena shoda archivů i výběrů. Viz LIBRARY-DESKTOP.md.
+
+Linux sestavení desktopu a npm test. [Windows 53286363492](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53286363492) včetně WORKING MATERIAL OK, 14 předchozích a 6 nových vadných obrazů, instalace a obnovy. Oba systémy po 15 regresních sadách. Vazby jsou zatím pouze v testu bez připojení k editoru. Web a stříhání beze změny.
+
+Další krok 3B.20.4. Na oddělené kopii ověřit přenos rozšířené databáze přes zálohovací kontejner, kontrolní součet, plnou obnovu do nového profilu a odmítnutí nepodporované verze. Zachovat staré zálohy i odmítnutí neznámých schémat. Před nasazením zbývá aktivace se zálohou a ověření zápisů z rozhraní.

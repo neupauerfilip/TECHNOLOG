@@ -182,3 +182,13 @@ MaterialRoles odděluje materiál součásti, nástroje a břitové destičky. U
 positiveResult vyžaduje kladné konečné hodnoty, rozlišuje chybějící a neplatné vstupy. Pro veličiny s přípustnou nulou nebo znaménkem je třeba jiný rozsah. sheetResults při každém volání spočítá objem homogenního plechu z čisté plochy a tloušťky. Pro hmotnost použije jen bodovou hustotu z vybrané kopie součásti při odpovídajících podmínkách. Nevytváří průměr z intervalu ani nedoplňuje nulu. Uživatel musí mít při budoucím zobrazení přístup i k druhu hodnoty a zdroji.
 
 V testu shared-material.mts vznikne společná databáze s projektem a úplnou knihovnou. Obnova z obrazu SQLite ověřuje i posloupnost citací a historii materiálů. Umělý příklad má objem 10 000 mm² × 2 mm = 20 000 mm³ = 0,00002 m³. Zkušební hustoty 1 000 a 2 000 kg/m³ dávají 0,02 a 0,04 kg. Nejde o katalogové údaje. Veřejný web, .tech a běžný export .techbackup se nemění.
+
+## 3B.20.3 · Koncepty a odložené kopie
+
+V dočasném schématu má nově i první revize záznam v project_material. Při založení evidence se existující originály, koncepty a konflikty označí jako legacy. Kopie vytvořená z konfliktu přebírá vlastní stav a JSON odložené verze. Nevyhledává nejnovější materiál z knihovny ani v původním projektu.
+
+draft_material používá dvojici projekt a relace. Číslo automatického uložení musí odpovídat konceptu. Odmítnutý starší zápis ani změna výchozí revize relace výběr nepřepíše. conflict_material rozlišuje samostatná ID i při stejném projektu a výchozí revizi. Kontrola obrazu vyžaduje úplné vazby, souhlas pořadových čísel a čitelný JSON všech kategorií.
+
+Ve src/storage/conflicts.mts mají původní příkazy nadále vlastní transakci. Vnitřní operace stageRevisionOrConflict a stageConflictCopy vyžadují otevřenou transakci. Testovací vrstva v tests/working-material.mts tím může potvrdit archiv i výběr společně. Při chybě zápisu nebo kolizi jména se vrací obě změny.
+
+Zkouška používá dvě připojení SQLite se záměrně seřazenými požadavky. Neověřuje dva současně ovládané editory. Materiálové tabulky jsou pouze na zkušební kopii. Před nasazením musí všechny cesty zápisu včetně importu a obnovy profilu používat stejnou evidenci. Běžný formát .techbackup toto schéma dosud nepřijímá.
