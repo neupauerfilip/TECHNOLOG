@@ -1,6 +1,7 @@
 import { csEditor, enEditor } from "../i18n/material-editor.mts";
-import { showMaterial, editMaterial } from "./material-window.mts";
-import type { MaterialDetail, materialIndex } from "../storage/material.mts";
+import { browseMaterials } from "./material-browser.mts";
+import { editMaterial } from "./material-window.mts";
+import type { MaterialDetail } from "../storage/material.mts";
 import { csMaterial, enMaterial } from "../i18n/material.mts";
 import { searchReferences } from "./reference-search.mts";
 import type { Area, ReferenceResult } from "../core/library.mts";
@@ -30,7 +31,7 @@ export function libraryMenu(
   let failed = false;
   let personal = false;
   const material = english ? enMaterial : csMaterial;
-  let cards: ReturnType<typeof materialIndex> = [];
+
   const editor = english ? enEditor : csEditor;
   let enabled = false;
   let cardsFailed = false;
@@ -44,12 +45,11 @@ export function libraryMenu(
       failed = true;
     }
     enabled = false;
-    cards = [];
+
     cardsFailed = false;
     if (personal && !failed) {
       try {
         enabled = await request<boolean>({ kind: "materialStatus" });
-        cards = await request({ kind: "materialIndex" });
       } catch {
         cardsFailed = true;
       }
@@ -293,33 +293,15 @@ export function libraryMenu(
       );
     if (cardsFailed)
       submenu.push({ label: material.menu + " · " + t.failed, enabled: false });
-    if (cards.length) {
-      const items = (start: number) =>
-        cards.slice(start, start + 20).map(({ name, id, revision }, i) => ({
-          label: start + i + 1 + " · " + name.replaceAll("&", "&&"),
-          click: () =>
-            run(async () => {
-              const detail = await request<MaterialDetail | undefined>({
-                kind: "materialDetail",
-                id,
-                revision,
-              });
-              if (!detail) throw Error("MATERIAL_MISSING");
-              if (await showMaterial(win, detail, english))
-                await writeCard({ id, detail });
-            }),
-        }));
+    if (enabled && !cardsFailed)
       submenu.unshift({
         label: material.menu,
-        submenu:
-          cards.length <= 20
-            ? items(0)
-            : Array.from({ length: Math.ceil(cards.length / 20) }, (_, i) => ({
-                label: 20 * i + 1 + "–" + Math.min(cards.length, 20 * i + 20),
-                submenu: items(20 * i),
-              })),
+        click: () =>
+          run(async () => {
+            const result = await browseMaterials(win, english, request);
+            if (result) await writeCard(result === "add" ? undefined : result);
+          }),
       });
-    }
     submenu.push({ type: "separator" });
     if (!failed)
       submenu.push(

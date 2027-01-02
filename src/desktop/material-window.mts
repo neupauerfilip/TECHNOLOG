@@ -12,6 +12,7 @@ export async function showMaterial(
   parent: BrowserWindow,
   detail: MaterialDetail,
   english: boolean,
+  editable: boolean,
 ) {
   if (parent.isDestroyed()) return;
   const win = new BrowserWindow({
@@ -42,7 +43,7 @@ export async function showMaterial(
       english ? enMaterial : csMaterial,
       english ? enSources : csSources,
       english ? "en" : "cs",
-      true,
+      editable,
     ]
       .map((x) => JSON.stringify(x))
       .join(",");

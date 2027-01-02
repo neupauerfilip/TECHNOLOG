@@ -514,41 +514,9 @@ async function verify() {
     store.close();
   }
   await reload();
-  const entry = sourceMenu().find((item) => item.label === csMaterial.menu)
-    ?.submenu?.items[0];
-  assert.ok(entry?.enabled);
-  entry.click(entry, win, {});
-  let tested = false;
-  for (let i = 0; i < 200; i++) {
-    const child = win.getChildWindows()[0];
-    if (
-      child &&
-      !child.isDestroyed() &&
-      (await child.webContents.executeJavaScript(
-        "!!document.querySelector('aside strong')",
-      ))
-    ) {
-      const values = await child.webContents.executeJavaScript(`(()=>{
-     const result=[typeof require,document.querySelector('h1').textContent,document.querySelector('aside').innerText];
-     document.querySelectorAll('section button')[1].click();
-     result.push(document.querySelector('aside').innerText);
-     setTimeout(()=>document.querySelector('footer button').click(),10);
-     return result})()`);
-      assert.equal(values[0], "undefined");
-      assert.equal(values[1], "TEST <b>01</b>");
-      assert.match(values[2], /První/);
-      assert.match(values[3], /0 %/);
-      await until(() => child.isDestroyed());
-      tested = true;
-      break;
-    }
-    await wait(50);
-  }
-  assert.ok(tested);
-  console.log("MATERIAL UI OK · exact source, text, zero, sandbox");
-  const childWith = async (selector: string) => {
+  const childWith = async (selector: string, parent = win) => {
     for (let i = 0; i < 200; i++) {
-      const child = win.getChildWindows()[0];
+      const child = parent.getChildWindows()[0];
       if (
         child &&
         !child.isDestroyed() &&
@@ -561,6 +529,36 @@ async function verify() {
     }
     throw Error("MATERIAL_WINDOW_TIMEOUT " + selector);
   };
+  const openCatalog = async (term: string, history = false) => {
+    trigger(sourceMenu().find((item) => item.label === csMaterial.menu));
+    const catalog = await childWith("article button");
+    const count = await catalog.webContents.executeJavaScript(`(()=>{
+     const q=document.querySelector("input");
+     q.value=${JSON.stringify(term)};
+     q.dispatchEvent(new Event("input"));
+     const matches=document.querySelectorAll("article");
+     if(matches.length===1)matches[0].querySelector("button:${history ? "last" : "first"}-child").click();
+     return matches.length
+    })()`);
+    assert.equal(count, 1);
+    return catalog;
+  };
+  const catalog = await openCatalog("01</b>");
+  const child = await childWith("aside strong", catalog);
+  const values = await child.webContents.executeJavaScript(`(()=>{
+     const result=[typeof require,document.querySelector('h1').textContent,document.querySelector('aside').innerText];
+     document.querySelectorAll('section button')[1].click();
+     result.push(document.querySelector('aside').innerText);
+     setTimeout(()=>document.querySelector('footer button').click(),10);
+     return result})()`);
+  assert.equal(values[0], "undefined");
+  assert.equal(values[1], "TEST <b>01</b>");
+  assert.match(values[2], /První/);
+  assert.match(values[3], /0 %/);
+  await untilClosed(child);
+  catalog.close();
+  await until(() => catalog.isDestroyed());
+  console.log("MATERIAL UI OK · exact source, text, zero, sandbox");
   trigger(sourceMenu().find((item) => item.label === csEditor.add));
   const create = await childWith("form");
   await create.webContents.executeJavaScript(`(()=>{
@@ -570,11 +568,8 @@ async function verify() {
     setTimeout(()=>document.querySelector("form").requestSubmit(),20)
   })()`);
   await until(() => create.isDestroyed());
-  const cardItem = sourceMenu()
-    .find((item) => item.label === csMaterial.menu)
-    ?.submenu?.items.find((i) => i.label.includes("TEST NEW"));
-  trigger(cardItem);
-  const view = await childWith("aside strong");
+  const editableCatalog = await openCatalog("test new");
+  const view = await childWith("aside strong", editableCatalog);
   await view.webContents.executeJavaScript(
     "setTimeout(()=>document.querySelector('footer button:last-child').click(),10);void 0",
   );
@@ -583,6 +578,7 @@ async function verify() {
     for (let i = 0; i < 200 && !child.isDestroyed(); i++) await wait(30);
     assert.ok(child.isDestroyed());
   }
+  await untilClosed(editableCatalog);
   const editWin = await childWith("form");
   assert.equal(
     await editWin.webContents.executeJavaScript(
@@ -617,6 +613,37 @@ async function verify() {
   }
   console.log(
     "MATERIAL EDITOR WINDOWS OK · setup, archive, add, edit, independent process, history",
+  );
+  const revisions = await openCatalog("TEST NEW", true);
+  for (let i = 0; i < 100; i++) {
+    if (
+      await revisions.webContents.executeJavaScript(
+        "document.querySelector('form').hidden",
+      )
+    )
+      break;
+    await wait(50);
+  }
+  assert.equal(
+    await revisions.webContents.executeJavaScript(
+      "document.querySelectorAll('article').length",
+    ),
+    2,
+  );
+  await revisions.webContents.executeJavaScript(
+    "document.querySelector('article:last-child button').click();void 0",
+  );
+  const previous = await childWith("aside strong", revisions);
+  const old = await previous.webContents.executeJavaScript(
+    "[document.querySelector('aside strong').textContent,document.querySelectorAll('footer button').length,typeof require]",
+  );
+  assert.deepEqual(old, ["12,5 MPa", 1, "undefined"]);
+  previous.close();
+  await untilClosed(previous);
+  revisions.close();
+  await until(() => revisions.isDestroyed());
+  console.log(
+    "MATERIAL BROWSER WINDOWS OK · filtered choice, exact historical value, read only",
   );
   win.destroy();
 }
