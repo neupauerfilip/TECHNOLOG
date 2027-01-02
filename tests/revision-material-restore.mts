@@ -1,3 +1,9 @@
+import { hasLibrary, initLibrary } from "../src/storage/library.mts";
+import {
+  initMaterialStore,
+  verifyMaterialHistory,
+} from "../src/storage/material.mts";
+import { validateReference } from "../src/core/library.mts";
 import { backup, DatabaseSync } from "node:sqlite";
 import { existsSync, linkSync, mkdtempSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,13 +22,22 @@ function schema(db: DatabaseSync) {
   );
 }
 
-/** Přijímá jen přesný testovací model 3B.18 bez knihovny. Kontroluje i neaktivní revize. */
+/** Přijímá jen přesný testovací model s úplnou knihovnou nebo bez ní. Kontroluje i neaktivní revize. */
 function inspect(path: string) {
   const db = new DatabaseSync(path, { readOnly: true });
   const model = new DatabaseSync(":memory:");
   try {
     db.exec("PRAGMA trusted_schema=OFF");
     createProjectStore(model);
+    const library = !!db
+      .prepare(
+        "SELECT 1 FROM sqlite_schema WHERE name='library_meta' AND type='table'",
+      )
+      .get();
+    if (library) {
+      initLibrary(model);
+      initMaterialStore(model);
+    }
     createTestBindings(model);
     if (
       db.prepare("PRAGMA user_version").get()?.user_version !== 4 ||
@@ -56,6 +71,24 @@ function inspect(path: string) {
         .get()
     )
       throw Error("MATERIAL_BINDING_MISSING");
+    if (library) {
+      if (!hasLibrary(db)) throw Error("LIBRARY_SCHEMA");
+      let last: unknown,
+        expected = 0;
+      for (const row of db
+        .prepare(
+          "SELECT id,revision,data FROM library_sources ORDER BY id,revision",
+        )
+        .iterate()) {
+        if (last !== row.id) {
+          last = row.id;
+          expected = 0;
+        }
+        if (row.revision !== ++expected) throw Error("REFERENCE_HISTORY");
+        validateReference(JSON.parse(String(row.data)));
+      }
+      verifyMaterialHistory(db);
+    }
     for (const row of db
       .prepare("SELECT project,session FROM drafts")
       .iterate())
