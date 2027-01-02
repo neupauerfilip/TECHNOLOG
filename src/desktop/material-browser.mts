@@ -36,6 +36,11 @@ export async function browseMaterials(
   const page = win.webContents;
   page.setWindowOpenHandler(() => ({ action: "deny" }));
   page.on("will-navigate", (e) => e.preventDefault());
+  // Windows může zrušit čekající skript mezi událostmi close a closed.
+  let closing = false;
+  win.once("close", () => {
+    closing = true;
+  });
   const closed = new Promise<null>((resolve) =>
     win.once("closed", () => resolve(null)),
   );
@@ -99,7 +104,8 @@ export async function browseMaterials(
         return { id, detail };
     }
   } catch (error) {
-    if (!win.isDestroyed()) throw error;
+    if (closing) await closed;
+    else if (!win.isDestroyed()) throw error;
   } finally {
     if (!win.isDestroyed()) win.destroy();
   }

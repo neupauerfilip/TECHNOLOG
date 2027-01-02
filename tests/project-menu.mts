@@ -640,8 +640,28 @@ async function verify() {
   assert.deepEqual(old, ["12,5 MPa", 1, "undefined"]);
   previous.close();
   await untilClosed(previous);
+  assert.ok(!revisions.isDestroyed());
+  await revisions.webContents.executeJavaScript(
+    "document.querySelector('section button').click();void 0",
+  );
+  for (let i = 0; i < 100; i++) {
+    if (
+      await revisions.webContents.executeJavaScript(
+        "!document.querySelector('form').hidden",
+      )
+    )
+      break;
+    await wait(50);
+  }
+  assert.deepEqual(
+    await revisions.webContents.executeJavaScript(
+      "[document.querySelector('form').hidden,document.querySelector('input').value,document.querySelectorAll('article').length]",
+    ),
+    [false, "TEST NEW", 1],
+  );
   revisions.close();
   await until(() => revisions.isDestroyed());
+  assert.ok(!prompts.includes(t.failed));
   console.log(
     "MATERIAL BROWSER WINDOWS OK · filtered choice, exact historical value, read only",
   );
