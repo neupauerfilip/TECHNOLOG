@@ -37,22 +37,38 @@ export function saveRevisionOrConflict(
   base: number,
   archive: Uint8Array,
 ): SaveResult {
-  return write<SaveResult>(db, () => {
-    const revision = appendRevision(db, project, base, archive);
-    if (revision !== null) return { kind: "revision", revision };
-    if (
-      base !== 1 &&
-      !db
-        .prepare("SELECT 1 FROM revisions WHERE project=? AND revision=?")
-        .get(project, base)
-    )
-      throw new RangeError("UNKNOWN_BASE");
-    const id = randomUUID();
-    db.prepare(
-      "INSERT INTO conflicts(id,project,base,archive) VALUES(?,?,?,?)",
-    ).run(id, project, base, archive);
-    return { kind: "conflict", id };
-  });
+  return write(db, () => stageRevisionOrConflict(db, project, base, archive));
+}
+
+/** Zapíše archiv v otevřené transakci, aby mohl volající připojit údaje ke stejnému výsledku.
+ * @param db - Připojení s transakcí řízenou volajícím.
+ * @param project - Název projektu.
+ * @param base - Číslo načtené revize.
+ * @param archive - Celý archiv projektu.
+ * @returns Identifikace revize nebo odložené kopie platná až po potvrzení transakce.
+ * @throws Bez transakce, při neplatném základu nebo chybě zápisu.
+ */
+export function stageRevisionOrConflict(
+  db: DatabaseSync,
+  project: string,
+  base: number,
+  archive: Uint8Array,
+): SaveResult {
+  if (!db.isTransaction) throw Error("TRANSACTION_REQUIRED");
+  const revision = appendRevision(db, project, base, archive);
+  if (revision !== null) return { kind: "revision", revision };
+  if (
+    base !== 1 &&
+    !db
+      .prepare("SELECT 1 FROM revisions WHERE project=? AND revision=?")
+      .get(project, base)
+  )
+    throw new RangeError("UNKNOWN_BASE");
+  const id = randomUUID();
+  db.prepare(
+    "INSERT INTO conflicts(id,project,base,archive) VALUES(?,?,?,?)",
+  ).run(id, project, base, archive);
+  return { kind: "conflict", id };
 }
 
 /** Vrátí pouze přehled pro výběr kopie bez načtení archivů do paměti. */
@@ -76,13 +92,27 @@ export function saveConflictAs(
   name: string,
 ): void {
   if (!name.trim()) throw new RangeError("EMPTY_PROJECT_NAME");
-  write(db, () => {
-    const result = db
-      .prepare(
-        "INSERT INTO projects(name,archive) SELECT ?,archive FROM conflicts WHERE id=?",
-      )
-      .run(name.trim(), id);
-    if (result.changes !== 1) throw new Error("UNKNOWN_CONFLICT");
-    db.prepare("DELETE FROM conflicts WHERE id=?").run(id);
-  });
+  write(db, () => stageConflictCopy(db, id, name));
+}
+
+/** Přenese konflikt uvnitř společné transakce. Volající odpovídá za potvrzení nebo vrácení změn.
+ * @param db - Připojení s otevřenou transakcí.
+ * @param id - Identifikátor odložené verze.
+ * @param name - Nový název projektu.
+ * @throws Bez transakce, při neplatném jménu, kolizi nebo chybějící kopii.
+ */
+export function stageConflictCopy(
+  db: DatabaseSync,
+  id: string,
+  name: string,
+): void {
+  if (!db.isTransaction) throw Error("TRANSACTION_REQUIRED");
+  if (!name.trim()) throw new RangeError("EMPTY_PROJECT_NAME");
+  const result = db
+    .prepare(
+      "INSERT INTO projects(name,archive) SELECT ?,archive FROM conflicts WHERE id=?",
+    )
+    .run(name.trim(), id);
+  if (result.changes !== 1) throw new Error("UNKNOWN_CONFLICT");
+  db.prepare("DELETE FROM conflicts WHERE id=?").run(id);
 }

@@ -66,7 +66,10 @@ function inspect(path: string) {
     if (
       db
         .prepare(
-          "SELECT 1 FROM revisions LEFT JOIN revision_material USING(project,revision) WHERE state IS NULL LIMIT 1",
+          `SELECT 1 FROM revisions LEFT JOIN revision_material USING(project,revision) WHERE state IS NULL
+ UNION ALL SELECT 1 FROM projects p LEFT JOIN project_material m ON p.name=m.project WHERE m.state IS NULL
+ UNION ALL SELECT 1 FROM conflicts LEFT JOIN conflict_material USING(id) WHERE state IS NULL
+ UNION ALL SELECT 1 FROM drafts d LEFT JOIN draft_material m USING(project,session) WHERE m.state IS NULL OR d.sequence<>m.sequence LIMIT 1`,
         )
         .get()
     )
@@ -95,7 +98,10 @@ function inspect(path: string) {
       readDraft(db, String(row.project), String(row.session));
     for (const row of db
       .prepare(
-        "SELECT CAST(snapshot AS BLOB) AS bytes FROM revision_material WHERE snapshot IS NOT NULL",
+        `SELECT CAST(snapshot AS BLOB) AS bytes FROM (
+ SELECT snapshot FROM revision_material UNION ALL SELECT snapshot FROM project_material
+ UNION ALL SELECT snapshot FROM conflict_material UNION ALL SELECT snapshot FROM draft_material
+ ) WHERE snapshot IS NOT NULL`,
       )
       .iterate()) {
       try {

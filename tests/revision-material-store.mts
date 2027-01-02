@@ -1,3 +1,4 @@
+import { createWorkingBindings } from "./working-material.mts";
 import type { DatabaseSync } from "node:sqlite";
 import { appendRevision } from "../src/storage/revisions.mts";
 import { decodeMaterialSnapshot } from "../src/core/material-snapshot.mts";
@@ -15,7 +16,9 @@ export function createTestBindings(db: DatabaseSync) {
       FOREIGN KEY(project,revision) REFERENCES revisions(project,revision)
     ) STRICT;
     INSERT INTO revision_material SELECT project,revision,'legacy',NULL FROM revisions;
-    COMMIT`);
+    `);
+    createWorkingBindings(db);
+    db.exec("COMMIT");
   } catch (error) {
     if (db.isTransaction) db.exec("ROLLBACK");
     throw error;
@@ -60,15 +63,17 @@ export function readTestRevision(
       `SELECT a.archive,m.state,m.snapshot FROM (
     SELECT name AS project,1 AS revision,archive FROM projects
     UNION ALL SELECT project,revision,archive FROM revisions
-  ) a LEFT JOIN revision_material m USING(project,revision)
+  ) a LEFT JOIN (
+ SELECT project,1 AS revision,state,snapshot FROM project_material
+ UNION ALL SELECT project,revision,state,snapshot FROM revision_material
+ ) m USING(project,revision)
   WHERE a.project=? AND a.revision=?`,
     )
     .get(project, revision);
   if (!row) throw Error("REVISION_MISSING");
-  if (revision !== 1 && row.state === null)
-    throw Error("MATERIAL_BINDING_MISSING");
+  if (row.state === null) throw Error("MATERIAL_BINDING_MISSING");
   return {
-    state: revision === 1 ? "legacy" : row.state,
+    state: row.state,
     archive: Buffer.from(row.archive as Uint8Array),
     material:
       row.snapshot === null

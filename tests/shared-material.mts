@@ -1,3 +1,4 @@
+import { verifyWorkingMaterials } from "./working-material-check.mts";
 import assert from "node:assert/strict";
 import { backup, DatabaseSync } from "node:sqlite";
 import { existsSync, readFileSync } from "node:fs";
@@ -84,6 +85,7 @@ export async function verifySharedMaterial(
     assert.equal(capture(2), current);
     saveTestRevision(db, "TEST", 2, archive, current);
     saveTestRevision(db, "TEST", 3, archive, null);
+    await verifyWorkingMaterials(folder, db, old, current);
     await backup(db, image);
     db.exec(
       "DELETE FROM library_materials_v1 WHERE id='personal:mass' AND revision=1",
