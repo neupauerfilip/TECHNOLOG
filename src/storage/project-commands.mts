@@ -34,6 +34,7 @@ import {
   saveMaterial,
   hasMaterialStore,
   materialIndex,
+  materialHistory,
   materialDetail,
 } from "./material.mts";
 export type Source =
@@ -44,6 +45,7 @@ export type Command =
   | { kind: "addMaterial"; card: MaterialCard }
   | { kind: "editMaterial"; card: MaterialCard; id: string; revision: number }
   | { kind: "materialIndex" }
+  | { kind: "materialHistory"; id: string }
   | { kind: "materialDetail"; id: string; revision: number }
   | { kind: "editCitation"; id: string; revision: number; input: Citation }
   | { kind: "addCitation"; input: Citation }
@@ -100,6 +102,7 @@ export function executeProject(path: string, c: Command) {
   if (
     c.kind === "materialStatus" ||
     c.kind === "materialIndex" ||
+    c.kind === "materialHistory" ||
     c.kind === "materialDetail" ||
     c.kind === "libraryStatus" ||
     c.kind === "referenceIndex" ||
@@ -111,6 +114,7 @@ export function executeProject(path: string, c: Command) {
       reader.exec("PRAGMA trusted_schema=OFF; BEGIN");
       if (c.kind === "materialStatus")
         return hasLibrary(reader) && hasMaterialStore(reader);
+      if (c.kind === "materialHistory") return materialHistory(reader, c.id);
       if (c.kind === "materialIndex") return materialIndex(reader);
       if (c.kind === "materialDetail")
         return materialDetail(reader, c.id, c.revision);

@@ -13,6 +13,7 @@ import {
 } from "../src/storage/database-backup.mts";
 import {
   initMaterialStore,
+  type MaterialSummary,
   readMaterial,
   saveMaterial,
   materialSources,
@@ -75,9 +76,32 @@ try {
   }
   assert.deepEqual(readMaterial(db, id, 1), card);
   assert.equal(readMaterial(db, id, 3), undefined);
-  assert.deepEqual(executeProject(path, { kind: "materialIndex" }), [
-    { id, revision: 2, name: "TEST 2" },
-  ]);
+  const index = executeProject(path, {
+    kind: "materialIndex",
+  }) as MaterialSummary[];
+  assert.equal(index.length, 1);
+  assert.match(index[0]!.created, /^\d{4}-/);
+  assert.deepEqual(index[0], {
+    id,
+    revision: 2,
+    name: "TEST 2",
+    designations: [],
+    properties: ["E"],
+    created: index[0]!.created,
+  });
+  const history = () =>
+    executeProject(path, { kind: "materialHistory", id }) as MaterialSummary[];
+  assert.deepEqual(
+    history().map((r) => [r.revision, r.name]),
+    [
+      [2, "TEST 2"],
+      [1, "TEST"],
+    ],
+  );
+  assert.throws(
+    () => executeProject(path, { kind: "materialHistory", id: "base:test" }),
+    /MATERIAL_KEY/,
+  );
   const detail = executeProject(path, {
     kind: "materialDetail",
     id,
@@ -145,6 +169,7 @@ try {
   assert.throws(() => executeProject(path, edit), /MATERIAL_CONFLICT/);
   assert.deepEqual(readMaterial(db, added.id, 1), card);
   assert.equal(readMaterial(db, added.id, 2)?.name, "TEST EDIT");
+  assert.ok(history().every((row) => row.id === id));
   const out = path + ".techbackup";
   await backupDatabase(db, out);
   await restoreDatabase(out, path + ".copy");

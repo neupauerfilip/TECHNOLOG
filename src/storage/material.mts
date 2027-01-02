@@ -1,5 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
-import { validateMaterial, type MaterialCard } from "../core/material.mts";
+import {
+  materialUnits,
+  type Property,
+  validateMaterial,
+  type MaterialCard,
+} from "../core/material.mts";
 import { hasLibrary, readReference } from "./library.mts";
 
 /**
@@ -130,25 +135,56 @@ export function verifyMaterialHistory(db: DatabaseSync) {
   }
 }
 
-/** Poslední revize pro výběr karty. Vlastnosti ani zdroje seznam nepotřebuje. */
-export function materialIndex(db: DatabaseSync) {
+/** Metadata pro seznam. Do okna neposíláme hodnoty vlastností ani přílohy. */
+function summaries(db: DatabaseSync, id?: string) {
   if (!hasLibrary(db) || !hasMaterialStore(db)) return [];
-  return db
-    .prepare(
-      `SELECT id, revision, json_extract(data,'$.name') AS name
- FROM library_materials_v1 JOIN
- (SELECT id,max(revision) AS revision FROM library_materials_v1 GROUP BY id)
- USING(id,revision) ORDER BY name,id`,
+  if (id !== undefined) checkKey(id, 1);
+  const selection =
+    id === undefined
+      ? "JOIN (SELECT id,max(revision) AS revision FROM library_materials_v1 GROUP BY id) USING(id,revision) ORDER BY name,id"
+      : "WHERE id=? ORDER BY revision DESC";
+  const statement =
+    db.prepare(`SELECT id, revision, created, json_extract(data,'$.name') AS name,
+ json_extract(data,'$.designations') AS marks,
+ (SELECT json_group_array(DISTINCT json_extract(value,'$.property')) FROM json_each(data,'$.records')) AS properties
+ FROM library_materials_v1 ${selection}`);
+  return statement.all(...(id === undefined ? [] : [id])).map((row) => {
+    const key = String(row.id),
+      revision = Number(row.revision);
+    checkKey(key, revision);
+    const designations: MaterialCard["designations"] = JSON.parse(
+      String(row.marks),
+    );
+    const properties: Property[] = JSON.parse(String(row.properties));
+    if (
+      typeof row.name !== "string" ||
+      !Array.isArray(designations) ||
+      !properties.every(
+        (p) => typeof p === "string" && Object.hasOwn(materialUnits, p),
+      )
     )
-    .all()
-    .map((row) => {
-      const id = String(row.id),
-        revision = Number(row.revision);
-      checkKey(id, revision);
-      if (typeof row.name !== "string" || !row.name.trim())
-        throw Error("MATERIAL_CARD");
-      return { id, revision, name: row.name };
-    });
+      throw Error("MATERIAL_CARD");
+    validateMaterial({ name: row.name, designations, records: [] });
+    return {
+      id: key,
+      revision,
+      name: row.name,
+      created: String(row.created),
+      designations: designations.map(({ system, code }) => ({ system, code })),
+      properties,
+    };
+  });
+}
+
+/** Seznam zahrnuje pouze poslední revizi každé karty. */
+export function materialIndex(db: DatabaseSync) {
+  return summaries(db);
+}
+export type MaterialSummary = ReturnType<typeof materialIndex>[number];
+
+/** Historii načítáme jen pro vybranou kartu v pořadí od nejnovější revize. */
+export function materialHistory(db: DatabaseSync, id: string) {
+  return summaries(db, id);
 }
 
 /** Detail pro izolované zobrazení bez příloh, odkazů na soubory a interních dokladů. */
