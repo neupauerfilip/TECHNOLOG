@@ -21,7 +21,21 @@ function createWorkingBindings(db: DatabaseSync) {
 export function createMaterialBindings(db: DatabaseSync) {
   db.exec("PRAGMA foreign_keys=ON; BEGIN IMMEDIATE");
   try {
-    db.exec(`
+    installMaterialBindings(db);
+    db.exec("COMMIT");
+  } catch (error) {
+    if (db.isTransaction) db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
+/** Přidá vazby pro všechny existující archivy bez domýšlení materiálu.
+ * @param db - Připojení uvnitř transakce spravované volajícím.
+ * @throws Bez transakce nebo při chybě zápisu. Volající vrátí celou transakci.
+ */
+export function installMaterialBindings(db: DatabaseSync) {
+  if (!db.isTransaction) throw Error("TRANSACTION_REQUIRED");
+  db.exec(`
     CREATE TABLE revision_material(
       project TEXT NOT NULL, revision INTEGER NOT NULL,
       state TEXT NOT NULL CHECK(state IN ('legacy','none','selected')),
@@ -31,12 +45,7 @@ export function createMaterialBindings(db: DatabaseSync) {
     ) STRICT;
     INSERT INTO revision_material SELECT project,revision,'legacy',NULL FROM revisions;
     `);
-    createWorkingBindings(db);
-    db.exec("COMMIT");
-  } catch (error) {
-    if (db.isTransaction) db.exec("ROLLBACK");
-    throw error;
-  }
+  createWorkingBindings(db);
 }
 
 /** Po ověření struktury a cizích klíčů projde i historické výběry.

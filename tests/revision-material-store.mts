@@ -1,4 +1,3 @@
-export { createMaterialBindings as createTestBindings } from "../src/storage/material-bindings.mts";
 import type { DatabaseSync } from "node:sqlite";
 import { appendRevision } from "../src/storage/revisions.mts";
 import { decodeMaterialSnapshot } from "../src/core/material-snapshot.mts";

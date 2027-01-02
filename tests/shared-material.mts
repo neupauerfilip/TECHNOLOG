@@ -1,3 +1,4 @@
+import { setupMaterialBindings } from "../src/storage/library-setup.mts";
 import { verifyWorkingMaterials } from "./working-material-check.mts";
 import assert from "node:assert/strict";
 import { backup, DatabaseSync } from "node:sqlite";
@@ -9,7 +10,6 @@ import { readReference, saveReference } from "../src/storage/library.mts";
 import { readMaterial, saveMaterial } from "../src/storage/material.mts";
 import { executeProject } from "../src/storage/project-commands.mts";
 import {
-  createTestBindings,
   saveTestRevision,
   readTestRevision,
 } from "./revision-material-store.mts";
@@ -49,7 +49,7 @@ export async function verifySharedMaterial(
   };
   try {
     db.exec("PRAGMA journal_mode=WAL");
-    createTestBindings(db);
+    await setupMaterialBindings(db, join(folder, "shared-before.techbackup"));
     /** Přidá k revizi base umělou hustotu amount v kg/m³. */
     const save = (base: number, amount: number) =>
       saveMaterial(db, id, base, {

@@ -1,3 +1,4 @@
+import { setupMaterialBindings } from "../src/storage/library-setup.mts";
 import { restoreTestImage } from "./revision-material-restore.mts";
 import { appendRevision } from "../src/storage/revisions.mts";
 import assert from "node:assert/strict";
@@ -17,7 +18,6 @@ import {
 import { createProjectStore } from "../src/storage/projects.mts";
 import { decodeMaterialSnapshot } from "../src/core/material-snapshot.mts";
 import {
-  createTestBindings,
   saveTestRevision,
   readTestRevision,
 } from "./revision-material-store.mts";
@@ -86,7 +86,7 @@ export async function verifyRevisionMaterial(
   };
   try {
     db.exec("PRAGMA journal_mode=WAL");
-    createTestBindings(db);
+    await setupMaterialBindings(db, join(folder, "before-bindings.techbackup"));
     assert.equal(saveTestRevision(db, "Páka", 1, b, first), 2);
     assert.throws(
       () => saveTestRevision(db, "Páka", 1, a, second),
