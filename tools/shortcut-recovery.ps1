@@ -51,6 +51,21 @@ function Move-TestFolder([string]$Source,[string]$Target) {
 Move-TestFolder $userRoot $backup
 try {
   Move-TestFolder $fixture $userRoot
+  # Předchozí kopii vytváříme až po ověření startu bez záložní verze.
+  if (Test-Path -LiteralPath $oldRoot) { throw 'Previous fixture already present' }
+  Set-Content $modeFile 'exit' -Encoding utf8NoBOM
+  Start-Process -FilePath $link
+  $message = Wait-TestProcess TechnologStart $launcherPath 'TECHNOLOG'
+  $null = $message.Handle
+  if (!$message.CloseMainWindow() -or !$message.WaitForExit(10000) -or $message.ExitCode -ne 3) {
+    throw 'Expected a controlled stop without a previous version'
+  }
+  Assert-TestTrace 'exit'
+  Write-Host 'NATIVE NO PREVIOUS STOP OK'
+  [System.IO.File]::Move((Resolve-Path -LiteralPath $traceFile).Path, (Join-Path $PWD 'dist\shortcut-no-previous.txt'))
+  New-Item $oldRoot -ItemType Directory | Out-Null
+  Copy-Item -LiteralPath $previous -Destination $oldApp -Recurse
+
   Set-Content $modeFile 'hang' -Encoding utf8NoBOM
   Start-Process -FilePath $link
   $supervisor = Wait-TestProcess TechnologStart $launcherPath ''
@@ -82,19 +97,6 @@ try {
   Assert-TestTrace 'hang,exit'
   Write-Host 'NATIVE EARLY EXIT OK'
 
-  $away = "$oldRoot-away"
-  if (Test-Path $away) { throw 'Previous fixture target occupied' }
-  Move-TestFolder $oldRoot $away
-  try {
-    Start-Process -FilePath $link
-    $message = Wait-TestProcess TechnologStart $launcherPath 'TECHNOLOG'
-    $null = $message.Handle
-    if (!$message.CloseMainWindow() -or !$message.WaitForExit(10000) -or $message.ExitCode -ne 3) {
-      throw 'Expected a controlled stop without a previous version'
-    }
-    Assert-TestTrace 'hang,exit,exit'
-    Write-Host 'NATIVE NO PREVIOUS STOP OK'
-  } finally { Move-TestFolder $away $oldRoot }
 } catch {
   Write-Host "Recovery test failed before cleanup: $($_.Exception.Message) $($_.ScriptStackTrace)"
   throw

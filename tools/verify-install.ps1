@@ -112,12 +112,10 @@ $appPath = Join-Path $userRoot 'app'
 if ($shell.CreateShortcut($link).TargetPath -ne (Join-Path $userRoot 'TechnologStart.exe')) { throw 'Shortcut missing' }
 node tools/installed.mts $appPath restore 0.0.2
 if ($LASTEXITCODE) { throw 'Installed version failed' }
-# Install the verified previous fixture side by side for the shortcut test.
+# The recovery test adds the previous fixture after the missing-version check.
 $oldRoot = Join-Path (Split-Path $userRoot) '0.0.1'
 if (Test-Path $oldRoot) { throw 'Fallback location occupied' }
-New-Item $oldRoot -ItemType Directory | Out-Null
 $oldApp = Join-Path $oldRoot 'app'
-Copy-Item -LiteralPath $previous -Destination $oldApp -Recurse
 function Test-Shortcut([string]$Folder,[string]$Title) {
   $exe = Join-Path $Folder 'TECHNOLOG.exe'
   Start-Process -FilePath $link
@@ -137,6 +135,7 @@ function Test-Shortcut([string]$Folder,[string]$Title) {
   Write-Host "SHORTCUT OK $Title"
 }
 Test-Shortcut $appPath 'TECHNOLOG 0.0.2'
+& ./tools/shortcut-recovery.ps1
 $sample = Join-Path $appPath 'resources\app\index.html'
 $original = [System.IO.File]::ReadAllBytes($sample)
 try {
@@ -145,7 +144,6 @@ try {
 } finally {
   [System.IO.File]::WriteAllBytes($sample, $original)
 }
-& ./tools/shortcut-recovery.ps1
 $again = Start-Process $packagePath -ArgumentList '/S' -Wait -PassThru
 if ($again.ExitCode -eq 0) { throw 'Second installation overwrote existing files' }
 $sentinel = Join-Path $appPath 'user-file.txt'
