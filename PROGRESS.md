@@ -266,3 +266,9 @@ Další krok 3B.18. V oddělené testovací kopii ověřit vazbu volitelné kopi
 Linux npm test a [Windows 53280148251](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53280148251) prošly včetně REVISION MATERIAL OK a po 15 regresních sadách. Windows navíc proces, okno, vizuální test, instalace a obnova.
 
 Další krok 3B.19. V izolovaném testu připravit striktní kontrolu experimentálního schématu a obsahu před obnovou. Odmítnout cizí objekty, osiřelé vazby a poškozený JSON včetně starších revizí. Zachovat stávající ochrany .techbackup a kompatibilitu starých záloh. Bez migrace a bez zásahu do stříhání.
+
+## 3B.19 · Kontrola před obnovou testovacího obrazu
+
+b954927 ověřuje přesné schéma, integritu a všechny uložené materiálové kopie před vytvořením cíle. Odmítnuto 11 vadných obrazů, samostatně ověřen existující cíl a žurnál. Linux npm test a [Windows 53281689029](https://github.com/neupauerfilip/TECHNOLOG/actions/runs/53281689029) prošly včetně REVISION MATERIAL GUARD OK 11 a po 15 regresních sadách. Ve Windows prošla také instalace a obnova. Běžná .techbackup, web i stříhání beze změny.
+
+Další krok 3B.20.1. Na dočasné kopii rozlišit historickou revizi bez evidence, úmyslnou absenci materiálu a ztrátu celého záznamu. Dosavadní volitelná vazba třetí situaci nerozpozná.

@@ -160,3 +160,9 @@ Výsledek je samostatný řetězec JSON ve formátu `TECHNOLOG-MATERIAL/1`. Obsa
 Testy obnoví původní databázi z .techbackup do dočasného souboru. Pouze tam založí tabulku revision_material s cizím klíčem na dvojici projekt a číslo revize. Původní archiv v projects zůstává revizí 1 bez vazby. Materiál lze v experimentu připojit od revize 2. Uložení archivu a kontrola i zápis JSON tvoří jednu transakci. Prázdná vazba nepřebírá hodnoty z minulého uložení. Čtení historie nevyžaduje knihovnu.
 
 Test ověřuje návrat čtením vybrané revize. Nepřepisuje historii. Změněnou databázi zálohuje a obnovuje přes SQLite backup do nového souboru. Běžný export .techbackup záměrně končí UNKNOWN_SCHEMA a nevytvoří soubor. Před nasazením bude potřeba přesně vymezit novou podporovanou strukturu, ověřit obsah každé kopie a zachovat kontrolu původních záloh. Pro návrat stačí odstranit dočasnou kopii, což test provádí automaticky.
+
+## 3B.19 · Kontrola izolované obnovy
+
+Funkce restoreTestImage v tests/revision-material-restore.mts pracuje pouze s obrazem SQLite z experimentu 3B.18 bez knihovny. Ze zdroje otevřeného pro čtení vytvoří pracovní kopii vedle cíle. Na ní porovná verzi a definice všech objektů s čistým modelem v paměti. Prověří integritu, cizí klíče, souvislost historie, návaznost konceptů a konfliktů a čitelnost konceptů. U každé uložené kopie materiálu včetně historie čte celý obsah jako bajty, aby skrytý konec za nulovým znakem neprošel jako platný JSON. Kontroluje UTF-8 a volá decodeMaterialSnapshot.
+
+Po uzavření prověřené kopie ji zpřístupní pevným odkazem jen pod novým jménem bez souvisejícího žurnálu. Dočasný adresář uklidí i při chybě. Test předpokládá oddělený adresář bez konkurenčního otevření cíle. Kontrola nemůže odlišit smazání celé volitelné vazby od revize, která materiál nikdy neměla. Nezaručuje odbornou správnost hodnot. Běžné .techbackup nadále používá vlastní kontrolní součet a původní seznam povolených schémat.
